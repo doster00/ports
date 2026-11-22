@@ -4,7 +4,7 @@ Projeto PAUSADO a pedido do Bruno. Nada distribuído. Ler inteiro antes de retom
 
 ## Rota
 
-- Jogo: GOG Linux 1.405 (`graveyard_keeper_1_405_55214.sh` + 3 DLCs em `C:\Users\bruno\Downloads\Graveyard Keeper GOG Linux\`),
+- Jogo: GOG Linux 1.405 (`graveyard_keeper_1_405_55214.sh` + 3 DLCs em `C:\Users\<usuario>\Downloads\Graveyard Keeper GOG Linux\`),
   Unity 2020.3.17f1, Mono (.NET 4.x), shaders glcore. O APK (1.129.1, 2018.2.2f1 IL2CPP) foi descartado: sem DLLs, sem asmpatch.
 - pmunity (https://github.com/wild1walker/portmaster-unity), rota `android` (player armv7 Mono + `ua_host`).
 - Clone em uso: WSL `~/gk/portmaster-unity` (commit 5865747). O clone em `portmaster-unity\` aqui no D: tem CRLF e quebra os scripts.
@@ -16,7 +16,7 @@ Projeto PAUSADO a pedido do Bruno. Nada distribuído. Ler inteiro antes de retom
 
 - Doador `donors\donor-2020.3.17f1-mono-armv7.apk` — receita e ajustes em `donors\receita\LEIA.md` (Unity Hub + editor 2020.3.17f1 no
   Windows com licença Personal do Bruno; API 19 + Gradle; sem pacotes extras; `.android` separado por causa do debug.keystore).
-- `ua_host`: Docker no WSL (`runtime/build.sh`). Rodar com `sudo su - bruno -c` (grupo docker; `sg` não existe no Ubuntu 26.04).
+- `ua_host`: Docker no WSL (`runtime/build.sh`). Rodar com `sudo su - <usuario> -c` (grupo docker; `sg` não existe no Ubuntu 26.04).
 - `pmu`: a imagem Docker `ua-rust` não vem pronta (precisa de python squashfs/pylibs do PortMaster e roda arm64 emulado). Compilado
   local em `~/gk/target-pmu`: Rust 1.88 (rustup em `~/.cargo`), `g++-aarch64-linux-gnu` 15, alvo `aarch64-unknown-linux-gnu`
   estático (`-C target-feature=+crt-static -C link-arg=-Wl,--allow-multiple-definition`, por causa do libm duplicado). zig não
@@ -64,8 +64,8 @@ Projeto PAUSADO a pedido do Bruno. Nada distribuído. Ler inteiro antes de retom
 
 ## Estado dos aparelhos
 
-- RG52 (`ark@192.168.0.209`, chave nova `SHA256:oeHUthMPfFen0dYdr0ZrclYRrJA3lEtBenJ4ssshA8U`): port instalado em
+- RG52 (`ark@<IP-do-console>`): port instalado em
   `/roms/ports/graveyardkeeper`, port.env padrão; logs `log-base.txt` e `log-ab.txt`; prefs em 1280x720.
-- RG43V (`ark@192.168.1.4` na rede 1.x): port instalado; **port.env ainda com censo + GC** (backup `port.env.orig`) e prefs
+- RG43V (`ark@<IP-do-console>` na rede 1.x): port instalado; **port.env ainda com censo + GC** (backup `port.env.orig`) e prefs
   1024x768 (backup `.orig`). Limpar ao retomar.
 - WSL: Docker, zig, g++-aarch64-linux-gnu, Rust 1.88, .NET 8, ilspycmd instalados (só no usuário, exceto os pacotes apt).

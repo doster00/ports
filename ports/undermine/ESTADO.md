@@ -3,7 +3,7 @@
 Só avaliado; nada construído. Repack (YSI do Kron4ek, com Goldberg em `Plugins/steam_settings`): uso só para estudo e uso pessoal, nunca distribuir dados do jogo.
 
 ## Extração
-`C:\Users\bruno\Downloads\undermine_v1.2.1.16.run` = script YSI + tar.zst nos últimos `arcsz=145022345` bytes:
+`C:\Users\<usuario>\Downloads\undermine_v1.2.1.16.run` = script YSI + tar.zst nos últimos `arcsz=145022345` bytes:
 `tail -c 145022345 undermine_v1.2.1.16.run | tar -I zstd -xf -` (no WSL) → `game\UnderMine\` (637 MB).
 
 ## port check (`check.sh`, saída em `port-check.txt`, exit 0)
@@ -33,7 +33,7 @@ Só avaliado; nada construído. Repack (YSI do Kron4ek, com Goldberg em `Plugins
 - Doador `donors\donor-2019.4.17f1-mono-armv7.apk` (sha 562643e8…), projeto copiado do Moonlighter (NET_Standard_2_0), editor 2019.4.17f1 instalado pelo Bruno.
 - Port: WSL `~/gk/ports/undermine`, `package.sh` aqui (ajusta port.toml, regenera, empacota, copia `undermine.zip`).
 - **Trava no loading = Steam**: `Thor.Game.LoadCoroutine` chama `SteamUtils.GetServerRealTime()` sem checar `SteamManager.Initialized` → exceção mata a corrotina. `umpatch.py` (padrão de bytes, 24 bytes → NOP; também tira o aviso "Unable to initialize Steam!" do TitleEncounter.OnGUI) aplicado no APK instalado do RG52 (backup `UnderMine.apk.orig`) e no port via `hooks/pre_convert.sh` (não testado em instalação nova).
-- RG52 agora em **192.168.1.5** (rede 1.x). SFTP não funciona; Git Bash converte caminhos `/...` (usar `MSYS_NO_PATHCONV=1`). `pkill -f` casa com o próprio comando ssh: usar `[u]a_host`.
+- RG52 agora em **<IP-do-console>** (rede 1.x). SFTP não funciona; Git Bash converte caminhos `/...` (usar `MSYS_NO_PATHCONV=1`). `pkill -f` casa com o próprio comando ssh: usar `[u]a_host`.
 - Setup no RG52: 2 min. Loading do jogo ~70 s (cena Pool: engasgos de 1–4 s). Em jogo: **30–35 fps**, quedas a 12–17 em trocas de sala; **RSS ~1,1 GB**, heap Mono 224 MB, 72 °C, 2016 MHz. FMOD carregou os 6 bancos. Para o RG43H (1 GB) vai precisar de corte de memória.
 - Cartão do RG52 caiu 2x no leitor antigo do PC durante cópia grande; com adaptador novo ok.
 - **Sombra parada na tela** (relato do Bruno, 1ª sessão; na 2ª abertura não apareceu mais). Captura `shot.req` sem a sombra visível não mostrou nada. Suspeitas no código: (1) `Thor.LightView`: grade de luz presa à câmera, cores calculadas em thread própria (mThreadRunning) → atraso deixa escuridão da sala anterior; (2) `DebrisCamera` (clearFlags Depth, alvo próprio) limpa só por `CameraController.ClearDebris` → marcas de explosão/destroços. Próximo se voltar: `touch shot.req` com a sombra na tela e ver se some parado (luz) ou fica até sair da sala (destroços).

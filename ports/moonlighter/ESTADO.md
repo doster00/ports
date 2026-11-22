@@ -42,10 +42,10 @@ Mesmo fluxo do Graveyard Keeper (`D:\Projetos\ports\graveyard-keeper\ESTADO.md`)
 
 Bruno: "roda até que bem", mas HUD bagunçada e tela cortando. Pediu 16:9 forçado com bordas pretas →
 `UA_ASPECT = "16:9"` adicionado ao `[runtime]` do port.toml (WSL; zip ainda não regerado). No cartão: falta pôr
-`export UA_ASPECT=16:9` no `ports/moonlighter/port.env`. IP do RG43H desconhecido (192.168.0.238 respondeu com
+`export UA_ASPECT=16:9` no `ports/moonlighter/port.env`. IP do RG43H desconhecido (<IP-do-console> respondeu com
 chave de host nova e recusou a chave do PC).
 
-**RG43H Pro é `ark@192.168.0.238`** (senha padrão; sem chave no PC; acesso via paramiko). 963 MB RAM, painel 1024x768.
+**RG43H Pro é `ark@<IP-do-console>`** (senha padrão; sem chave no PC; acesso via paramiko). 963 MB RAM, painel 1024x768.
 Medido em jogo: **26–28 fps** (p99 ~40 ms), **RSS ~520 MB, swap 0**, heap Mono 64 MB → cabe em 1 GB (ao contrário do GK).
 Plugins nativos (DigitalSun, Logitech, Sony) só dão DllNotFoundException na 1ª chamada e o jogo segue.
 Causa do corte: `data/external/options.ini` ([SCREEN] Width=1920 Height=1080 por padrão). Aplicado no aparelho:
@@ -75,7 +75,7 @@ do painel.
 - RG43H: lançador novo instalado (backup `moonlighter/Moonlighter.sh.orig`).
 - **RG52 Mini**: cartão com o zip novo + exitwatch + instalador GOG em gamedata (hash ok). Setup ainda não rodou:
   deve pular o ASTC (1968 MB > 1536) e gravar options.ini 16:9 do painel. Medir memória e fps.
-- **RG52 medido (`ark@192.168.0.209`, senha padrão, paramiko)**: setup 13 min (14:23→14:36), 1614 MB no cartão;
+- **RG52 medido (`ark@<IP-do-console>`, senha padrão, paramiko)**: setup 13 min (14:23→14:36), 1614 MB no cartão;
   ganchos ok ("original textures (no ASTC step)", "options.ini at 1280x720 (panel 1280x720)"); exitwatch rodando.
   Em jogo: **22–26 fps** (estável 25, p99 43 ms) em 1280x720 nativo, **RSS ~980 MB, swap 0**, 680 MB disponíveis,
   ua_host 73% de um núcleo (CPU total 19%) → provável limite de GPU/banda (1,56x os pixels do RG43H + texturas
@@ -88,7 +88,7 @@ do painel.
   options.ini 960x540 quando o 16:9 do painel passa de 1024 de largura; senão o painel (RG43H 1024x576, R36S 640x360).
   Testado com painéis falsos no WSL; zip regerado.
 - Pacote pessoal p/ o R36S (port + instalador GOG em gamedata, 590 MB, só uso do Bruno, NÃO distribuir):
-  `C:\Users\bruno\OneDrive\Área de Trabalho\moonlighter-com-jogo-R36S.zip`. No R36S o setup converte ASTC na CPU A35.
+  `C:\Users\<usuario>\OneDrive\Área de Trabalho\moonlighter-com-jogo-R36S.zip`. No R36S o setup converte ASTC na CPU A35.
 
 ## Próximo
 

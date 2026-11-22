@@ -1,6 +1,6 @@
 from pathlib import Path, PurePosixPath
 import os, re, shutil, subprocess, tempfile
-source = Path('/mnt/c/Users/bruno/Downloads/Skul The Hero Slayer/skul_the_hero_slayer_v1.9.1.run')
+source = Path('/mnt/c/Users/<usuario>/Downloads/Skul The Hero Slayer/skul_the_hero_slayer_v1.9.1.run')
 project = Path('/mnt/d/Projetos/ports/skul-linux')
 project.mkdir(exist_ok=True)
 with source.open('rb') as f, tempfile.TemporaryDirectory(prefix='skul-archive-',dir='/tmp') as work:

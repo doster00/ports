@@ -2,7 +2,7 @@
  "tool": "apkport",
  "schema": 1,
  "input": {
-  "path": "C:\\Users\\bruno\\Downloads\\9-kings-mod_1.0.8-apkvision.apk",
+  "path": "C:\\Users\\<usuario>\\Downloads\\9-kings-mod_1.0.8-apkvision.apk",
   "apks": [
    "9-kings-mod_1.0.8-apkvision.apk"
   ],

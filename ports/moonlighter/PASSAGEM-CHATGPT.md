@@ -4,7 +4,7 @@ Você vai continuar um port feito com o portmaster-unity ("pmunity"). O mesmo fl
 o Graveyard Keeper nesta máquina: `D:\Projetos\ports\graveyard-keeper\ESTADO.md` mostra o resultado e
 os detalhes. Leia esse arquivo antes de começar.
 
-Máquina: Windows 11 + WSL Ubuntu (usuário `bruno`). Fale em português do Brasil.
+Máquina: Windows 11 + WSL Ubuntu (usuário `<usuario>`). Fale em português do Brasil.
 
 ## Regras
 
@@ -18,7 +18,7 @@ Máquina: Windows 11 + WSL Ubuntu (usuário `bruno`). Fale em português do Bras
 ## O que já se sabe (19/11/2026)
 
 - Instaladores GOG Linux (mojosetup .sh, que são zip com prefixo) em
-  `C:\Users\bruno\Downloads\Moonlighter - Complete Edition\`:
+  `C:\Users\<usuario>\Downloads\Moonlighter - Complete Edition\`:
   - `moonlighter_between_dimensions_1_14_38_48229.sh`: jogo completo + DLC (1,24 GB de dados). **Use este.**
   - `moonlighter_1_14_38_48229.sh`: só o jogo base, não precisa.
 - Unity **2019.2.20f1**, **Mono** (MonoBleedingEdge, .NET 4.x). Pasta do jogo dentro do zip:
@@ -31,7 +31,7 @@ Máquina: Windows 11 + WSL Ubuntu (usuário `bruno`). Fale em português do Bras
 ## Ferramentas já instaladas (reutilize, não reinstale)
 
 - WSL: clone do pmunity em `~/gk/portmaster-unity` (commit 5865747), venv Python em `~/gk/venv`, .NET 8 em
-  `~/.dotnet` (asmpatch), Docker (rode com `sudo su - bruno -c '...'`; `sg` não existe), Rust 1.88,
+  `~/.dotnet` (asmpatch), Docker (rode com `sudo su - <usuario> -c '...'`; `sg` não existe), Rust 1.88,
   `g++-aarch64-linux-gnu`, ilspycmd em `~/.dotnet/tools`.
 - Não use o clone `D:\Projetos\ports\graveyard-keeper\portmaster-unity`: ele tem CRLF e quebra os scripts.
 - Windows: Unity Hub 4 com licença Personal do Bruno; editor 2020.3.17f1 instalado.
@@ -43,7 +43,7 @@ Máquina: Windows 11 + WSL Ubuntu (usuário `bruno`). Fale em português do Bras
 2. **Comandos para o WSL vão por arquivo `.sh`**: `wsl -e bash -lc "..."` em linha perde os `$`. Escreva o
    script num arquivo e rode `wsl -e bash /mnt/d/.../script.sh`.
 3. O `port check` compila o asmpatch sozinho se faltar (`tools/asmpatch/build.sh` com `~/.dotnet/dotnet`).
-4. Doador: o `debug.keystore` em `C:\Users\bruno\.android` não abre no JDK 8. Use `ANDROID_SDK_HOME` e
+4. Doador: o `debug.keystore` em `C:\Users\<usuario>\.android` não abre no JDK 8. Use `ANDROID_SDK_HOME` e
    `ANDROID_PREFS_ROOT` numa pasta própria e **não mexa** no keystore do Bruno.
 
 ## Passos

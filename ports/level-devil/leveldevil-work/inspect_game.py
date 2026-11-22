@@ -10,7 +10,7 @@ sys.path.insert(0, str(ROOT.parent / 'apkport'))
 from apkport.analyze import analyze
 from apkport.plan import make_plan
 
-source = pathlib.Path('/mnt/c/Users/bruno/Downloads/Level+Devil+-+NOT+A+Troll+Game_1.5.0_APKPure.xapk')
+source = pathlib.Path('/mnt/c/Users/<usuario>/Downloads/Level+Devil+-+NOT+A+Troll+Game_1.5.0_APKPure.xapk')
 report = analyze(str(source))
 (ROOT / 'analysis.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
 (ROOT / 'plan.json').write_text(json.dumps(make_plan(report, 'rg3562' if False else 'rk3562'), indent=2), encoding='utf-8')

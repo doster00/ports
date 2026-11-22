@@ -1,7 +1,7 @@
 # RDR / RG52 Mini — retomada em 16/11/2026
 
 Projeto: `D:\Projetos\ports\rdr-port`. Dados de análise: `D:\Projetos\ports\rdr-work`.
-Console confirmado por SSH: `ark@192.168.0.209`, hostname `rg52mini`, aarch64, 1968 MiB RAM, glibc 2.41.
+Console confirmado por SSH: `ark@<IP-do-console>`, hostname `rg52mini`, aarch64, 1968 MiB RAM, glibc 2.41.
 
 ## Evidência recuperada
 

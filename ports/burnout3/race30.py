@@ -1,4 +1,5 @@
-p = '/home/bruno/bo3/takedawn/src/game/recomp/gen/recomp_0000.c'
+import os
+p = os.path.expanduser('~/bo3/takedawn/src/game/recomp/gen/recomp_0000.c')
 s = open(p, encoding='utf-8').read()
 a = '_fa = RECOMP_PATCH_U32("graphics.crash_60fps", "1", 0x0u, _fa) & 0xFFu; _fas = (int32_t)(int8_t)(_fa); /* patch 0x0001A17A */'
 b = 'loc_0001A18B: ;\n    MEM32(0x4D5390) = ebx;\n    MEM8(0x4D538D) = 1;'

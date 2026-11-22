@@ -2,7 +2,7 @@
   "tool": "apkport",
   "schema": 1,
   "input": {
-    "path": "/mnt/c/Users/bruno/Downloads/Level+Devil+-+NOT+A+Troll+Game_1.5.0_APKPure.xapk",
+    "path": "/mnt/c/Users/<usuario>/Downloads/Level+Devil+-+NOT+A+Troll+Game_1.5.0_APKPure.xapk",
     "apks": [
       "com.unept.leveldevil.apk",
       "config.armeabi_v7a.apk",

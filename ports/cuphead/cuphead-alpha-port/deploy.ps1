@@ -1,7 +1,7 @@
 # Envia o port e o APK para o console por SSH (PuTTY). Uso:  .\deploy.ps1 [-Apk caminho] [-NoApk]
 param(
   [string]$Apk = "$env:USERPROFILE\Downloads\Cuphead-DLC-v1.0.2-full-apkvision.apk",
-  [string]$Target = "192.168.1.8", [string]$User = "ark", [string]$Pass = "ark",
+  [string]$Target = $env:CONSOLE_IP, [string]$User = "ark", [string]$Pass = "ark",
   [string]$Dest = "/roms/ports", [switch]$NoApk
 )
 $ErrorActionPreference = 'Stop'

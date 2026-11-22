@@ -2,7 +2,7 @@ from pathlib import Path
 import shutil
 root=Path(r'D:\Projetos\claude')
 project=Path(r'D:\Projetos\ports\rdr-port')
-memory=Path(r'C:\Users\bruno\.claude\projects\d--Projetos-claude\memory')
+memory=Path.home() / '.claude' / 'projects' / 'd--Projetos-claude' / 'memory'
 shutil.copy2(root/'RDR-RETOMADA.md',project/'docs'/'RETOMADA-CODEX.md')
 for name in ('rdr-validation.log','rdr-gpu.txt','rdr-pipelines.log'):
     shutil.copy2(root/name,project/'docs'/name)

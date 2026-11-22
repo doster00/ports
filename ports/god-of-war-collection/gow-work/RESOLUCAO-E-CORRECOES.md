@@ -1,6 +1,6 @@
 # God of War Collection no RG52 Mini — inspeção de 13/11/2026
 
-Inspeção somente de leitura por SSH em 192.168.0.209. Nenhum arquivo do port foi alterado.
+Inspeção somente de leitura por SSH em <IP-do-console>. Nenhum arquivo do port foi alterado.
 
 ## Resolução e proporção
 

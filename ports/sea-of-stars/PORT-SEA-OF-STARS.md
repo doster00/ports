@@ -27,7 +27,7 @@ Sessão 4: 17/11/2026 (perfil em cenas pesadas: o gargalo é banda de memória; 
 | Console | Anbernic RG52 Mini, RK3562 (4× Cortex-A53 até 2,016 GHz), Mali-G52 (até 900 MHz configurado; o driver lista 1 GHz), 2 GB RAM |
 | Painel | 720×1280 retrato; o sistema mostra em 1280×720 paisagem (o SDL do sistema gira a janela GL) |
 | SO | dArkOS (Debian 13, kernel 5.10), EmulationStation (`systemctl … emulationstation`) |
-| SSH | `ark@192.168.0.209`, senha `ark` (o IP muda com a rede: já foi 192.168.1.8; ajuste `r.py`/`get.py`) |
+| SSH | `ark@<IP-do-console>`, senha `ark` (o IP muda com a rede: já foi <IP-do-console>; ajuste `r.py`/`get.py`) |
 | Port no console | `/roms/ports/Sea of Stars.sh` + `/roms/ports/seaofstars/` |
 | APK | `/roms/ports/seaofstars/seaofstars.apk` (2,9 GB; o jogo lê dados dele, não apagar) |
 | Corte térmico | 75 °C (trip 0), 85 °C, 115 °C; acima de 75 °C a CPU é estrangulada (`thermal-cpufreq-0`) |
@@ -411,7 +411,7 @@ RAM: o jogo usa 1,2–1,5 GB (de 1,97). Cache de pipelines Vulkan é salvo (`hom
   - Backup do adaptador como estava no fim da sessão 3: `/home/ark/libsmq-adapter.so.sessao3`. Instalado agora (sessão 4,
     com ticks limitados + rastreio + `SOS_VK_D24`): MD5 `b7cf47dcdfc4b29a5cb5f4191829f5bd`.
 - **O console entra em descanso** (suspensão) quando fica parado no ES depois dos testes: o SSH cai ("Host inacessível") até
-  o usuário acordá-lo. E o IP muda com a rede (192.168.1.8 ↔ 192.168.0.209): conferir antes de supor travamento.
+  o usuário acordá-lo. E o IP muda com a rede (<IP-do-console> ↔ <IP-do-console>): conferir antes de supor travamento.
 - **Cuidado**: `pkill -f <padrão>` mata a própria sessão SSH se o padrão aparecer no comando.
   Use o `awk` dos scripts (`$0 !~ /awk/`).
 - **IL2CPP no "tick"** (`il_skip_tick`, chamado a cada `runtime_invoke` no modo quieto): chamadas

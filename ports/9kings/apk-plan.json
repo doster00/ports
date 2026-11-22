@@ -47,7 +47,7 @@
    "where": "pc",
    "desc": "Relatorio da build sem escrever nada",
    "cmd": [
-    "cd <portmaster-unity>/convert && python -m pmunity apk 'C:\\Users\\bruno\\Downloads\\9-kings-mod_1.0.8-apkvision.apk' out/ --dry-run --json"
+    "cd <portmaster-unity>/convert && python -m pmunity apk 'C:\\Users\\<usuario>\\Downloads\\9-kings-mod_1.0.8-apkvision.apk' out/ --dry-run --json"
    ]
   },
   {
@@ -55,8 +55,8 @@
    "where": "pc",
    "desc": "Gerar o port (launcher + setup BYO-APK)",
    "cmd": [
-    "cd <portmaster-unity>/convert && python -m pmunity port check 'C:\\Users\\bruno\\Downloads\\9-kings-mod_1.0.8-apkvision.apk'",
-    "cd <portmaster-unity>/convert && python -m pmunity port new <portname> --data 'C:\\Users\\bruno\\Downloads\\9-kings-mod_1.0.8-apkvision.apk'"
+    "cd <portmaster-unity>/convert && python -m pmunity port check 'C:\\Users\\<usuario>\\Downloads\\9-kings-mod_1.0.8-apkvision.apk'",
+    "cd <portmaster-unity>/convert && python -m pmunity port new <portname> --data 'C:\\Users\\<usuario>\\Downloads\\9-kings-mod_1.0.8-apkvision.apk'"
    ]
   },
   {
@@ -64,7 +64,7 @@
    "where": "pc",
    "desc": "Aplicar a camada apkport (conf/apkport.ini -> port.env, probe do console, Mali do firmware)",
    "cmd": [
-    "python -m apkport scaffold 'C:\\Users\\bruno\\Downloads\\9-kings-mod_1.0.8-apkvision.apk' --name <portname> --out <dir>"
+    "python -m apkport scaffold 'C:\\Users\\<usuario>\\Downloads\\9-kings-mod_1.0.8-apkvision.apk' --name <portname> --out <dir>"
    ]
   },
   {

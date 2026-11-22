@@ -35,7 +35,7 @@
     "where": "pc",
     "desc": "Relatorio da build sem escrever nada",
     "cmd": [
-     "cd <portmaster-unity>/convert && python -m pmunity apk '/mnt/c/Users/bruno/Downloads/Cult-of-the-Lamb-v1.5.27-full-apkvision.apk' out/ --dry-run --json"
+     "cd <portmaster-unity>/convert && python -m pmunity apk '/mnt/c/Users/<usuario>/Downloads/Cult-of-the-Lamb-v1.5.27-full-apkvision.apk' out/ --dry-run --json"
     ]
    },
    {
@@ -43,8 +43,8 @@
     "where": "pc",
     "desc": "Gerar o port (launcher + setup BYO-APK)",
     "cmd": [
-     "cd <portmaster-unity>/convert && python -m pmunity port check '/mnt/c/Users/bruno/Downloads/Cult-of-the-Lamb-v1.5.27-full-apkvision.apk'",
-     "cd <portmaster-unity>/convert && python -m pmunity port new <portname> --data '/mnt/c/Users/bruno/Downloads/Cult-of-the-Lamb-v1.5.27-full-apkvision.apk'"
+     "cd <portmaster-unity>/convert && python -m pmunity port check '/mnt/c/Users/<usuario>/Downloads/Cult-of-the-Lamb-v1.5.27-full-apkvision.apk'",
+     "cd <portmaster-unity>/convert && python -m pmunity port new <portname> --data '/mnt/c/Users/<usuario>/Downloads/Cult-of-the-Lamb-v1.5.27-full-apkvision.apk'"
     ]
    },
    {
@@ -52,7 +52,7 @@
     "where": "pc",
     "desc": "Aplicar a camada apkport (conf/apkport.ini -> port.env, probe do console, Mali do firmware)",
     "cmd": [
-     "python -m apkport scaffold '/mnt/c/Users/bruno/Downloads/Cult-of-the-Lamb-v1.5.27-full-apkvision.apk' --name <portname> --out <dir>"
+     "python -m apkport scaffold '/mnt/c/Users/<usuario>/Downloads/Cult-of-the-Lamb-v1.5.27-full-apkvision.apk' --name <portname> --out <dir>"
     ]
    },
    {
@@ -86,7 +86,7 @@
   "tool": "apkport",
   "schema": 1,
   "input": {
-   "path": "/mnt/c/Users/bruno/Downloads/Cult-of-the-Lamb-v1.5.27-full-apkvision.apk",
+   "path": "/mnt/c/Users/<usuario>/Downloads/Cult-of-the-Lamb-v1.5.27-full-apkvision.apk",
    "apks": [
     "Cult-of-the-Lamb-v1.5.27-full-apkvision.apk"
    ],

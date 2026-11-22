@@ -1,5 +1,6 @@
+import os
 import re
-p = '/home/bruno/bo3/xboxrecomp/src/overlay/overlay_ui.cpp'
+p = os.path.expanduser('~/bo3/xboxrecomp/src/overlay/overlay_ui.cpp')
 s = open(p, encoding='utf-8').read()
 i = s.index('fprintf(stderr, "[overlay] opens with Back + %s"')
 j = s.index('SDL_GameControllerGetStringForButton((SDL_GameControllerButton)b));', i)

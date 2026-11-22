@@ -1,8 +1,8 @@
 # Envia o port para o console por SSH e (opcional) roda setup. Uso:
-#   .\deploy.ps1 -Apk "C:\Users\bruno\Downloads\Cuphead-LITE-beta-9.1.apk" [-Setup]
+#   .\deploy.ps1 -Apk "$HOME\Downloads\Cuphead-LITE-beta-9.1.apk" [-Setup]
 param(
   [string]$Apk = "$env:USERPROFILE\Downloads\Cuphead-LITE-beta-9.1.apk",
-  [string]$Target = "192.168.1.8", [string]$User = "ark", [string]$Pass = "ark",
+  [string]$Target = $env:CONSOLE_IP, [string]$User = "ark", [string]$Pass = "ark",
   [string]$Dest = "/roms/ports", [switch]$Setup
 )
 $ErrorActionPreference = 'Stop'

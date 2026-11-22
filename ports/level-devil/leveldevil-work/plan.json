@@ -45,7 +45,7 @@
       "where": "pc",
       "desc": "Imports e pontos de entrada",
       "cmd": [
-        "python -m apkport analyze '/mnt/c/Users/bruno/Downloads/Level+Devil+-+NOT+A+Troll+Game_1.5.0_APKPure.xapk' --json"
+        "python -m apkport analyze '/mnt/c/Users/<usuario>/Downloads/Level+Devil+-+NOT+A+Troll+Game_1.5.0_APKPure.xapk' --json"
       ]
     },
     {
@@ -53,7 +53,7 @@
       "where": "pc",
       "desc": "Esqueleto do loader com imports classificados",
       "cmd": [
-        "bash <nextos-so-loader>/nextos_ports_android-master/tools/new-port.sh '/mnt/c/Users/bruno/Downloads/Level+Devil+-+NOT+A+Troll+Game_1.5.0_APKPure.xapk' <portname>"
+        "bash <nextos-so-loader>/nextos_ports_android-master/tools/new-port.sh '/mnt/c/Users/<usuario>/Downloads/Level+Devil+-+NOT+A+Troll+Game_1.5.0_APKPure.xapk' <portname>"
       ]
     },
     {
@@ -75,7 +75,7 @@
       "where": "pc",
       "desc": "Empacotar no layout PortMaster com a camada apkport",
       "cmd": [
-        "python -m apkport scaffold '/mnt/c/Users/bruno/Downloads/Level+Devil+-+NOT+A+Troll+Game_1.5.0_APKPure.xapk' --name <portname> --out <dir>"
+        "python -m apkport scaffold '/mnt/c/Users/<usuario>/Downloads/Level+Devil+-+NOT+A+Troll+Game_1.5.0_APKPure.xapk' --name <portname> --out <dir>"
       ]
     }
   ],

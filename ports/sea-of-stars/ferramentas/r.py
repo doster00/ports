@@ -1,7 +1,8 @@
+import os
 import sys, paramiko
 c = paramiko.SSHClient()
 c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-c.connect("192.168.0.209", username="ark", password="ark", timeout=15, look_for_keys=False, allow_agent=False)
+c.connect(os.environ["CONSOLE_IP"], username="ark", password="ark", timeout=15, look_for_keys=False, allow_agent=False)
 a = sys.argv[1] if len(sys.argv) > 1 else "-"
 cmd = sys.stdin.read() if a == "-" else (open(a[1:], encoding="utf-8").read() if a.startswith("@") else a)
 t = int(sys.argv[2]) if len(sys.argv) > 2 else 110
