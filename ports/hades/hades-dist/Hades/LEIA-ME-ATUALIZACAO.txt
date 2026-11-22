@@ -1,0 +1,15 @@
+Hades - atualizacao 1.0.1
+=========================
+
+COMO ATUALIZAR
+Extraia este zip na pasta ports do cartao, substituindo os arquivos. Seus saves, mods, texturas
+geradas e configuracoes nao sao tocados.
+
+O QUE MUDOU
+- Corrige a tela preta em algumas versoes do dArkOS no RG52 Mini: quando o Vulkan do sistema nao
+  consegue criar a tela, o port passa a mostrar a imagem por outro caminho (o mesmo do R36S).
+- Tudo do jogo fica dentro de ports/hades: os mods e os arquivos do importador de mods saem de
+  ports/ (a pasta ports/Mods de uma versao anterior e movida sozinha na primeira abertura).
+- Gerador de texturas (R36S e consoles de 1 GB): confere o espaco livre antes de comecar, trabalha
+  um pacote por vez, so liga as texturas quando todas ficaram prontas, e o B cancela.
+- Textos maiores nas telas pequenas (mod FonteMaior, gerado do seu APK na primeira abertura).

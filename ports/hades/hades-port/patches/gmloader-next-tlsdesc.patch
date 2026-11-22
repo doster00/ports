@@ -1,0 +1,110 @@
+diff --git a/loader/so_util.cpp b/loader/so_util.cpp
+index 3e63fde..0d49200 100644
+--- a/loader/so_util.cpp
++++ b/loader/so_util.cpp
+@@ -97,6 +97,14 @@ void gdb_push(const char *name, uintptr_t load_addr)
+ }
+ #pragma GCC pop_options
+ 
++#if defined(__aarch64__)
++// wdloader patch: room for the guest modules' thread-local storage, in this executable's own
++// static TLS (glibc gives each thread a zeroed copy).
++#define SO_GUEST_TLS_SZ 16384
++static thread_local unsigned char so_guest_tls[SO_GUEST_TLS_SZ] __attribute__((aligned(64)));
++static size_t so_guest_tls_used = 0;
++#endif
++
+ int so_load(so_module *mod, const char *filename, uintptr_t load_addr, void *so_data, size_t sz) {
+   // Basic elf header pointer
+   mod->ehdr = (Elf_Ehdr *)so_data;
+@@ -168,6 +176,28 @@ int so_load(so_module *mod, const char *filename, uintptr_t load_addr, void *so_
+     }
+   }
+ 
++  // wdloader patch: give the module's PT_TLS a slice of so_guest_tls (so_relocate_rel), a
++  // thread_local area of this executable, so every thread gets its own zeroed copy.
++#if defined(__aarch64__)
++  for (int i = 0; i < mod->ehdr->e_phnum; i++) {
++    if (mod->phdr[i].p_type == PT_TLS) {
++      size_t align = mod->phdr[i].p_align < 16 ? 16 : mod->phdr[i].p_align;
++      mod->tls_size = mod->phdr[i].p_memsz;
++      so_guest_tls_used = ALIGN_MEM(so_guest_tls_used, align);
++      if (so_guest_tls_used + mod->tls_size > SO_GUEST_TLS_SZ) {
++        fatal_error("TLS: %zu bytes do not fit in so_guest_tls\n", (size_t)mod->tls_size);
++        return -1;
++      }
++      mod->tls_block = so_guest_tls_used;   // offset into so_guest_tls
++      so_guest_tls_used += mod->tls_size;
++      if (mod->phdr[i].p_filesz)
++        warning("TLS: %zu bytes of .tdata are NOT copied into other threads (only zeroed .tbss is right)\n",
++                (size_t)mod->phdr[i].p_filesz);
++      warning("TLS: %zu bytes, per thread, at offset %zu\n", (size_t)mod->tls_size, (size_t)mod->tls_block);
++    }
++  }
++#endif
++
+   // Start by setting the cave to go from ".text" to the end of the mapped
+   // virtual memory region
+   uintptr_t cave_base = mod->text_base + mod->text_size;
+@@ -339,6 +369,20 @@ int helper_foreach_rel(so_module *mod, Rel *rels, int rel_cnt, rela_functor func
+   return 0;
+ }
+ 
++#if defined(__aarch64__)
++// TLS descriptor resolver (wdloader patch). Called with x0 = &descriptor; returns in x0 the
++// variable's offset from TPIDR_EL0 and keeps every other register. The guest's TLS lives in
++// so_guest_tls, part of this executable's static TLS, whose distance from TPIDR_EL0 is the same
++// in every thread: so the offset is a constant, worked out once at load time (static TLS model).
++extern "C" void so_tlsdesc_static(void);
++asm(".text\n"
++    ".global so_tlsdesc_static\n"
++    ".type so_tlsdesc_static, %function\n"
++    "so_tlsdesc_static:\n"
++    "  ldr x0, [x0, #8]\n"
++    "  ret\n");
++#endif
++
+ template <typename Rel>
+ void so_relocate_rel(so_module *mod, const Rel *rel) {
+   Elf_Sym *sym = &mod->dynsym[ELF_R_SYM(rel->r_info)];
+@@ -388,6 +432,24 @@ void so_relocate_rel(so_module *mod, const Rel *rel) {
+       break;
+     }
+ 
++#if defined(__aarch64__)
++    // wdloader patch: TLS descriptors, resolved to a constant offset from TPIDR_EL0 into the
++    // module's slice of so_guest_tls (per thread, see so_tlsdesc_static).
++    case R_AARCH64_TLSDESC:
++    {
++      int has_sym = ELF_R_SYM(rel->r_info) != 0;
++      if (!mod->tls_size || (has_sym && sym->st_shndx == SHN_UNDEF)) {
++        warning("TLSDESC unsupported for %s\n", has_sym ? mod->dynstr + sym->st_name : "(local)");
++        break;
++      }
++      uintptr_t off = addend + (has_sym ? sym->st_value : 0);
++      uintptr_t tp = (uintptr_t)__builtin_thread_pointer();
++      ptr[0] = (uintptr_t)&so_tlsdesc_static;
++      ptr[1] = (uintptr_t)&so_guest_tls[0] + mod->tls_block + off - tp;
++      break;
++    }
++#endif
++
+     default:
+       fatal_error("Error unknown relocation type %d\n", type);
+       break;
+diff --git a/loader/so_util.h b/loader/so_util.h
+index c8c1ba9..1ac21b5 100644
+--- a/loader/so_util.h
++++ b/loader/so_util.h
+@@ -98,6 +98,11 @@ typedef struct so_module {
+   char *soname;
+   char *shstr;
+   char *dynstr;
++
++  // PT_TLS, for R_AARCH64_TLSDESC (wdloader patch): tls_block is the offset of the module's
++  // slice in so_guest_tls (so_util.cpp), per thread
++  uintptr_t tls_block;
++  size_t tls_size;
+ } so_module;
+ 
+ typedef struct {

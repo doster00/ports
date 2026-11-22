@@ -1,0 +1,108 @@
+{
+  "tool": "apkport",
+  "schema": 1,
+  "game": "Level Devil",
+  "package": "com.unept.leveldevil",
+  "engine": "defold",
+  "route": "so_loader",
+  "status": "needs-work",
+  "backend": "nextos-so-loader",
+  "backend_source": "https://github.com/OlhaGatito/AI-Port-Arm (nextos_ports_android-master) / https://github.com/NextOs-Ports",
+  "effort": "high",
+  "abi": "armeabi-v7a",
+  "device": "rk3562",
+  "device_profile": {
+    "aliases": [
+      "rg52mini",
+      "rg552mini",
+      "rg43v",
+      "rg43h",
+      "rg43vpro"
+    ],
+    "cpu": "4x Cortex-A53",
+    "gpu": "Mali-G52 2EE (Bifrost)",
+    "gles": "3.2",
+    "tier": "mid",
+    "panels": [
+      "720x1280 (vertical, RG52 Mini)",
+      "1024x768 (RG43V Pro)"
+    ],
+    "armhf_userland": "probe",
+    "known_fixes": [
+      "Ports que embutem libMali.so: trocar pelo Mali do firmware (ex.: libmali-bifrost-g52-g29p1.so). display.mali=firmware faz isso.",
+      "RG52 Mini tem painel vertical 720x1280: usar glibc/SDL2/ALSA do sistema para a imagem nao ficar deitada. display.rotate=auto faz isso."
+    ]
+  },
+  "knobs": {
+    "render.width/height/scale": "APKPORT_RENDER_W/H/SCALE lidos por runtime-src/apkport_cfg.h (tamanho do surface/FBO)",
+    "render.fps": "APKPORT_FPS (limite no loop de frames)",
+    "quality.texture_scale": "APKPORT_TEXTURE_SCALE: hook de glTexImage2D em apkport_cfg.h reduz texturas RGBA/RGB nao comprimidas",
+    "quality.level": "APKPORT_QUALITY (o adapter decide o que fazer)"
+  },
+  "steps": [
+    {
+      "id": "inventory",
+      "where": "pc",
+      "desc": "Imports e pontos de entrada",
+      "cmd": [
+        "python -m apkport analyze '/mnt/c/Users/bruno/Downloads/Level+Devil+-+NOT+A+Troll+Game_1.5.0_APKPure.xapk' --json"
+      ]
+    },
+    {
+      "id": "scaffold-loader",
+      "where": "pc",
+      "desc": "Esqueleto do loader com imports classificados",
+      "cmd": [
+        "bash <nextos-so-loader>/nextos_ports_android-master/tools/new-port.sh '/mnt/c/Users/bruno/Downloads/Level+Devil+-+NOT+A+Troll+Game_1.5.0_APKPure.xapk' <portname>"
+      ]
+    },
+    {
+      "id": "wire",
+      "where": "pc",
+      "desc": "Ordem: relocacoes -> construtores -> JNI_OnLoad -> create -> frames -> audio -> input -> saves",
+      "cmd": []
+    },
+    {
+      "id": "build",
+      "where": "pc",
+      "desc": "Compilar (glibc <= 2.30) e auditar",
+      "cmd": [
+        "bash <nextos-so-loader>/nextos_ports_android-master/tools/build-port.sh ports/<portname> gles2"
+      ]
+    },
+    {
+      "id": "package",
+      "where": "pc",
+      "desc": "Empacotar no layout PortMaster com a camada apkport",
+      "cmd": [
+        "python -m apkport scaffold '/mnt/c/Users/bruno/Downloads/Level+Devil+-+NOT+A+Troll+Game_1.5.0_APKPure.xapk' --name <portname> --out <dir>"
+      ]
+    }
+  ],
+  "alternatives": [],
+  "alt": null,
+  "blockers": [],
+  "warnings": [
+    {
+      "level": "warn",
+      "code": "armhf-only",
+      "message": "Somente 32 bits (armeabi-v7a): exige userland armhf no firmware (ld-linux-armhf.so.3)."
+    },
+    {
+      "level": "warn",
+      "code": "pairip",
+      "message": "Protecao pairip detectada: o lado Java/dex nao roda no port e um loader da .so pode falhar; rotas que usam so os dados do jogo com um motor proprio nao dependem dela."
+    }
+  ],
+  "notes": [
+    "APK so tem 32 bits: confirme no aparelho com tools/probe-console.sh (campo ARMHF). Sem userland armhf nao roda, exceto Unity Mono via `pmunity apk --il2cpp`."
+  ],
+  "defaults": {
+    "render.scale": "1.0",
+    "render.fps": "auto",
+    "quality.level": "high",
+    "quality.texture_scale": "1",
+    "display.mali": "firmware",
+    "display.rotate": "auto"
+  }
+}

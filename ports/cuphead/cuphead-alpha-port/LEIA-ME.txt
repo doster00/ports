@@ -1,0 +1,19 @@
+CUPHEAD DELTA - port para RG52mini (RK3562, 2 GB, painel 720x1280 girado para 1280x720)
+=======================================================================================
+Base: estrutura do port Super Mombo Quest (loader Android/Unity para glibc aarch64 + adaptador),
+SEM usar nenhum arquivo de outro port do Cuphead que ja esteja no console.
+APK esperado: Cuphead DLC v1.0.2 "full" (Unity 2017.4.40f1, IL2CPP arm64, ~1,8 GB).
+
+Instalacao:
+ 1. PC:      .\deploy.ps1            (copia a pasta + "Cuphead Delta.sh" e o APK por SSH para /roms/ports)
+ 2. Console: abra "Cuphead Delta" no menu (recarregue a lista). Na 1a vez ele extrai lib/ e assets/
+             do APK (~2 GB, alguns minutos) mostrando o progresso na tela, depois abre o jogo.
+ 3. Teste por SSH (mostra erros):  cd /roms/ports/CupheadDelta && bash ./launch.sh ; tail -80 launch.log
+
+Variaveis: SMQ_RES=1280x720  SMQ_VERBOSE=1 (log JNI)  PORT_SYSTEM_LIBS=0|1 (glibc/SDL2 do sistema; auto no painel vertical)
+           SMQ_NO_CURSOR=0 (cursor por analogico)  SMQ_NO_ZRAM=1
+Mantenha o .apk dentro de CupheadDelta/: o jogo le os AssetBundles direto dele (todos sem compressao).
+Saves: home/ e userdata/ (backup automatico em roms/ports/.backups/cpd-* antes de cada sessao).
+
+NAO TESTADA. Pontos a validar: o loader (Unity 2017 do suzycube) com este libil2cpp; desempenho/RAM (2 GB);
+mapa de botoes; resolucao/rotacao. Se falhar, envie: launch.log, setup.log, reports/session-*/*.log

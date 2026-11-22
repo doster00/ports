@@ -1,0 +1,2 @@
+# gptokeyb: sem mapeamentos, so o atalho de saida (SELECT+START).
+# O controle chega ao jogo como gamepad SDL. Para jogo de teclado/toque, mapeie aqui (ex.: a = enter).

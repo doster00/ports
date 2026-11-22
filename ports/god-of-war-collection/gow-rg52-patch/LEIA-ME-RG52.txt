@@ -1,0 +1,80 @@
+God of War Collection - patch RG52 Mini / RG43V (dArkOS)
+=======================================================
+
+O que e: um complemento para o port "God of War Collection" (NextOS V7, de PS Vita).
+O port nao abre no RG52 Mini nem no RG43V (GPU Mali-G52): fecha com
+GXM_FATAL ... depth texture capability. Este patch cria um segundo atalho,
+"God of War RG52", que faz o jogo rodar nesses aparelhos e melhora a imagem.
+
+Nao traz o jogo nem o runtime do port, e nao altera nenhum arquivo do port.
+O jogo vem do seu proprio God of War Collection (veja o LEIA-ME.txt do port).
+
+Requisitos
+- RG52 Mini ou RG43V com dArkOS.
+- Port God of War Collection NextOS V7 (testado na v1.3.0 e na v1.4.0) instalado em
+  ports/gow-collection-vita e o jogo ja preparado: abra uma vez o atalho original
+  "God of War Collection"; ele prepara o jogo (tela NXExtract) e depois fecha com erro
+  nesses aparelhos. Isso e esperado.
+
+Instalacao
+1. Extraia este ZIP na pasta ports (a mesma onde esta "God of War Collection.sh").
+   Ele so acrescenta "God of War RG52.sh", "God of War RG52 - Ajustes.sh" e a pasta
+   gow-collection-vita/rg52/.
+2. Atualize a lista de jogos do EmulationStation e abra "God of War RG52".
+   Na primeira abertura o patch cria rg52.env com os ajustes e troca o mapa de botoes
+   (o seu fica salvo em NEXTOSCONTROLLERS.gptk.antes-rg52).
+3. SELECT+START sai do jogo e o EmulationStation volta sozinho.
+
+O que muda em relacao ao atalho original
+- GPU: rg52/gowfx.so (carregada por LD_PRELOAD; fonte em src/gowfx.c) apresenta a Mali-G52
+  ao runtime como Mali-G31 (a GPU do R36S), e o runtime usa o perfil GLES3 da G31 em vez do
+  perfil Mali-450 que derruba o jogo. Isto e experimental: o autor do port so validou a G31.
+- 30 fps no GoW1: o perfil da G31 trava o GoW1 em 20 fps; rg52.env usa GOW_VITA_PACING=2.
+- Resolucao: o perfil da G31 desenha o 3D em 640x360; o patch volta para 720x408,
+  a resolucao original do jogo no Vita (bem menos borrado).
+- Imagem: a gowfx troca o shader que leva o quadro 960x544 para a tela 1280x720 por um com
+  nitidez (textos e contornos menos borrados) e liga MSAA 2x no 3D (menos serrilhado).
+- Modo desempenho (perfmax) enquanto o jogo roda.
+- O EmulationStation e parado antes do jogo abrir (sem a tela piscando).
+- Botoes no padrao do Vita pelos rotulos do RG52: B = Cruz, A = Circulo, X = Triangulo,
+  Y = Quadrado.
+Medido no RG52 (v1.4.0): 30 fps no GoW1 e no GoW2, quedas so em carregamentos.
+
+Menu de ajustes: "God of War RG52 - Ajustes" (na lista de Ports), com duas opcoes:
+  Graficos padroes: tudo como o port veio, so abrindo no RG52 (3D em 640x360, sem antialiasing,
+    sem nitidez; no GoW1, 20 fps de imagem com a logica a 30).
+  Graficos melhorados (padrao do patch): 3D em 720x408 (resolucao original do Vita),
+    antialiasing 2x, nitidez e 30 fps.
+  Vale na proxima vez que o jogo abrir. Resolucao acima de 720x408 nao existe: o port recusa.
+
+Ajustes (gow-collection-vita/rg52.env, uma variavel por linha; o menu acima grava aqui)
+  GOW_VITA_PACING=2   30 fps (3 = 20 fps, padrao do perfil G31)
+  RG52_PERF=1         modo desempenho (0 desliga)
+  GOW_VITA_INTERNAL_RESOLUTION=720x408       resolucao do 3D no GoW1 (720x408, 640x360 ou 512x288)
+  GOW_VITA_INTERNAL_RESOLUTION_GOW2=720x408  idem no GoW2
+  GOWFX_SHARPEN=1.0   nitidez, 0.0 a 1.0 (0 desliga)
+  GOWFX_MSAA=2        antialiasing: 0, 2 ou 4. Medido no navio do GoW1 (RG52, v1.7):
+                      0 = 29,5 fps (min 28) | 2 = 29,2 fps (min 28) | 4 = 27,3 fps (min 23).
+                      Quem instalou uma versao anterior do patch tem 4 no rg52.env: troque para 2.
+  GOWFX_ANISO=0       filtro anisotropico (0, 2, 4, 8, 16). Desligado de proposito: medido no navio,
+                      2x = 28,8 fps e 8x = 24,9 fps (contra 28,6 sem); custa muita GPU para pouco ganho.
+  GOWFX_LOG=1         mensagens da gowfx no log
+  Outras variaveis GOW_VITA_* do runtime tambem podem ser postas aqui.
+
+Idioma (port v1.4.0 ou mais novo)
+  No NEXTOSSETTINGS.txt do port: language=pt-BR (ou es, fr, it, de; auto = ingles).
+  Vale tambem para o atalho "God of War RG52". Traducao dos textos: projeto VitaRT
+  (creditos em runtime/translations/CREDITOS.txt). Vozes e videos continuam em ingles.
+
+Desinstalar
+  Apague "God of War RG52.sh", "God of War RG52 - Ajustes.sh", gow-collection-vita/rg52/, gow-collection-vita/rg52.env e
+  gow-collection-vita/.rg52-controles. Para voltar os botoes, renomeie
+  NEXTOSCONTROLLERS.gptk.antes-rg52 para NEXTOSCONTROLLERS.gptk.
+  O atalho original "God of War Collection" nunca e alterado.
+
+Estado dos testes (13/11/2026, um RG52 Mini)
+- Testado: menu da colecao, GoW1 e GoW2 a 30 fps, traducao pt-BR aplicada no GoW1 (v1.4.0).
+- Nao testado: RG43V (1 GB de RAM), jogo inteiro, saves de ponta a ponta,
+  instalacao deste ZIP do zero em outro cartao.
+
+Log: gow-collection-vita/.runs/rg52/log.txt

@@ -1,0 +1,40 @@
+{
+  "answers": {
+    "name": "9 Kings",
+    "slug": "9kings",
+    "dev": "Sad Socket",
+    "targets": [
+      "rg52"
+    ],
+    "fps": 30,
+    "load_libs": "lib_burst_generated.so",
+    "input_ids": "0",
+    "bool_safe": "0",
+    "zram": "",
+    "swap_ab": "0",
+    "noop": ""
+  },
+  "template": "unity",
+  "loader": "unity6-gles3",
+  "package": "com.playdigious.ninekings",
+  "game_version": "1.0.8",
+  "engine": "unity",
+  "engine_version": "6000.3.8f1",
+  "apks": [
+    "9-kings-mod_1.0.8-apkvision.apk"
+  ],
+  "obbs": [],
+  "warnings": [
+    "nome de arquivo indica APK modificado; confirme a reproducao com uma copia original",
+    "o manifest pede CHECK_LICENSE: se o jogo parar em verificacao de licenca, pare o port (nao contornar)"
+  ],
+  "tested_on_device": true,
+  "device_tests": [
+    {
+      "device": "R36S",
+      "outcome": "failed-before-menu",
+      "logs": "tests/r36s",
+      "reason": "Unity SIGSEGV after _CameraColorAttachmentA type mismatch"
+    }
+  ]
+}

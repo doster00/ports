@@ -1,0 +1,418 @@
+{
+  "tool": "apkport",
+  "schema": 1,
+  "input": {
+    "path": "/mnt/c/Users/bruno/Downloads/Level+Devil+-+NOT+A+Troll+Game_1.5.0_APKPure.xapk",
+    "apks": [
+      "com.unept.leveldevil.apk",
+      "config.armeabi_v7a.apk",
+      "config.hdpi.apk",
+      "config.en.apk",
+      "config.zh.apk",
+      "config.tr.apk",
+      "config.es.apk",
+      "config.fr.apk",
+      "config.pt.apk",
+      "config.ru.apk",
+      "config.hi.apk",
+      "config.th.apk",
+      "config.ar.apk",
+      "config.de.apk",
+      "config.ja.apk",
+      "config.in.apk",
+      "config.ko.apk",
+      "config.my.apk",
+      "config.vi.apk",
+      "config.it.apk"
+    ],
+    "obbs": [],
+    "sha256": "28fa7aaa154848b6cdb5f1dbd85a26b080576a8da916487361eddb52162ad82f",
+    "size_mb": 135.6
+  },
+  "manifest": {
+    "package": "com.unept.leveldevil",
+    "version_code": 203,
+    "version_name": "1.5.0",
+    "min_sdk": 24,
+    "target_sdk": 36,
+    "label": "Level Devil",
+    "orientation": "userLandscape",
+    "gles_version": "2.0",
+    "native_activity": false,
+    "meta_data": {
+      "android.max_aspect": 1074161254,
+      "android.notch_support": true,
+      "com.google.android.gms.ads.APPLICATION_ID": "ca-app-pub-3044887773883220~2536481260",
+      "android.app.lib_name": "LevelDevil",
+      "com.google.android.gms.games.APP_ID": "1024637707184",
+      "android.support.FILE_PROVIDER_PATHS": null,
+      "androidx.emoji2.text.EmojiCompatInitializer": "androidx.startup",
+      "androidx.lifecycle.ProcessLifecycleInitializer": "androidx.startup",
+      "androidx.profileinstaller.ProfileInstallerInitializer": "androidx.startup",
+      "androidx.work.WorkManagerInitializer": "androidx.startup",
+      "com.unity3d.services.core.configuration.AdsSdkInitializer": "androidx.startup",
+      "com.google.android.play.billingclient.version": "8.3.0",
+      "backend:com.google.android.datatransport.cct.CctBackendFactory": "cct",
+      "com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING": true,
+      "com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION": true,
+      "com.google.android.gms.version": 2131427340,
+      "com.google.android.gms.games.version": 2131886551,
+      "com.google.firebase.components:com.google.firebase.analytics.connector.internal.AnalyticsConnectorRegistrar": "com.google.firebase.components.ComponentRegistrar",
+      "com.google.firebase.components:com.google.firebase.FirebaseCommonKtxRegistrar": "com.google.firebase.components.ComponentRegistrar",
+      "com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsKtxRegistrar": "com.google.firebase.components.ComponentRegistrar",
+      "com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsRegistrar": "com.google.firebase.components.ComponentRegistrar",
+      "com.bytedance.sdk.pangle.version": "8.1.0.3",
+      "android.webkit.WebView.EnableSafeBrowsing": true,
+      "com.android.vending.splits.required": true,
+      "com.android.stamp.source": "https://play.google.com/store",
+      "com.android.stamp.type": "STAMP_TYPE_DISTRIBUTION_APK",
+      "com.android.vending.splits": null,
+      "com.android.vending.derived.apk.id": 4
+    },
+    "features_required": [],
+    "parsed": true
+  },
+  "abis": {
+    "armeabi-v7a": 15
+  },
+  "abi_selected": "armeabi-v7a",
+  "engine": {
+    "id": "defold",
+    "evidence": [
+      "assets/game.projectc"
+    ]
+  },
+  "native_libs": [
+    {
+      "name": "libLevelDevil.so",
+      "size_kb": 4585,
+      "needed": [
+        "libandroid.so",
+        "libOpenSLES.so",
+        "libm.so",
+        "liblog.so",
+        "libc.so",
+        "libEGL.so",
+        "libGLESv1_CM.so",
+        "libGLESv2.so",
+        "libdl.so"
+      ],
+      "undefined_count": 413,
+      "jni_exports": 40,
+      "entry_points": [
+        "ANativeActivity_onCreate"
+      ]
+    },
+    {
+      "name": "libadsurge_probe.so",
+      "size_kb": 28,
+      "needed": [
+        "libz.so",
+        "liblog.so",
+        "libm.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "undefined_count": 46,
+      "jni_exports": 0,
+      "entry_points": [
+        "JNI_OnLoad"
+      ]
+    },
+    {
+      "name": "libadsurgeqjs.so",
+      "size_kb": 996,
+      "needed": [
+        "libm.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "undefined_count": 97,
+      "jni_exports": 8,
+      "entry_points": []
+    },
+    {
+      "name": "libapminsighta.so",
+      "size_kb": 83,
+      "needed": [
+        "liblog.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "undefined_count": 106,
+      "jni_exports": 0,
+      "entry_points": [
+        "JNI_OnLoad"
+      ]
+    },
+    {
+      "name": "libapminsightb.so",
+      "size_kb": 98,
+      "needed": [
+        "liblog.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "undefined_count": 66,
+      "jni_exports": 0,
+      "entry_points": []
+    },
+    {
+      "name": "libapplovin-native-crash-reporter.so",
+      "size_kb": 469,
+      "needed": [
+        "libandroid.so",
+        "liblog.so",
+        "libm.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "undefined_count": 125,
+      "jni_exports": 3,
+      "entry_points": []
+    },
+    {
+      "name": "libbuffer_pgl.so",
+      "size_kb": 6,
+      "needed": [
+        "liblog.so",
+        "libm.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "undefined_count": 17,
+      "jni_exports": 11,
+      "entry_points": []
+    },
+    {
+      "name": "libcronet.143.0.7445.0.so",
+      "size_kb": 4087,
+      "needed": [
+        "libdl.so",
+        "libm.so",
+        "libandroid.so",
+        "liblog.so",
+        "libc.so"
+      ],
+      "undefined_count": 257,
+      "jni_exports": 0,
+      "entry_points": [
+        "JNI_OnLoad"
+      ]
+    },
+    {
+      "name": "libdatastore_shared_counter.so",
+      "size_kb": 8,
+      "needed": [
+        "libm.so",
+        "libandroid.so",
+        "liblog.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "undefined_count": 6,
+      "jni_exports": 4,
+      "entry_points": []
+    },
+    {
+      "name": "libfile_lock_pgl.so",
+      "size_kb": 4,
+      "needed": [
+        "liblog.so",
+        "libm.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "undefined_count": 10,
+      "jni_exports": 6,
+      "entry_points": []
+    },
+    {
+      "name": "libnms.so",
+      "size_kb": 196,
+      "needed": [
+        "liblog.so",
+        "libm.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "undefined_count": 40,
+      "jni_exports": 0,
+      "entry_points": [
+        "JNI_OnLoad"
+      ]
+    },
+    {
+      "name": "libpglarmor.so",
+      "size_kb": 45,
+      "needed": [
+        "liblog.so",
+        "libz.so",
+        "libm.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "undefined_count": 14,
+      "jni_exports": 1,
+      "entry_points": []
+    },
+    {
+      "name": "libquack.so",
+      "size_kb": 819,
+      "needed": [
+        "libm.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "undefined_count": 178,
+      "jni_exports": 25,
+      "entry_points": []
+    },
+    {
+      "name": "libtt_ugen_layout.so",
+      "size_kb": 334,
+      "needed": [
+        "liblog.so",
+        "libm.so",
+        "libdl.so",
+        "libc.so"
+      ],
+      "undefined_count": 44,
+      "jni_exports": 0,
+      "entry_points": [
+        "JNI_OnLoad"
+      ]
+    },
+    {
+      "name": "libvkquality.so",
+      "size_kb": 221,
+      "needed": [
+        "libandroid.so",
+        "libEGL.so",
+        "libGLESv3.so",
+        "liblog.so",
+        "libdl.so",
+        "libm.so",
+        "libc.so"
+      ],
+      "undefined_count": 100,
+      "jni_exports": 4,
+      "entry_points": []
+    }
+  ],
+  "middleware": [],
+  "java_dependencies": [
+    "play-services",
+    "play-billing",
+    "firebase",
+    "play-core/asset-delivery",
+    "pairip-licensecheck",
+    "unity-ads"
+  ],
+  "assets": {
+    "files": 42,
+    "size_mb": 14.3,
+    "top_extensions": {
+      ".xml": 13,
+      ".js": 8,
+      ".html": 4,
+      ".dex": 2,
+      ".bmnetwork": 2,
+      "(sem ext)": 2,
+      ".txt": 2,
+      ".css": 2,
+      ".ico": 1,
+      ".arcd": 1,
+      ".arci": 1,
+      ".dmanifest": 1
+    }
+  },
+  "main_lib": {
+    "name": "libLevelDevil.so",
+    "imports_total": 413,
+    "imports_android": [
+      "AAssetManager_open",
+      "AAsset_close",
+      "AAsset_getBuffer",
+      "AAsset_getLength",
+      "AAsset_read",
+      "AAsset_seek",
+      "AConfiguration_delete",
+      "AConfiguration_fromAssetManager",
+      "AConfiguration_getCountry",
+      "AConfiguration_getDensity",
+      "AConfiguration_getKeyboard",
+      "AConfiguration_getKeysHidden",
+      "AConfiguration_getLanguage",
+      "AConfiguration_getMcc",
+      "AConfiguration_getMnc",
+      "AConfiguration_getNavHidden",
+      "AConfiguration_getNavigation",
+      "AConfiguration_getOrientation",
+      "AConfiguration_getScreenLong",
+      "AConfiguration_getScreenSize",
+      "AConfiguration_getSdkVersion",
+      "AConfiguration_getTouchscreen",
+      "AConfiguration_getUiModeNight",
+      "AConfiguration_getUiModeType",
+      "AConfiguration_new",
+      "AInputEvent_getDeviceId",
+      "AInputEvent_getSource",
+      "AInputEvent_getType",
+      "AInputQueue_attachLooper",
+      "AInputQueue_detachLooper",
+      "AInputQueue_finishEvent",
+      "AInputQueue_getEvent",
+      "AInputQueue_preDispatchEvent",
+      "AKeyEvent_getAction",
+      "AKeyEvent_getDownTime",
+      "AKeyEvent_getEventTime",
+      "AKeyEvent_getFlags",
+      "AKeyEvent_getKeyCode",
+      "AKeyEvent_getMetaState",
+      "AKeyEvent_getRepeatCount",
+      "AKeyEvent_getScanCode",
+      "ALooper_addFd",
+      "ALooper_pollOnce",
+      "ALooper_prepare",
+      "ALooper_removeFd",
+      "AMotionEvent_getAction",
+      "AMotionEvent_getAxisValue",
+      "AMotionEvent_getPointerCount",
+      "AMotionEvent_getPointerId",
+      "AMotionEvent_getX",
+      "AMotionEvent_getY",
+      "ANativeActivity_finish",
+      "ANativeWindow_acquire",
+      "ANativeWindow_getHeight",
+      "ANativeWindow_getWidth",
+      "ANativeWindow_release",
+      "ANativeWindow_setBuffersGeometry",
+      "ASensorEventQueue_disableSensor",
+      "ASensorEventQueue_enableSensor",
+      "ASensorEventQueue_getEvents",
+      "ASensorEventQueue_setEventRate",
+      "ASensorManager_createEventQueue",
+      "ASensorManager_destroyEventQueue",
+      "ASensorManager_getDefaultSensor",
+      "ASensorManager_getInstance",
+      "__android_log_print",
+      "__system_property_get",
+      "slCreateEngine"
+    ]
+  },
+  "flags": [
+    {
+      "level": "warn",
+      "code": "armhf-only",
+      "message": "Somente 32 bits (armeabi-v7a): exige userland armhf no firmware (ld-linux-armhf.so.3)."
+    },
+    {
+      "level": "warn",
+      "code": "pairip",
+      "message": "Protecao pairip detectada: o lado Java/dex nao roda no port e um loader da .so pode falhar; rotas que usam so os dados do jogo com um motor proprio nao dependem dela."
+    }
+  ]
+}

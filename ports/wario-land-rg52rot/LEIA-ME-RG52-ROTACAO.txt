@@ -1,0 +1,24 @@
+Wario Land: Shake It! (NextOS V7 v0.2.2) - correcao da tela girada no RG52 Mini
+================================================================================
+
+No RG52 Mini (tela em pe, 720x1280) o jogo aparece deitado: ele desenha direto na tela pelo SDL3
+embutido, e o dArkOS so gira programas com o SDL2 do sistema ou com Vulkan.
+
+COMO INSTALAR
+Extraia este zip na pasta ports do cartao, substituindo o "Wario Land - Shake It!.sh".
+(Feito para a versao 0.2.2 do port; o launcher original continua igual, so com 2 linhas a mais.)
+
+O QUE FAZ
+- wario-shakeit/rg52rot/rg52rot.so: o jogo passa a enxergar a tela deitada (1280x720, 16:9) e cada
+  quadro e desenhado girado na tela real.
+- So e carregado quando o painel e em pe; em outros consoles nada muda.
+
+30 FPS
+O zip traz o wario-shakeit/NEXTOSSETTINGS.txt com quality=high: ate 30 imagens/s (no RG52 Mini ficou
+entre 21 e 30). Para voltar aos 20 imagens/s estaveis do padrao, troque para quality=auto.
+
+PARA DESFAZER
+Apague a pasta wario-shakeit/rg52rot (o launcher volta a rodar o jogo como antes).
+Ajustes: RG52ROT=0 desliga; RG52ROT_DIR=90 gira para o outro lado.
+
+Codigo-fonte: wario-shakeit/rg52rot/rg52rot.c

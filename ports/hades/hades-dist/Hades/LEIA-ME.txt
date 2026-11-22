@@ -1,0 +1,51 @@
+Hades - port para consoles dArkOS: R36S, RG52 Mini, RG43V Pro e RG43H Pro
+=========================================================================
+
+Nenhum arquivo do jogo vem aqui. Voce precisa do APK do Hades (com.hades.port, v1.7.4, 3,6 GB).
+
+INSTALAR
+1. Copie "Hades.sh" e a pasta "hades" para a pasta ports do cartao.
+   Tudo o que o jogo grava (saves, mods, logs) fica dentro de ports/hades.
+2. Coloque o APK do Hades dentro de ports/hades/.
+3. Atualize a lista de jogos e abra "Hades".
+
+PRIMEIRA VEZ
+- R36S e outros com RK3326: o menu pede "Gerar texturas" (1 vez, ~25 min). Deixe o console na
+  tomada. Sao feitas a partir do SEU APK e ficam em ports/hades/Mods/TexturasMetade.
+- RG43V Pro e RG43H Pro com 1 GB: o menu pede "Gerar texturas leves" (1 vez, ~40 min), em
+  ports/hades/Mods/TexturasLeves. Sem elas o jogo fecha por falta de memoria ao carregar.
+- RG52 Mini e consoles com 2 GB: nao precisa gerar nada.
+- Em todos, a primeira abertura tambem cria ports/hades/Mods/FonteMaior (alguns segundos, a partir do
+  APK): textos maiores para telas pequenas.
+Depois disso o jogo abre direto.
+- O jogo comeca em ingles: escolha Portugues em Options > Language (fica salvo).
+
+COMO RODA EM CADA CONSOLE (o Hades.sh detecta sozinho)
+- R36S (RK3326, 1 GB): 4:3, 640x480. O jogo roda sem o EmulationStation (que volta ao sair).
+- RG43V Pro / RG43H Pro com 1 GB (RK3562): 16:9 com faixas pretas, desenhado em 80% e ampliado.
+  Sem o EmulationStation.
+- RG52 Mini (RK3562, 2 GB): menu com Modo Qualidade (1280x720) ou Modo Performance (960x540).
+- RK3562 com 2 GB e tela deitada: resolucao da tela.
+
+CONTROLES
+- SELECT + START: sai do jogo.
+- Nao mude a resolucao pelo menu do proprio jogo: o Hades.sh ja escolhe a melhor para o console.
+
+MODS INCLUIDOS (pasta hades/Mods, lidos pelo importador de mods do proprio port)
+- OrdemMenuOpcoes: no menu Opcoes, o botao "Mods" fica na ordem em que o direcional anda.
+- Os mods gerados (TexturasMetade, TexturasLeves, FonteMaior) sao ligados so no console certo; um
+  cartao pode passar de um console para outro.
+- Versao anterior com a pasta ports/Mods: na primeira abertura os mods do Hades vao para
+  ports/hades/Mods sozinhos.
+
+TEXTO MAIOR OU MENOR
+  bash ports/hades/tools/texturas/fonte.sh <fator do texto> <fator dos menus>
+  (padrao 1.6 e 1.2; a tela de Configuracoes usa 1.8). Tamanho original do jogo: fonte.sh 1.0 1.0
+
+ARQUIVOS
+- hades/hdloader: o carregador do jogo. Usa o gmloader-next (GPLv2): licenca em hades/licencas e
+  codigo-fonte completo em hades/codigo-fonte/hdloader-src.tar.gz (compila no proprio console:
+  tools/build-on-device.sh).
+- hades/tools/texturas: conversor de texturas (pkgreduce, fonte em pkgreduce.c), astcenc da ARM
+  (Apache 2.0, licenca em hades/licencas) e o fonte.sh.
+- Log da ultima partida: hades/log.txt.

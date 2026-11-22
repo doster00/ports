@@ -1,0 +1,24 @@
+Otherworld Legends - port para dArkOS
+*** GERADO PELO PORTGEN E NAO TESTADO EM APARELHO. Atualize este aviso depois de testar. ***
+O jogo NAO vem neste pacote: use os arquivos da sua propria copia Android.
+
+Aparelhos previstos:
+  - RG52 Mini (RK3562, 2 GB, 1280x720)
+
+INSTALACAO
+1) Copie "Otherworld Legends.sh" e a pasta "otherworldlegends" para roms/ports (o .sh fica ao lado da pasta).
+2) Coloque DENTRO de roms/ports/otherworldlegends/ os arquivos do jogo, com os nomes que tiverem:
+     base.apk
+     split_UnityDataAssetPack.apk
+     split_config.arm64_v8a.apk
+   Versao usada ao gerar: 3.7.0 (pacote com.chillyroom.zhmr.gp).
+3) Abra "Otherworld Legends" no menu Ports. Na primeira vez o port prepara os dados e a tela pode ficar PRETA por varios minutos.
+   Nao desligue.
+
+CONTROLES
+ SELECT+START sai.
+
+SE DER PROBLEMA
+ Envie: otherworldlegends/launch.log, setup.log e reports/menu-dispatch.log.
+
+Loader: unity6-gles3. Licencas e avisos: licenses/NOTICE.md

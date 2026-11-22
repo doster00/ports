@@ -1,0 +1,37 @@
+--- takedawn/src/game/recomp/gen/recomp_0000.c.orig	2026-11-18 16:30:49.586444531 -0300
++++ takedawn/src/game/recomp/gen/recomp_0000.c	2026-11-18 16:30:49.770444636 -0300
+@@ -19581,6 +19581,17 @@
+  * CC: thiscall, 0 params, returns int_or_void
+  * Frame: fpo_leaf
+  */
++/* apkport/RG52 (BO3_RACE_30FPS=1): one-player stages always ask for the title's
++ * own half rate (30 Hz flips, 2..8 steps), stepping by the clock (mode 1).
++ * Only this compare sees the crash-camera byte as set; the byte is untouched. */
++extern char *getenv(const char *);
++static int bo3_race30(void)
++{
++    static int v = -1;
++    if (v < 0) { const char *e = getenv("BO3_RACE_30FPS"); v = (e && e[0] == '1') ? 1 : 0; }
++    return v;
++}
++
+ void sub_0001A130(void)
+ {
+     uint32_t ebp = 0;
+@@ -19647,6 +19658,7 @@
+     _fa = (uint32_t)(MEM8(0x73BACA)) & 0xFFu; _fb = (uint32_t)(LO8(ebx)) & 0xFFu;
+     _fas = (int32_t)(int8_t)(_fa); _fbs = (int32_t)(int8_t)(_fb); /* cmp MEM8(0x73BACA), LO8(ebx) (8-bit) */
+     _fa = RECOMP_PATCH_U32("graphics.crash_60fps", "1", 0x0u, _fa) & 0xFFu; _fas = (int32_t)(int8_t)(_fa); /* patch 0x0001A17A */
++    if (bo3_race30()) { _fa = 1; _fas = 1; } /* apkport: race at 30 */
+     SET_LO8(eax, MEM8(0x4D538E));
+     if (CMP_EQ(_fa, _fb)) goto loc_0001A19A; /* je: equal / zero */
+ 
+@@ -19656,7 +19668,7 @@
+     if (CMP_NE(_fa, _fb)) goto loc_0001A1AE; /* jne: not equal / not zero */
+ 
+ loc_0001A18B: ;
+-    MEM32(0x4D5390) = ebx;
++    MEM32(0x4D5390) = bo3_race30() ? 1u : ebx; /* apkport: clock steps */
+     MEM8(0x4D538D) = 1;
+     goto loc_0001A1AE;
+ 

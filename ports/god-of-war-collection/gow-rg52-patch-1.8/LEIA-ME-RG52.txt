@@ -1,0 +1,22 @@
+God of War Collection (port NextOS V7 1.8.0) - patch RG52 Mini / RG43V (dArkOS)
+
+O port reconhece a GPU do R36S (Mali-G31), mas nao a do RG52/RG43V (Mali-G52): sem este patch ele
+escolhe um perfil grafico errado e fecha com GXM_FATAL. O patch faz o port ver a Mali-G52 como G31.
+Nenhum arquivo do port e alterado; o jogo nao vem aqui.
+
+Instalar:
+1. Instale ou atualize o port normalmente (pasta gow-collection-vita em ports).
+2. Copie "God of War RG52.sh" e a pasta gow-collection-vita deste zip para ports (junta com a do port).
+3. Abra pelo "God of War RG52.sh".
+
+Na primeira abertura o mapa de botoes do RG52 e instalado (o anterior fica em
+NEXTOSCONTROLLERS.gptk.antes-rg52).
+
+Ajustes graficos (resolucao, FPS, frameskip...): menu do proprio jogo - START para pausar, depois SELECT.
+Sugestao para o RG52: resolucao "1x nativo 720x408" e limite de 30 FPS.
+
+Quem tinha o patch antigo: o "God of War RG52 - Ajustes.sh", o rg52.env e a pasta rg52 antiga podem ser
+apagados; este patch nao usa mais.
+
+Log: gow-collection-vita/.runs/rg52/log.txt
+Codigo do gowfx.so em src/gowfx.c.

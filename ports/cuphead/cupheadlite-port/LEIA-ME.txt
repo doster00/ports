@@ -1,0 +1,23 @@
+CUPHEAD LITE (beta 9.1) - port para RG52mini (RK3562, 2 GB, 1280x720)
+====================================================================
+O APK e Construct 2 + Cordova (HTML5), NAO Unity: o loader do SMQ/Cuphead nao se aplica.
+O jogo roda no Qt6 WebEngine (PyQt6, eglfs/KMS) com servidor local 127.0.0.1. (WPE/cog foi testado e falha com o Mali GBM deste firmware.)
+
+Estrutura (igual ao SMQ): "Cuphead Lite.sh" ao lado da pasta CupheadLite, em /roms/ports.
+
+Passos:
+ 1. PC:      .\deploy.ps1 -Apk <caminho do apk> -Setup     (copia tudo por SSH e extrai o jogo)
+ 2. Console: bash install-engine.sh                         (UMA vez; apt: cog + WPE WebKit)
+ 3. Console: cd /roms/ports/CupheadLite && bash ./launch.sh ; tail -80 launch.log
+ 4. Menu:    "Cuphead Lite" (recarregar a lista do EmulationStation)
+
+Variaveis: CHL_RES=1280x720  CHL_ROTATION=0..3 (padrao: auto, painel vertical => 1)
+           CHL_PORT=8765     CHL_NO_ZRAM=1
+Controles: shim/gamepad-keys.js converte gamepad em teclado (mapa CHL_MAP). Ajuste conforme o jogo.
+Saves: localStorage do WebKit em home/.local/share (backup automatico antes de cada sessao).
+
+PONTOS A VALIDAR (nada foi executado no aparelho ainda):
+ - Desempenho do canvas 2D/WebGL do WPE no Mali G52; audio (GStreamer/WebAudio) com ALSA.
+ - Teclas reais do jogo (mapa gamepad).
+Diagnostico: CHL_SHOT=/tmp/chl bash ./launch.sh  salva /tmp/chl-12.png e -30.png (captura da janela).
+Sandbox do Chromium desligado (--no-sandbox no player.py): so carrega o jogo local.

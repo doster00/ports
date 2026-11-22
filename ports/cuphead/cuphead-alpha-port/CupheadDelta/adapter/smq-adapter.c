@@ -1,0 +1,1754 @@
+/* smq-adapter: LD_PRELOAD para o unity2017-loader (NextOS/GPL-3).
+ * Faz o loader carregar libfmod.so / libfmodstudio.so como modulos (o loader so conhece 3),
+ * para System.loadLibrary("fmod") e dlsym(FMOD5_*) funcionarem.
+ * Gancho: o loader imprime "[sc] modulos carregados, %d relocacoes sem resolver" (ou "[st] modules loaded...") logo depois de
+ * carregar/relocar libmain/libunity/libil2cpp (via __fprintf_chk, que passa pela PLT).
+ * Depois de "[sc] JNI_OnLoad(libmain.so)" (a JavaVM ja existe) chama o JNI_OnLoad do libfmod.so: sem ele o FMOD
+ * nao tem JavaVM e Studio::System::initialize falha com ERR_INTERNAL (inclusive em modo sem som).
+ * Tambem faz org/fmod/FMOD.checkInit() devolver true (o FMOD.init(context) do Java nao existe aqui).
+ * Build: gcc -O2 -fPIC -shared -nostdlib smq-adapter.c -o libsmq-adapter.so
+ *    ou: clang --target=aarch64-linux-gnu -O2 -fPIC -shared -nostdlib -fuse-ld=lld smq-adapter.c -o libsmq-adapter.so */
+typedef struct _FILE FILE;
+typedef __builtin_va_list va_list;
+extern void *dlsym(void *, const char *);
+extern char *getcwd(char *, unsigned long);
+extern char *getenv(const char *);
+extern int kill(int, int);
+extern int getpid(void);
+extern int open(const char *, int, ...);
+extern long write(int, const void *, unsigned long);
+extern int close(int);
+extern void *malloc(unsigned long);
+extern int dprintf(int, const char *, ...);
+extern int snprintf(char *, unsigned long, const char *, ...);
+extern int access(const char *, int);
+extern int mprotect(void *, unsigned long, int);
+extern int __vfprintf_chk(FILE *, int, const char *, va_list);
+/* exportadas pelo loader (weak: o unity6-gles3 pode nao ter as sc_jni_*) */
+extern void *nx_load(const char *path, const char *name);
+extern void *nx_find_mod(const char *name);
+extern int nx_relocate(void *mod);
+extern void *nx_lookup_in(void *mod, const char *name);
+extern void *sc_jni_vm(void) __attribute__((weak));
+extern void *sc_jni_env(void) __attribute__((weak));
+
+#define RTLD_NEXT ((void *)-1L)
+static const char HOOK_FMT[] = "[sc] modulos carregados, %d relocacoes sem resolver\n";      /* unity2017-loader */
+static const char HOOK_FMT_ST[] = "[st] modules loaded, %d relocations unresolved\n";          /* unity6-gles3 */
+static const char HOOK_VM[] = "[sc] JNI_OnLoad(libmain.so)";                                  /* prefixo */
+
+static void *fmod_mod;
+static int same(const char *a, const char *b);
+static int prefix(const char *s, const char *p);
+
+/* ---- troca o endereco de um simbolo exportado por um modulo do loader (o dlsym do loader passa a devolver o nosso).
+ * Layout do modulo (nx_lookup_in): +576 base, +600 dynsym, +608 dynstr, +624 nsyms; endereco = base + st_value */
+typedef struct { unsigned int name; unsigned char info, other; unsigned short shndx; unsigned long value, size; } elf_sym;
+
+static void *override_symbol(void *mod, const char *name, void *repl)
+{
+    char *m = (char *)mod;
+    elf_sym *syms = *(elf_sym **)(m + 600);
+    const char *str = *(const char **)(m + 608);
+    unsigned long base = *(unsigned long *)(m + 576), n = *(unsigned long *)(m + 624), i, lo;
+    void *orig = nx_lookup_in(mod, name);
+    if (!orig || !syms || !str) return 0;
+    for (i = 1; i < n; i++) {
+        if (!syms[i].shndx || !same(str + syms[i].name, name)) continue;
+        lo = (unsigned long)&syms[i] & ~4095UL;
+        if (mprotect((void *)lo, 8192, 3) != 0) { dprintf(2, "[smq/adapter] mprotect dynsym falhou\n"); return 0; }
+        syms[i].value = (unsigned long)repl - base;
+        dprintf(2, "[smq/adapter] %s: %p -> %p\n", name, orig, nx_lookup_in(mod, name));
+        return orig;
+    }
+    return 0;
+}
+
+/* FMODUnity pede os bancos em "file:///android_asset/X" (lido pelo AAssetManager, que nao existe aqui):
+ * redireciona para <pasta>/assets/X, onde o setup.py extraiu os .bank */
+static int (*real_load_bank_file)(void *, const char *, unsigned int, void **);
+static char assets_dir[1100];
+
+static int my_load_bank_file(void *sys, const char *file, unsigned int flags, void **bank)
+{
+    static const char pre[] = "file:///android_asset/";
+    char path[1400]; int r;
+    if (file && prefix(file, pre) && assets_dir[0]) {
+        snprintf(path, sizeof path, "%s/%s", assets_dir, file + sizeof pre - 1);
+        r = real_load_bank_file(sys, path, flags, bank);
+        dprintf(2, "[smq/fmod] LoadBankFile(%s) -> %d\n", path, r);
+        return r;
+    }
+    return real_load_bank_file(sys, file, flags, bank);
+}
+
+static int same(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
+static int prefix(const char *s, const char *p) { while (*p && *s == *p) { s++; p++; } return !*p; }
+
+static void load_extra(void)
+{
+    static const char *const libs[] = { "libfmod.so", "libfmodstudio.so", "libfmodL.so", "libfmodstudioL.so", 0 };
+    char dir[1024], path[1200];
+    void *mods[4], *studio_mod = 0; int n = 0, i, unresolved;
+    if (getenv("SMQ_NO_FMOD")) return;
+    if (!getcwd(dir, sizeof dir)) return;
+    for (i = 0; libs[i]; i++) {
+        /* so as versoes de release por padrao (as "L" sao de log e nao sao usadas) */
+        if (i >= 2 && !getenv("SMQ_FMOD_LOGGING")) break;
+        snprintf(path, sizeof path, "%s/lib/%s", dir, libs[i]);
+        if (access(path, 4) != 0) { dprintf(2, "[smq/adapter] %s ausente\n", path); continue; }
+        if (nx_find_mod(libs[i])) { dprintf(2, "[smq/adapter] %s ja carregado\n", libs[i]); continue; }
+        void *m = nx_load(path, libs[i]);
+        dprintf(2, "[smq/adapter] nx_load(%s) -> %p\n", libs[i], m);
+        if (m) mods[n++] = m;
+        if (m && i == 0) fmod_mod = m;
+        if (m && i == 1) studio_mod = m;
+    }
+    /* relocar depois de carregar todos (fmodstudio depende de fmod) */
+    for (i = 0; i < n; i++) {
+        unresolved = nx_relocate(mods[i]);
+        dprintf(2, "[smq/adapter] relocate %p -> %d sem resolver\n", mods[i], unresolved);
+    }
+    if (studio_mod && !getenv("SMQ_NO_BANK_REDIRECT")) {
+        snprintf(assets_dir, sizeof assets_dir, "%s/assets", dir);
+        real_load_bank_file = (int (*)(void *, const char *, unsigned int, void **))
+            override_symbol(studio_mod, "FMOD_Studio_System_LoadBankFile", (void *)my_load_bank_file);
+    }
+}
+
+/* ---- ganchos na tabela JNI (JNINativeInterface):
+ *  org/fmod/FMOD.checkInit()Z -> true
+ *  getPackageCodePath / ApplicationInfo.sourceDir -> o APK (o loader devolve "" e o Unity monta "jar:file://!/assets",
+ *    entao os bancos do FMOD dao 404). APK: SMQ_APK=/caminho ou o primeiro *.apk da pasta. Desligar: SMQ_NO_APK_PATH=1
+ *  org/fmod/AudioDevice.init/write (saida AudioTrack do FMOD) -> fila de audio do SDL. Desligar: SMQ_NO_FMOD_AUDIO=1 */
+enum {
+    J_GET_METHOD_ID = 33, J_CALL_OBJ = 34, J_CALL_OBJ_V = 35, J_CALL_OBJ_A = 36, J_CALL_BOOL = 37, J_CALL_BOOL_V = 38, J_CALL_BOOL_A = 39,
+    J_CALL_INT = 49, J_CALL_INT_V = 50, J_CALL_INT_A = 51, J_CALL_VOID = 61, J_CALL_VOID_V = 62, J_CALL_VOID_A = 63,
+    J_GET_FIELD_ID = 94, J_GET_OBJECT_FIELD = 95,
+    J_GET_STATIC_METHOD_ID = 113, J_CALL_STATIC_BOOL = 117, J_CALL_STATIC_BOOL_V = 118, J_CALL_STATIC_BOOL_A = 119,
+    J_NEW_STRING_UTF = 167, J_GET_BYTE_ARRAY_ELEMENTS = 184, J_RELEASE_BYTE_ARRAY_ELEMENTS = 192,
+    J_TABLE_END = 200
+};
+typedef void *(*get_mid_t)(void *, void *, const char *, const char *);
+typedef unsigned char (*call_bool_v_t)(void *, void *, void *, va_list);
+typedef unsigned char (*call_bool_a_t)(void *, void *, void *, const void *);
+typedef void (*call_void_v_t)(void *, void *, void *, va_list);
+typedef void (*call_void_a_t)(void *, void *, void *, const void *);
+typedef void *(*get_obj_field_t)(void *, void *, void *);
+typedef void *(*new_string_t)(void *, const char *);
+typedef signed char *(*get_bytes_t)(void *, void *, unsigned char *);
+typedef void (*release_bytes_t)(void *, void *, signed char *, int);
+static get_mid_t real_get_mid, real_get_static_mid, real_get_fid;
+static call_bool_v_t real_call_bool_v, real_call_static_bool_v;
+static call_bool_a_t real_call_bool_a, real_call_static_bool_a;
+static call_void_v_t real_call_void_v;
+static call_void_a_t real_call_void_a;
+static get_obj_field_t real_get_obj_field;
+typedef void *(*call_obj_v_t)(void *, void *, void *, va_list);
+typedef void *(*call_obj_a_t)(void *, void *, void *, const void *);
+static call_obj_v_t real_call_obj_v;
+static call_obj_a_t real_call_obj_a;
+static void *checkinit_mid, *ad_init_mid, *ad_write_mid, *srcdir_fid, *pubsrcdir_fid;
+static void *codepath_mids[8];
+static int n_codepath_mids;
+/* KeyEvent.getKeyCode: SMQ_KEYMAP="de:para,de:para" troca keycodes Android antes do Unity ver.
+ * Ex.: SMQ_KEYMAP=103:96 faz o RB (BUTTON_R1) virar A (BUTTON_A). Padrao: sem troca.
+ * SMQ_KEYTRACE=1 registra cada keycode lido ("[smq/key] keycode N") */
+typedef int (*call_int_v_t)(void *, void *, void *, va_list);
+typedef int (*call_int_a_t)(void *, void *, void *, const void *);
+static call_int_v_t real_call_int_v;
+static call_int_a_t real_call_int_a;
+static void *keycode_mid;
+static int keytrace, last_key = -1, keymap[16][2], n_keymap;
+
+static void parse_keymap(void)
+{
+    const char *s = getenv("SMQ_KEYMAP");
+    while (s && *s && n_keymap < 16) {
+        int a = 0, b = 0;
+        while (*s >= '0' && *s <= '9') a = a * 10 + *s++ - '0';
+        if (*s++ != ':') break;
+        while (*s >= '0' && *s <= '9') b = b * 10 + *s++ - '0';
+        keymap[n_keymap][0] = a; keymap[n_keymap][1] = b; n_keymap++;
+        dprintf(2, "[smq/key] keycode %d -> %d\n", a, b);
+        if (*s == ',') s++;
+    }
+}
+
+static int log_key(void *mid, int r)
+{
+    int i;
+    if (!mid || mid != keycode_mid) return r;
+    if (keytrace && (r != last_key || getenv("SMQ_KEYTRACE")[0] == '2')) { last_key = r; dprintf(2, "[smq/key] keycode %d\n", r); }
+    for (i = 0; i < n_keymap; i++) if (keymap[i][0] == r) return keymap[i][1];
+    return r;
+}
+
+static int my_call_int(void *env, void *obj, void *mid, ...)
+{
+    va_list ap; int r;
+    __builtin_va_start(ap, mid);
+    r = real_call_int_v(env, obj, mid, ap);
+    __builtin_va_end(ap);
+    return log_key(mid, r);
+}
+
+static int my_call_int_v(void *env, void *obj, void *mid, va_list ap) { return log_key(mid, real_call_int_v(env, obj, mid, ap)); }
+static int my_call_int_a(void *env, void *obj, void *mid, const void *a) { return log_key(mid, real_call_int_a(env, obj, mid, a)); }
+static char apk_path[1200];
+
+/* ---- saida de audio: SDL2 (ja carregado pelo loader) */
+typedef struct { int freq; unsigned short format; unsigned char channels, silence; unsigned short samples, padding;
+                 unsigned int size; void *callback, *userdata; } sdl_spec;
+static unsigned int sdl_dev;
+static int ad_bytes_per_sec;
+static int (*p_SDL_QueueAudio)(unsigned int, const void *, unsigned int);
+static unsigned int (*p_SDL_GetQueuedAudioSize)(unsigned int);
+static void (*p_SDL_Delay)(unsigned int);
+
+static unsigned char ad_init(int channels, int rate, int a3, int a4)
+{
+    int (*init_sub)(unsigned int); unsigned int (*open)(const char *, int, const sdl_spec *, sdl_spec *, int);
+    void (*pause)(unsigned int, int); const char *(*err)(void);
+    sdl_spec want = { 0 };
+    dprintf(2, "[smq/audio] AudioDevice.init(%d, %d, %d, %d)\n", channels, rate, a3, a4);
+    if (sdl_dev) return 1;
+    init_sub = (int (*)(unsigned int))dlsym(0, "SDL_InitSubSystem");
+    open = (unsigned int (*)(const char *, int, const sdl_spec *, sdl_spec *, int))dlsym(0, "SDL_OpenAudioDevice");
+    pause = (void (*)(unsigned int, int))dlsym(0, "SDL_PauseAudioDevice");
+    err = (const char *(*)(void))dlsym(0, "SDL_GetError");
+    p_SDL_QueueAudio = (int (*)(unsigned int, const void *, unsigned int))dlsym(0, "SDL_QueueAudio");
+    p_SDL_GetQueuedAudioSize = (unsigned int (*)(unsigned int))dlsym(0, "SDL_GetQueuedAudioSize");
+    p_SDL_Delay = (void (*)(unsigned int))dlsym(0, "SDL_Delay");
+    if (!init_sub || !open || !pause || !p_SDL_QueueAudio || !p_SDL_GetQueuedAudioSize || !p_SDL_Delay) {
+        dprintf(2, "[smq/audio] SDL2 nao encontrado\n"); return 0;
+    }
+    if (init_sub(0x10) != 0) { dprintf(2, "[smq/audio] SDL_InitSubSystem(audio): %s\n", err ? err() : "?"); return 0; }
+    want.freq = rate > 0 ? rate : 48000;
+    want.format = 0x8010; /* AUDIO_S16LSB: o AudioTrack do FMOD usa PCM 16 bits */
+    want.channels = channels > 0 ? channels : 2;
+    want.samples = 1024;
+    sdl_dev = open(0, 0, &want, 0, 0);
+    if (!sdl_dev) { dprintf(2, "[smq/audio] SDL_OpenAudioDevice: %s\n", err ? err() : "?"); return 0; }
+    ad_bytes_per_sec = want.freq * want.channels * 2;
+    pause(sdl_dev, 0);
+    dprintf(2, "[smq/audio] SDL aberto: dev %u, %d Hz, %d canais\n", sdl_dev, want.freq, want.channels);
+    return 1;
+}
+
+static void ad_write(void *env, void *arr, int len)
+{
+    void **tab = *(void ***)env;
+    signed char *p;
+    if (!sdl_dev || !arr || len <= 0) return;
+    p = ((get_bytes_t)tab[J_GET_BYTE_ARRAY_ELEMENTS])(env, arr, 0);
+    if (!p) return;
+    /* o AudioTrack.write bloqueia; o FMOD depende disso para o ritmo da mixagem: segura ~60 ms na fila */
+    while (p_SDL_GetQueuedAudioSize(sdl_dev) > (unsigned int)(ad_bytes_per_sec / 16)) p_SDL_Delay(2);
+    p_SDL_QueueAudio(sdl_dev, p, (unsigned int)len);
+    ((release_bytes_t)tab[J_RELEASE_BYTE_ARRAY_ELEMENTS])(env, arr, p, 2 /* JNI_ABORT */);
+}
+
+static void *my_get_method_id(void *env, void *cls, const char *name, const char *sig)
+{
+    void *mid = real_get_mid(env, cls, name, sig);
+    if (same(name, "init") && same(sig, "(IIII)Z")) ad_init_mid = mid;
+    else if (same(name, "write") && same(sig, "([BI)V")) ad_write_mid = mid;
+    else if (same(name, "getKeyCode") && same(sig, "()I")) keycode_mid = mid;
+    else if (apk_path[0] && same(sig, "()Ljava/lang/String;") &&
+             (same(name, "getPackageCodePath") || same(name, "getPackageResourcePath")) && n_codepath_mids < 8)
+        codepath_mids[n_codepath_mids++] = mid;
+    return mid;
+}
+
+static int is_codepath(void *mid)
+{
+    int i;
+    for (i = 0; mid && i < n_codepath_mids; i++) if (codepath_mids[i] == mid) return 1;
+    return 0;
+}
+
+static void *apk_string(void *env)
+{
+    dprintf(2, "[smq/adapter] getPackageCodePath -> %s\n", apk_path);
+    return ((new_string_t)(*(void ***)env)[J_NEW_STRING_UTF])(env, apk_path);
+}
+
+static void *my_call_obj(void *env, void *obj, void *mid, ...)
+{
+    va_list ap; void *r;
+    if (is_codepath(mid)) return apk_string(env);
+    __builtin_va_start(ap, mid);
+    r = real_call_obj_v(env, obj, mid, ap);
+    __builtin_va_end(ap);
+    return r;
+}
+
+static void *my_call_obj_v(void *env, void *obj, void *mid, va_list ap)
+{
+    if (is_codepath(mid)) return apk_string(env);
+    return real_call_obj_v(env, obj, mid, ap);
+}
+
+static void *my_call_obj_a(void *env, void *obj, void *mid, const void *args)
+{
+    if (is_codepath(mid)) return apk_string(env);
+    return real_call_obj_a(env, obj, mid, args);
+}
+
+static void *my_get_field_id(void *env, void *cls, const char *name, const char *sig)
+{
+    void *fid = real_get_fid(env, cls, name, sig);
+    if (same(sig, "Ljava/lang/String;")) {
+        if (same(name, "sourceDir")) srcdir_fid = fid;
+        else if (same(name, "publicSourceDir")) pubsrcdir_fid = fid;
+    }
+    return fid;
+}
+
+static void *my_get_obj_field(void *env, void *obj, void *fid)
+{
+    if (fid && apk_path[0] && (fid == srcdir_fid || fid == pubsrcdir_fid)) {
+        dprintf(2, "[smq/adapter] ApplicationInfo.sourceDir -> %s\n", apk_path);
+        return ((new_string_t)(*(void ***)env)[J_NEW_STRING_UTF])(env, apk_path);
+    }
+    return real_get_obj_field(env, obj, fid);
+}
+
+static unsigned char my_call_bool_obj(void *env, void *obj, void *mid, ...)
+{
+    va_list ap; unsigned char r;
+    __builtin_va_start(ap, mid);
+    if (mid && mid == ad_init_mid) {
+        int a = __builtin_va_arg(ap, int), b = __builtin_va_arg(ap, int), c = __builtin_va_arg(ap, int), d = __builtin_va_arg(ap, int);
+        r = ad_init(a, b, c, d);
+    } else r = real_call_bool_v(env, obj, mid, ap);
+    __builtin_va_end(ap);
+    return r;
+}
+
+static unsigned char my_call_bool_obj_v(void *env, void *obj, void *mid, va_list ap)
+{
+    if (mid && mid == ad_init_mid) {
+        int a = __builtin_va_arg(ap, int), b = __builtin_va_arg(ap, int), c = __builtin_va_arg(ap, int), d = __builtin_va_arg(ap, int);
+        return ad_init(a, b, c, d);
+    }
+    return real_call_bool_v(env, obj, mid, ap);
+}
+
+static unsigned char my_call_bool_obj_a(void *env, void *obj, void *mid, const void *args)
+{
+    const long long *v = (const long long *)args; /* jvalue = 8 bytes */
+    if (mid && mid == ad_init_mid) return ad_init((int)v[0], (int)v[1], (int)v[2], (int)v[3]);
+    return real_call_bool_a(env, obj, mid, args);
+}
+
+static void my_call_void(void *env, void *obj, void *mid, ...)
+{
+    va_list ap;
+    __builtin_va_start(ap, mid);
+    if (mid && mid == ad_write_mid) {
+        void *arr = __builtin_va_arg(ap, void *); int len = __builtin_va_arg(ap, int);
+        ad_write(env, arr, len);
+    } else real_call_void_v(env, obj, mid, ap);
+    __builtin_va_end(ap);
+}
+
+static void my_call_void_v(void *env, void *obj, void *mid, va_list ap)
+{
+    if (mid && mid == ad_write_mid) {
+        void *arr = __builtin_va_arg(ap, void *); int len = __builtin_va_arg(ap, int);
+        ad_write(env, arr, len);
+        return;
+    }
+    real_call_void_v(env, obj, mid, ap);
+}
+
+static void my_call_void_a(void *env, void *obj, void *mid, const void *args)
+{
+    const long long *v = (const long long *)args;
+    if (mid && mid == ad_write_mid) { ad_write(env, (void *)v[0], (int)v[1]); return; }
+    real_call_void_a(env, obj, mid, args);
+}
+
+static void *my_get_static_mid(void *env, void *cls, const char *name, const char *sig)
+{
+    void *mid = real_get_static_mid(env, cls, name, sig);
+    if (same(name, "checkInit") && same(sig, "()Z")) {
+        checkinit_mid = mid;
+        dprintf(2, "[smq/adapter] FMOD.checkInit -> mid %p (vai devolver true)\n", mid);
+    }
+    return mid;
+}
+
+static unsigned char my_call_bool(void *env, void *cls, void *mid, ...)
+{
+    va_list ap; unsigned char r;
+    if (mid && mid == checkinit_mid) return 1;
+    __builtin_va_start(ap, mid);
+    r = real_call_static_bool_v(env, cls, mid, ap);
+    __builtin_va_end(ap);
+    return r;
+}
+
+static unsigned char my_call_bool_v(void *env, void *cls, void *mid, va_list ap)
+{
+    if (mid && mid == checkinit_mid) return 1;
+    return real_call_static_bool_v(env, cls, mid, ap);
+}
+
+static unsigned char my_call_bool_a(void *env, void *cls, void *mid, const void *args)
+{
+    if (mid && mid == checkinit_mid) return 1;
+    return real_call_static_bool_a(env, cls, mid, args);
+}
+
+/* sem SMQ_APK (o launch.sh passa o APK preparado): primeiro *.apk da pasta do port */
+extern void *opendir(const char *);
+extern void *readdir(void *);
+extern int closedir(void *);
+
+static void find_apk(const char *dir)
+{
+    void *d = opendir(dir), *e;
+    if (!d) return;
+    while ((e = readdir(d))) {
+        const char *n = (const char *)e + 19; /* glibc aarch64: d_ino, d_off, d_reclen, d_type, d_name */
+        const char *p = n;
+        while (*p) p++;
+        if (p - n > 4 && p[-4] == '.' && (p[-3] | 32) == 'a' && (p[-2] | 32) == 'p' && (p[-1] | 32) == 'k') {
+            snprintf(apk_path, sizeof apk_path, "%s/%s", dir, n);
+            break;
+        }
+    }
+    closedir(d);
+}
+
+static void patch_jni_table(void *env)
+{
+    void **tab = *(void ***)env;
+    unsigned long lo = (unsigned long)tab & ~4095UL;
+    unsigned long hi = ((unsigned long)&tab[J_TABLE_END] + 4095UL) & ~4095UL;
+    char dir[1024]; const char *apk = getenv("SMQ_APK");
+    if (mprotect((void *)lo, hi - lo, 3) != 0) { dprintf(2, "[smq/adapter] mprotect da tabela JNI falhou\n"); return; }
+    real_get_static_mid = (get_mid_t)tab[J_GET_STATIC_METHOD_ID];
+    real_call_static_bool_v = (call_bool_v_t)tab[J_CALL_STATIC_BOOL_V];
+    real_call_static_bool_a = (call_bool_a_t)tab[J_CALL_STATIC_BOOL_A];
+    tab[J_GET_STATIC_METHOD_ID] = (void *)my_get_static_mid;
+    tab[J_CALL_STATIC_BOOL] = (void *)my_call_bool;
+    tab[J_CALL_STATIC_BOOL_V] = (void *)my_call_bool_v;
+    tab[J_CALL_STATIC_BOOL_A] = (void *)my_call_bool_a;
+    dprintf(2, "[smq/adapter] tabela JNI %p: checkInit interceptado\n", (void *)tab);
+    if (!getenv("SMQ_NO_APK_PATH")) {
+        if (apk) snprintf(apk_path, sizeof apk_path, "%s", apk);
+        else if (getcwd(dir, sizeof dir)) find_apk(dir);
+        if (apk_path[0] && access(apk_path, 4) != 0) { dprintf(2, "[smq/adapter] %s ausente: sourceDir sem mudanca\n", apk_path); apk_path[0] = 0; }
+        if (apk_path[0]) {
+            real_get_fid = (get_mid_t)tab[J_GET_FIELD_ID];
+            real_get_obj_field = (get_obj_field_t)tab[J_GET_OBJECT_FIELD];
+            real_call_obj_v = (call_obj_v_t)tab[J_CALL_OBJ_V];
+            real_call_obj_a = (call_obj_a_t)tab[J_CALL_OBJ_A];
+            tab[J_GET_FIELD_ID] = (void *)my_get_field_id;
+            tab[J_GET_OBJECT_FIELD] = (void *)my_get_obj_field;
+            tab[J_CALL_OBJ] = (void *)my_call_obj;
+            tab[J_CALL_OBJ_V] = (void *)my_call_obj_v;
+            tab[J_CALL_OBJ_A] = (void *)my_call_obj_a;
+        }
+    }
+    /* GetMethodID: ids do AudioDevice (init/write) e do getPackageCodePath */
+    real_get_mid = (get_mid_t)tab[J_GET_METHOD_ID];
+    tab[J_GET_METHOD_ID] = (void *)my_get_method_id;
+    keytrace = getenv("SMQ_KEYTRACE") != 0;
+    parse_keymap();
+    if (keytrace || n_keymap) {
+        real_call_int_v = (call_int_v_t)tab[J_CALL_INT_V];
+        real_call_int_a = (call_int_a_t)tab[J_CALL_INT_A];
+        tab[J_CALL_INT] = (void *)my_call_int;
+        tab[J_CALL_INT_V] = (void *)my_call_int_v;
+        tab[J_CALL_INT_A] = (void *)my_call_int_a;
+    }
+    if (!getenv("SMQ_NO_FMOD_AUDIO")) {
+        real_call_bool_v = (call_bool_v_t)tab[J_CALL_BOOL_V];
+        real_call_bool_a = (call_bool_a_t)tab[J_CALL_BOOL_A];
+        real_call_void_v = (call_void_v_t)tab[J_CALL_VOID_V];
+        real_call_void_a = (call_void_a_t)tab[J_CALL_VOID_A];
+        tab[J_CALL_BOOL] = (void *)my_call_bool_obj;
+        tab[J_CALL_BOOL_V] = (void *)my_call_bool_obj_v;
+        tab[J_CALL_BOOL_A] = (void *)my_call_bool_obj_a;
+        tab[J_CALL_VOID] = (void *)my_call_void;
+        tab[J_CALL_VOID_V] = (void *)my_call_void_v;
+        tab[J_CALL_VOID_A] = (void *)my_call_void_a;
+        dprintf(2, "[smq/adapter] AudioDevice do FMOD -> SDL\n");
+    }
+}
+
+static void fmod_jni_onload(void)
+{
+    int (*onload)(void *, void *);
+    void *vm, *env;
+    if (getenv("SMQ_NO_FMOD_JNI")) return;
+    if (!sc_jni_vm || !sc_jni_env) { dprintf(2, "[smq/adapter] loader sem sc_jni_vm: JNI do FMOD nao iniciado\n"); return; }
+    vm = sc_jni_vm(); env = sc_jni_env();
+    /* Cuphead Delta: a tabela JNI (getPackageCodePath/sourceDir -> APK) e corrigida mesmo sem libfmod */
+    if (env) patch_jni_table(env);
+    if (!fmod_mod) return;
+    onload = (int (*)(void *, void *))nx_lookup_in(fmod_mod, "JNI_OnLoad");
+    if (!onload || !vm) { dprintf(2, "[smq/adapter] JNI_OnLoad do libfmod nao encontrado (vm=%p)\n", vm); return; }
+    dprintf(2, "[smq/adapter] JNI_OnLoad(libfmod.so) -> %#x\n", onload(vm, 0));
+}
+
+/* ---- cursor virtual: analogico direito move, R3 (ou SMQ_CURSOR_BUTTON=<botao SDL>) toca na tela via sc_jni_touch_event.
+ * Desenhado com glScissor+glClear no SDL_GL_SwapWindow (sem shader); o estado do GL e restaurado. Desligar: SMQ_NO_CURSOR=1 */
+/* sc_jni_touch_event so monta o MotionEvent; quem entrega ao Unity e UnityPlayer.nativeInjectEvent(env, thiz, evento) */
+extern void *sc_jni_touch_event(int action, float x, float y) __attribute__((weak));
+extern void *sc_jni_native(const char *cls, const char *name) __attribute__((weak));
+extern int atoi(const char *);
+static unsigned char (*inject_event)(void *, void *, void *);
+
+static void touch(int action, float x, float y)
+{
+    void *ev = sc_jni_touch_event(action, x, y);
+    if (!inject_event && sc_jni_native)
+        inject_event = (unsigned char (*)(void *, void *, void *))sc_jni_native("com/unity3d/player/UnityPlayer", "nativeInjectEvent");
+    if (ev && inject_event) inject_event(sc_jni_env(), 0, ev);
+    else dprintf(2, "[smq/cursor] toque sem entrega (evento %p, nativeInjectEvent %p)\n", ev, (void *)inject_event);
+}
+static struct {
+    void (*scissor)(int, int, int, int); void (*enable)(unsigned), (*disable)(unsigned); unsigned char (*is_enabled)(unsigned);
+    void (*get_iv)(unsigned, int *); void (*get_fv)(unsigned, float *); void (*get_bv)(unsigned, unsigned char *);
+    void (*clear_color)(float, float, float, float); void (*clear)(unsigned); void (*bind_fb)(unsigned, unsigned);
+    void (*color_mask)(unsigned char, unsigned char, unsigned char, unsigned char);
+} gl;
+static int cur_init, cur_off, cur_w, cur_h, cur_btn = -5 /* R2: SDL_CONTROLLER_AXIS_TRIGGERRIGHT */, cur_down, cur_idle;
+static float cur_x, cur_y;
+static void *cur_pad;
+
+/* ---- SMQ_FBO=<L>x<A>: renderizacao real em resolucao menor que a da tela (o KMSDRM do SDL ignora o tamanho da janela e o drawable e
+ * sempre o modo da tela). O framebuffer padrao (0) do Unity passa a ser um FBO de L x A (renderbuffers RGBA8 + DEPTH24_STENCIL8);
+ * glViewport/glScissor feitos sobre ele sao reduzidos na mesma proporcao (tela = SC_SCREEN_W x SC_SCREEN_H) e, antes de cada
+ * SDL_GL_SwapWindow, glBlitFramebuffer estica o FBO para a tela. Os ponteiros do GL chegam ao jogo por SDL_GL_GetProcAddress, que e
+ * interceptado abaixo. Qualquer falha ao montar o FBO desliga o recurso (o jogo segue como antes). Desligado se SMQ_FBO nao existe. */
+static int fbo_w, fbo_h, fbo_dw = 1024, fbo_dh = 768, fbo_state;   /* fbo_state: 0 = nao iniciado, 1 = ativo, -1 = desligado */
+static unsigned fbo_id, fbo_rb_c, fbo_rb_d, fbo_cur; static int fbo_raw;   /* fbo_raw: o cursor ja desenha em coordenadas do FBO */
+static void *(*real_gpa)(const char *);
+static struct {
+    void (*bind)(unsigned, unsigned); void (*viewport)(int, int, int, int); void (*scissor)(int, int, int, int);
+    void (*genfb)(int, unsigned *); void (*genrb)(int, unsigned *); void (*bindrb)(unsigned, unsigned);
+    void (*rbstorage)(unsigned, unsigned, int, int); void (*fbrb)(unsigned, unsigned, unsigned, unsigned);
+    unsigned (*status)(unsigned); void (*blit)(int, int, int, int, int, int, int, int, unsigned, unsigned);
+    void (*get_iv)(unsigned, int *); void (*enable)(unsigned), (*disable)(unsigned); unsigned char (*is_enabled)(unsigned);
+} fg;
+static void parse_wh(const char *s, int *w, int *h)
+{
+    const char *p = s; *w = atoi(s); *h = 0;
+    while (*p && *p != 'x') p++;
+    if (*p == 'x') *h = atoi(p + 1);
+}
+static int fbo_setup(void)
+{
+    const char *s = getenv("SMQ_FBO"); int rb0 = 0, ok;
+    if (!s || !real_gpa) return -1;
+    parse_wh(s, &fbo_w, &fbo_h);
+    if (getenv("SC_SCREEN_W") && getenv("SC_SCREEN_H")) { fbo_dw = atoi(getenv("SC_SCREEN_W")); fbo_dh = atoi(getenv("SC_SCREEN_H")); }
+    if (fbo_w <= 0 || fbo_h <= 0 || fbo_dw <= 0 || fbo_dh <= 0) return -1;
+    if (!fg.bind) fg.bind = (void (*)(unsigned, unsigned))real_gpa("glBindFramebuffer");
+    if (!fg.viewport) fg.viewport = (void (*)(int, int, int, int))real_gpa("glViewport");
+    if (!fg.scissor) fg.scissor = (void (*)(int, int, int, int))real_gpa("glScissor");
+    fg.genfb = (void (*)(int, unsigned *))real_gpa("glGenFramebuffers"); fg.genrb = (void (*)(int, unsigned *))real_gpa("glGenRenderbuffers");
+    fg.bindrb = (void (*)(unsigned, unsigned))real_gpa("glBindRenderbuffer"); fg.rbstorage = (void (*)(unsigned, unsigned, int, int))real_gpa("glRenderbufferStorage");
+    fg.fbrb = (void (*)(unsigned, unsigned, unsigned, unsigned))real_gpa("glFramebufferRenderbuffer"); fg.status = (unsigned (*)(unsigned))real_gpa("glCheckFramebufferStatus");
+    fg.blit = (void (*)(int, int, int, int, int, int, int, int, unsigned, unsigned))real_gpa("glBlitFramebuffer");
+    fg.get_iv = (void (*)(unsigned, int *))real_gpa("glGetIntegerv"); fg.enable = (void (*)(unsigned))real_gpa("glEnable");
+    fg.disable = (void (*)(unsigned))real_gpa("glDisable"); fg.is_enabled = (unsigned char (*)(unsigned))real_gpa("glIsEnabled");
+    if (!fg.bind || !fg.viewport || !fg.scissor || !fg.genfb || !fg.genrb || !fg.bindrb || !fg.rbstorage || !fg.fbrb || !fg.status ||
+        !fg.blit || !fg.get_iv || !fg.enable || !fg.disable || !fg.is_enabled) return -1;
+    fg.get_iv(0x8CA7, &rb0);                                        /* GL_RENDERBUFFER_BINDING: restaurado no fim */
+    fg.genfb(1, &fbo_id); fg.genrb(1, &fbo_rb_c); fg.genrb(1, &fbo_rb_d);
+    fg.bindrb(0x8D41, fbo_rb_c); fg.rbstorage(0x8D41, 0x8058, fbo_w, fbo_h);       /* RGBA8 */
+    fg.bindrb(0x8D41, fbo_rb_d); fg.rbstorage(0x8D41, 0x88F0, fbo_w, fbo_h);       /* DEPTH24_STENCIL8 */
+    fg.bindrb(0x8D41, (unsigned)rb0);
+    fg.bind(0x8D40, fbo_id);
+    fg.fbrb(0x8D40, 0x8CE0, 0x8D41, fbo_rb_c);                      /* COLOR_ATTACHMENT0 */
+    fg.fbrb(0x8D40, 0x821A, 0x8D41, fbo_rb_d);                      /* DEPTH_STENCIL_ATTACHMENT */
+    ok = fg.status(0x8D40) == 0x8CD5;                               /* GL_FRAMEBUFFER_COMPLETE */
+    dprintf(2, "[smq/fbo] FBO %dx%d (tela %dx%d) %s\n", fbo_w, fbo_h, fbo_dw, fbo_dh, ok ? "completo" : "INCOMPLETO: desligado");
+    return ok ? 0 : -1;
+}
+static int fbo_default(void) { return fbo_state == 1 && !fbo_raw && (fbo_cur == 0 || fbo_cur == fbo_id); }
+static void w_bind(unsigned target, unsigned fb)
+{
+    if (fbo_state == 0 && fb == 0) fbo_state = fbo_setup() == 0 ? 1 : -1;
+    fbo_cur = fb;
+    fg.bind(target, (fb == 0 && fbo_state == 1) ? fbo_id : fb);
+}
+static void w_viewport(int x, int y, int w, int h)
+{
+    if (fbo_default()) { x = x * fbo_w / fbo_dw; y = y * fbo_h / fbo_dh; w = (w * fbo_w + fbo_dw / 2) / fbo_dw; h = (h * fbo_h + fbo_dh / 2) / fbo_dh; }
+    fg.viewport(x, y, w, h);
+}
+static void w_scissor(int x, int y, int w, int h)
+{
+    if (fbo_default()) { x = x * fbo_w / fbo_dw; y = y * fbo_h / fbo_dh; w = (w * fbo_w + fbo_dw / 2) / fbo_dw; h = (h * fbo_h + fbo_dh / 2) / fbo_dh; }
+    fg.scissor(x, y, w, h);
+}
+static void fbo_present(void)
+{
+    int rd = 0, dr = 0, sc = fg.is_enabled(0x0C11);                 /* GL_SCISSOR_TEST */
+    fg.get_iv(0x8CAA, &rd); fg.get_iv(0x8CA6, &dr);                 /* READ / DRAW_FRAMEBUFFER_BINDING */
+    if (sc) fg.disable(0x0C11);
+    fg.bind(0x8CA8, fbo_id); fg.bind(0x8CA9, 0);
+    fg.blit(0, 0, fbo_w, fbo_h, 0, 0, fbo_dw, fbo_dh, 0x4000, 0x2601);   /* COLOR_BUFFER_BIT, GL_LINEAR */
+    fg.bind(0x8CA8, (unsigned)rd); fg.bind(0x8CA9, (unsigned)dr);
+    if (sc) fg.enable(0x0C11);
+}
+void *SDL_GL_GetProcAddress(const char *name)
+{
+    void *p, *w = 0;
+    if (!real_gpa) real_gpa = (void *(*)(const char *))dlsym(RTLD_NEXT, "SDL_GL_GetProcAddress");
+    p = real_gpa(name);
+    if (!p || !name || !getenv("SMQ_FBO") || fbo_state < 0) return p;
+    if (same(name, "glBindFramebuffer") || same(name, "glBindFramebufferOES")) { fg.bind = (void (*)(unsigned, unsigned))p; w = (void *)w_bind; }
+    else if (same(name, "glViewport")) { fg.viewport = (void (*)(int, int, int, int))p; w = (void *)w_viewport; }
+    else if (same(name, "glScissor")) { fg.scissor = (void (*)(int, int, int, int))p; w = (void *)w_scissor; }
+    if (w) dprintf(2, "[smq/fbo] %s interceptado\n", name);
+    return w ? w : p;
+}
+
+static void rect(int x, int y, int w, int h, float r, float g, float b)
+{
+    int yy = cur_h - y - h;
+    if (fbo_state == 1) { x = x * fbo_w / fbo_dw; yy = yy * fbo_h / fbo_dh; w = (w * fbo_w + fbo_dw - 1) / fbo_dw; h = (h * fbo_h + fbo_dh - 1) / fbo_dh; }
+    gl.scissor(x, yy, w, h);
+    gl.clear_color(r, g, b, 1);
+    gl.clear(0x4000);
+}
+
+static long il_t0; static volatile int cm_close_req; static int fake_mem_mb(void) { return 2048; }
+static void cursor_frame(void)
+{
+    static void *(*pad_open)(int); static short (*axis)(void *, int); static unsigned char (*button)(void *, int);
+    static void *(*proc)(const char *);
+    int scis_on, box[4], fb; float cc[4]; unsigned char mask[4], pressed; float ax, ay, sp;
+    if (!cur_init) {
+        const char *b = getenv("SMQ_CURSOR_BUTTON");
+        cur_init = 1;
+        cur_off = getenv("SMQ_NO_CURSOR") || !sc_jni_touch_event || !sc_jni_env;
+        cur_w = getenv("SC_SCREEN_W") ? atoi(getenv("SC_SCREEN_W")) : 640;
+        cur_h = getenv("SC_SCREEN_H") ? atoi(getenv("SC_SCREEN_H")) : 480;
+        if (b) cur_btn = same(b, "r2") ? -5 : same(b, "l2") ? -4 : same(b, "r3") ? 8 : atoi(b);
+        cur_x = cur_w / 2; cur_y = cur_h / 2; cur_idle = 1000;
+        pad_open = (void *(*)(int))dlsym(RTLD_NEXT, "SDL_GameControllerOpen"); /* o real: com SMQ_HIDE_PAD o gancho abaixo devolve NULL ao jogo */
+        axis = (short (*)(void *, int))dlsym(RTLD_NEXT, "SDL_GameControllerGetAxis"); /* o real, nao o gancho abaixo */
+        button = (unsigned char (*)(void *, int))dlsym(0, "SDL_GameControllerGetButton");
+        proc = (void *(*)(const char *))dlsym(0, "SDL_GL_GetProcAddress");
+        if (!pad_open || !axis || !button || !proc) cur_off = 1;
+        else {
+            gl.scissor = (void (*)(int, int, int, int))proc("glScissor");
+            gl.enable = (void (*)(unsigned))proc("glEnable");
+            gl.disable = (void (*)(unsigned))proc("glDisable");
+            gl.is_enabled = (unsigned char (*)(unsigned))proc("glIsEnabled");
+            gl.get_iv = (void (*)(unsigned, int *))proc("glGetIntegerv");
+            gl.get_fv = (void (*)(unsigned, float *))proc("glGetFloatv");
+            gl.get_bv = (void (*)(unsigned, unsigned char *))proc("glGetBooleanv");
+            gl.clear_color = (void (*)(float, float, float, float))proc("glClearColor");
+            gl.clear = (void (*)(unsigned))proc("glClear");
+            gl.bind_fb = (void (*)(unsigned, unsigned))proc("glBindFramebuffer");
+            gl.color_mask = (void (*)(unsigned char, unsigned char, unsigned char, unsigned char))proc("glColorMask");
+            if (!gl.scissor || !gl.clear || !gl.bind_fb || !gl.get_iv || !gl.get_fv || !gl.get_bv || !gl.color_mask) cur_off = 1;
+        }
+        dprintf(2, "[smq/cursor] %s (tela %dx%d, clique %s %d)\n", cur_off ? "desligado" : "analogico direito",
+                cur_w, cur_h, cur_btn < 0 ? "eixo SDL" : "botao SDL", cur_btn < 0 ? -cur_btn : cur_btn);
+    }
+    if (cur_off) return;
+    if (!cur_pad) { cur_pad = pad_open(0); if (!cur_pad) return; }
+    ax = axis(cur_pad, 2) / 32767.0f; ay = axis(cur_pad, 3) / 32767.0f;
+    if (ax > -0.2f && ax < 0.2f) ax = 0;
+    if (ay > -0.2f && ay < 0.2f) ay = 0;
+    if (ax || ay) {
+        sp = cur_w / 90.0f;
+        cur_x += ax * (ax < 0 ? -ax : ax) * sp * 1.5f + ax * sp * 0.3f;
+        cur_y += ay * (ay < 0 ? -ay : ay) * sp * 1.5f + ay * sp * 0.3f;
+        if (cur_x < 0) cur_x = 0;
+        if (cur_x > cur_w - 1) cur_x = cur_w - 1;
+        if (cur_y < 0) cur_y = 0;
+        if (cur_y > cur_h - 1) cur_y = cur_h - 1;
+        cur_idle = 0;
+        if (cur_down) touch(2, cur_x, cur_y);
+    } else if (cur_idle < 1000) cur_idle++;
+    /* cur_btn < 0: gatilho (eixo SDL -cur_btn, ex.: R2 = 5) passando da metade */
+    { /* teste automatico (SMQ_AUTOTAP=<quadros entre toques>): toca no centro da tela, sem depender do controle */
+        static int at_period = -1, at_n;
+        if (at_period < 0) at_period = getenv("SMQ_AUTOTAP") ? atoi(getenv("SMQ_AUTOTAP")) : 0;
+        if (at_period > 0) {
+            at_n++;
+            if (at_n % at_period == 0) touch(0, cur_w / 2.0f, cur_h / 2.0f);
+            else if (at_n % at_period == 4) touch(1, cur_w / 2.0f, cur_h / 2.0f);
+        }
+    }
+    {   /* teste: SMQ_TAP=x,y,quadro toca uma vez em (x,y) no quadro indicado (pode repetir com SMQ_TAP2) */
+        static int tf = -2, tx, ty, tn; static int tf2 = -2, tx2, ty2;
+        if (tf == -2) { const char *e = getenv("SMQ_TAP"); tf = -1; if (e) sscanf(e, "%d,%d,%d", &tx, &ty, &tf);
+                        e = getenv("SMQ_TAP2"); tf2 = -1; if (e) sscanf(e, "%d,%d,%d", &tx2, &ty2, &tf2); }
+        tn++;
+        if (tf > 0) { if (tn == tf) touch(0, (float)tx, (float)ty); else if (tn == tf + 4) touch(1, (float)tx, (float)ty); }
+        if (tf2 > 0) { if (tn == tf2) touch(0, (float)tx2, (float)ty2); else if (tn == tf2 + 4) touch(1, (float)tx2, (float)ty2); }
+    }
+    {   /* teste: SMQ_TAPT="seg,x,y;seg,x,y;..." toca em (x,y) quando passarem 'seg' segundos desde o inicio do trace */
+        static char spec[256]; static int parsed, np, done[8], st[8]; static int ps[8], px[8], py[8]; static long t0t;
+        extern int clock_gettime(int, void *); long tsn[2];
+        if (!parsed) { const char *e = getenv("SMQ_TAPT"); parsed = 1; if (e) { char *p; int i; for (i = 0; e[i] && i < 255; i++) spec[i] = e[i]; spec[i] = 0;
+            for (p = spec; *p && np < 8; ) { sscanf(p, "%d,%d,%d", &ps[np], &px[np], &py[np]); np++; while (*p && *p != ';') p++; if (*p == ';') p++; } } }
+        if (np && il_t0) {
+            long now; int i; clock_gettime(1, tsn); now = tsn[0] - il_t0; (void)t0t;
+            for (i = 0; i < np; i++) {
+                if (!done[i] && now >= ps[i]) { done[i] = 1; st[i] = 0; touch(0, (float)px[i], (float)py[i]); dprintf(2, "[smq/adapter] TAPT %d (%d,%d)\n", ps[i], px[i], py[i]); }
+                else if (done[i] == 1 && ++st[i] > 4) { done[i] = 2; touch(1, (float)px[i], (float)py[i]); }
+            }
+        }
+    }
+    {   /* SELECT sozinho = pede para fechar a tela de remapeamento (o botao Voltar dela nao responde no port) */
+        static int sel_prev; int sel = getenv("SMQ_SELECT_CLOSE") && button(cur_pad, 4) && !button(cur_pad, 6);
+        if (sel && !sel_prev) cm_close_req = 1;
+        sel_prev = sel;
+    }
+    {   /* captura sob demanda: SELECT + RB grava /tmp/pad-N.ppm (diagnostico de imagem; SMQ_NO_PADSHOT=1 desliga) */
+        static int cp_prev, cp_n; static void (*readpx)(int, int, int, int, unsigned, unsigned, void *); static unsigned char *buf;
+        int cp = !getenv("SMQ_NO_PADSHOT") && button(cur_pad, 4) && button(cur_pad, 10) && !button(cur_pad, 6);
+        if (cp && !cp_prev && gl.bind_fb && gl.get_iv) {
+            int w = (int)cur_w, h = (int)cur_h, fb0 = 0, y; char path[64]; int fd;
+            if (!readpx) readpx = (void (*)(int, int, int, int, unsigned, unsigned, void *))proc("glReadPixels");
+            if (!buf) buf = (unsigned char *)malloc((unsigned long)w * h * 4);
+            if (readpx && buf) {
+                gl.get_iv(0x8CA6, &fb0); gl.bind_fb(0x8D40, 0);
+                readpx(0, 0, w, h, 0x1908, 0x1401, buf);
+                gl.bind_fb(0x8D40, (unsigned)fb0);
+                snprintf(path, sizeof path, "/tmp/pad-%d.ppm", ++cp_n);
+                fd = open(path, 0x241, 0666);
+                if (fd >= 0) {
+                    char hd[32]; int hl = snprintf(hd, sizeof hd, "P6\n%d %d\n255\n", w, h); static unsigned char row[4096 * 3];
+                    write(fd, hd, hl);
+                    for (y = h - 1; y >= 0; y--) { int x; unsigned char *s = buf + (unsigned long)y * w * 4; for (x = 0; x < w && x < 4096; x++) { row[x*3] = s[x*4]; row[x*3+1] = s[x*4+1]; row[x*3+2] = s[x*4+2]; } write(fd, row, (unsigned long)w * 3); }
+                    close(fd); dprintf(2, "[smq/adapter] captura %s\n", path);
+                }
+            }
+        }
+        cp_prev = cp;
+    }
+    /* controle escondido do jogo (SMQ_HIDE_PAD): o loader nao ve mais SELECT+START, entao a saida fica aqui (BACK=4, START=6) */
+    if (getenv("SMQ_HIDE_PAD") && button(cur_pad, 4) && button(cur_pad, 6)) { dprintf(2, "[smq/adapter] SELECT+START: encerrando\n"); kill(getpid(), 15); }
+    pressed = cur_btn < 0 ? axis(cur_pad, -cur_btn) > 16000 : button(cur_pad, cur_btn);
+    if (pressed && !cur_down) { cur_down = 1; cur_idle = 0; touch(0, cur_x, cur_y); }
+    else if (!pressed && cur_down) { cur_down = 0; touch(1, cur_x, cur_y); }
+    if (cur_idle > 180) return; /* some depois de ~3 s parado */
+
+    scis_on = gl.is_enabled(0x0C11);
+    gl.get_iv(0x0C10, box); gl.get_iv(0x8CA6, &fb); gl.get_fv(0x0C22, cc); gl.get_bv(0x0C23, mask);
+    gl.bind_fb(0x8D40, 0);
+    gl.color_mask(1, 1, 1, 1);
+    gl.enable(0x0C11);
+    {
+        int x = (int)cur_x, y = (int)cur_y, s = cur_h / 40 + 4;
+        float c = cur_down ? 0.2f : 1.0f;
+        rect(x - s - 1, y - 2, 2 * s + 3, 5, 0, 0, 0);
+        rect(x - 2, y - s - 1, 5, 2 * s + 3, 0, 0, 0);
+        rect(x - s, y - 1, 2 * s + 1, 3, 1, c, c);
+        rect(x - 1, y - s, 3, 2 * s + 1, 1, c, c);
+    }
+    if (!scis_on) gl.disable(0x0C11);
+    gl.scissor(box[0], box[1], box[2], box[3]);
+    gl.clear_color(cc[0], cc[1], cc[2], cc[3]);
+    gl.color_mask(mask[0], mask[1], mask[2], mask[3]);
+    gl.bind_fb(0x8D40, (unsigned)fb);
+}
+
+/* com o cursor ligado, o analogico direito (eixos 2/3 do SDL, a2/a3 no mapping) e so do cursor: o jogo le 0 */
+short SDL_GameControllerGetAxis(void *pad, int a)
+{
+    static short (*real)(void *, int);
+    if (!real) real = (short (*)(void *, int))dlsym(RTLD_NEXT, "SDL_GameControllerGetAxis");
+    if ((a == 2 || a == 3) && cur_init && !cur_off) return 0;
+    /* gatilho do clique: so e do cursor enquanto ele esta na tela */
+    if (cur_btn < 0 && a == -cur_btn && cur_init && !cur_off && cur_idle <= 180) return 0;
+    return real(pad, a);
+}
+
+short SDL_JoystickGetAxis(void *joy, int a)
+{
+    static short (*real)(void *, int);
+    if (!real) real = (short (*)(void *, int))dlsym(RTLD_NEXT, "SDL_JoystickGetAxis");
+    if ((a == 2 || a == 3) && cur_init && !cur_off) return 0;
+    return real(joy, a);
+}
+
+void SDL_GL_SwapWindow(void *win)
+{
+    static void (*real)(void *);
+    if (!real) real = (void (*)(void *))dlsym(RTLD_NEXT, "SDL_GL_SwapWindow");
+    fbo_raw = 1; cursor_frame(); fbo_raw = 0;
+    if (fbo_state == 1) fbo_present();
+    real(win);
+}
+
+/* ---- Cuphead Delta: tabela de semaforos do loader.
+ * O loader mapeia cada sem_t do jogo (Bionic, 16 bytes) para um semaforo nativo numa tabela FIXA de 512 entradas, que nunca e
+ * liberada (b_sem_destroy e um "return 0"). O Unity 2017 mantem bem mais de 512 semaforos vivos ao carregar a 1a cena; com a
+ * tabela cheia o loader loga "semaphore table full" e devolve um semaforo NOVO a cada consulta => ninguem e acordado (deadlock,
+ * tela preta). Aqui a funcao de busca/criacao (S) e o b_sem_destroy do loader sao substituidos por uma tabela hash sem limite.
+ * Offsets do smq-loader deste pacote; os bytes sao conferidos antes de gravar (outro loader => nada e alterado).
+ * Desligar: SMQ_NO_SEMFIX=1 */
+extern int pthread_mutex_lock(void *);
+extern int pthread_mutex_unlock(void *);
+extern int sem_init(void *, int, unsigned);
+extern int sem_destroy(void *);
+extern int sem_getvalue(void *, int *);
+extern int sem_post(void *);
+extern void *calloc(unsigned long, unsigned long);
+extern void *malloc(unsigned long);
+extern void free(void *);
+#define LD_NX_LOAD       0x34968UL
+#define LD_S             0x36b50UL   /* S(key, valor, criar) -> sem_t* nativo */
+#define LD_B_SEM_DESTROY 0x36f30UL
+#define LD_CAVE          0x5cd00UL
+#define SEM_BUCKETS      4096
+typedef struct snode { void *key; void *sem; struct snode *next; } snode;
+static snode *sbuck[SEM_BUCKETS];
+static char sem_mx[64] __attribute__((aligned(8)));   /* zerado == PTHREAD_MUTEX_INITIALIZER */
+static volatile int sem_live, sem_peak, sd_calls;
+
+static unsigned sem_hash(void *key) { return (unsigned)((((unsigned long)key >> 3) * 0x9E3779B97F4A7C15UL) >> 52) & (SEM_BUCKETS - 1); }
+
+static void *my_S(void *key, unsigned value, int create)
+{
+    unsigned h = sem_hash(key); snode *n; void *sem;
+    pthread_mutex_lock(sem_mx);
+    for (n = sbuck[h]; n && n->key != key; n = n->next) ;
+    if (!n) {
+        sem = calloc(1, 32);
+        sem_init(sem, 0, value);
+        n = (snode *)malloc(sizeof *n);
+        n->key = key; n->sem = sem; n->next = sbuck[h]; sbuck[h] = n;
+        if (++sem_live > sem_peak) { sem_peak = sem_live; if (sem_peak % 256 == 0) dprintf(2, "[smq/adapter] semaforos vivos: %d\n", sem_peak); }
+    } else if (create) {
+        int cur = 0; sem_getvalue(n->sem, &cur);
+        while ((unsigned)cur < value) { sem_post(n->sem); cur++; }
+    }
+    sem = n->sem;
+    pthread_mutex_unlock(sem_mx);
+    return sem;
+}
+
+static int my_sem_destroy(void *key)
+{
+    unsigned h = sem_hash(key); snode *n, **pp; void *sem = 0;
+    pthread_mutex_lock(sem_mx);
+    for (pp = &sbuck[h]; (n = *pp) != 0; pp = &n->next)
+        if (n->key == key) { *pp = n->next; sem = n->sem; free(n); sem_live--; break; }
+    pthread_mutex_unlock(sem_mx);
+    sd_calls++;
+    if (sd_calls <= 3) dprintf(2, "[smq/adapter] sem_destroy #%d key=%p achou=%d\n", sd_calls, key, sem != 0);
+    if (sem) { sem_destroy(sem); free(sem); }
+    return 0;
+}
+
+static void flush_icache(void *p, unsigned long n)
+{
+    unsigned long a, s = (unsigned long)p & ~63UL, e = (unsigned long)p + n;
+    for (a = s; a < e; a += 64) __asm__ volatile("dc cvau, %0" :: "r"(a) : "memory");
+    __asm__ volatile("dsb ish" ::: "memory");
+    for (a = s; a < e; a += 64) __asm__ volatile("ic ivau, %0" :: "r"(a) : "memory");
+    __asm__ volatile("dsb ish\n\tisb" ::: "memory");
+}
+
+/* grava "ldr x16,#8; br x16; .quad alvo" (16 bytes) em dst */
+static int write_jump(unsigned int *dst, unsigned long target)
+{
+    unsigned long lo = (unsigned long)dst & ~4095UL, hi = ((unsigned long)dst + 16 + 4095UL) & ~4095UL;
+    if (mprotect((void *)lo, hi - lo, 7) != 0) return -1;
+    dst[0] = 0x58000050u; dst[1] = 0xd61f0200u;
+    dst[2] = (unsigned int)(target & 0xffffffffu); dst[3] = (unsigned int)(target >> 32);
+    flush_icache(dst, 16);
+    mprotect((void *)lo, hi - lo, 5);
+    return 0;
+}
+
+static void fix_sem_table(void)
+{
+    char *base; unsigned int *s, *fn, *cave; unsigned long lo, hi;
+    if (getenv("SMQ_NO_SEMFIX")) return;
+    base = (char *)nx_load - LD_NX_LOAD;
+    s = (unsigned int *)(base + LD_S); fn = (unsigned int *)(base + LD_B_SEM_DESTROY); cave = (unsigned int *)(base + LD_CAVE);
+    if (s[0] != 0xa9ba7bfdu || s[1] != 0x910003fdu || fn[0] != 0x52800000u || fn[1] != 0xd65f03c0u) {
+        dprintf(2, "[smq/adapter] semfix: loader diferente do esperado, nada alterado\n"); return; }
+    if (cave[0] || cave[1] || cave[2] || cave[3]) { dprintf(2, "[smq/adapter] semfix: espaco do desvio ocupado, nada alterado\n"); return; }
+    /* b_sem_destroy tem so 8 bytes: desvia (b) para o "cave" (zeros ao fim do texto), que salta para my_sem_destroy */
+    if (write_jump(cave, (unsigned long)my_sem_destroy) != 0 || write_jump(s, (unsigned long)my_S) != 0) {
+        dprintf(2, "[smq/adapter] semfix: mprotect falhou\n"); return; }
+    lo = (unsigned long)fn & ~4095UL; hi = ((unsigned long)fn + 8 + 4095UL) & ~4095UL;
+    if (mprotect((void *)lo, hi - lo, 7) != 0) { dprintf(2, "[smq/adapter] semfix: mprotect de b_sem_destroy falhou\n"); return; }
+    fn[0] = 0x14000000u | (unsigned int)((((unsigned long)cave - (unsigned long)fn) >> 2) & 0x3ffffffu);  /* b cave */
+    flush_icache(fn, 8);
+    mprotect((void *)lo, hi - lo, 5);
+    dprintf(2, "[smq/adapter] semfix: tabela de semaforos sem limite (hash) no lugar da fixa de 512 (base=%p)\n", (void *)base);
+}
+
+/* ---- Cuphead Delta: identidade do controle.
+ * O Cuphead usa o Rewired, que escolhe o mapa de botoes pelo nome/vendor/product do controle. O controle do aparelho
+ * (rk3562-joystick, 0000:0000) nao esta em nenhum mapa; aqui ele se apresenta ao jogo como um gamepad Xbox 360 (045e:028e).
+ * Ajustar: SMQ_PAD_NAME="nome"  SMQ_PAD_VID=045e  SMQ_PAD_PID=028e (hexadecimal)   Usar o real: SMQ_PAD_REAL=1 */
+extern long strtol(const char *, char **, int);
+extern int kill(int, int);
+extern int getpid(void);
+/* SMQ_HIDE_PAD=1: o jogo (Rewired) nao enxerga nenhum gamepad => mostra a interface de toque; o cursor virtual
+ * (analogico direito + R2) continua funcionando porque usa o SDL real. */
+static int pad_hidden(void) { static int v = -1; if (v < 0) v = getenv("SMQ_HIDE_PAD") != 0; return v; }
+int SDL_NumJoysticks(void)
+{
+    static int (*real)(void);
+    if (!real) real = (int (*)(void))dlsym(RTLD_NEXT, "SDL_NumJoysticks");
+    return pad_hidden() ? 0 : real();
+}
+void *SDL_GameControllerOpen(int i)
+{
+    static void *(*real)(int);
+    if (!real) real = (void *(*)(int))dlsym(RTLD_NEXT, "SDL_GameControllerOpen");
+    return pad_hidden() ? 0 : real(i);
+}
+void *SDL_JoystickOpen(int i)
+{
+    static void *(*real)(int);
+    if (!real) real = (void *(*)(int))dlsym(RTLD_NEXT, "SDL_JoystickOpen");
+    return pad_hidden() ? 0 : real(i);
+}
+/* SMQ_WIN=<L>x<A>: janela menor que a tela, sem tela cheia. O KMSDRM do SDL cria o buffer com o tamanho da janela e o plano de video
+ * escala para o modo da tela (so existe 1024x768), entao o jogo renderiza de verdade em L x A (menos pixels, menos memoria de video). */
+void *SDL_CreateWindow(const char *title, int x, int y, int w, int h, unsigned flags)
+{
+    static void *(*real)(const char *, int, int, int, int, unsigned);
+    const char *s = getenv("SMQ_WIN");
+    if (!real) real = (void *(*)(const char *, int, int, int, int, unsigned))dlsym(RTLD_NEXT, "SDL_CreateWindow");
+    if (s) {
+        int nw = atoi(s), nh = 0; const char *p = s;
+        while (*p && *p != 'x') p++;
+        if (*p == 'x') nh = atoi(p + 1);
+        if (nw > 0 && nh > 0) {
+            dprintf(2, "[smq/win] SDL_CreateWindow %dx%d flags=0x%x -> %dx%d flags=0x%x\n", w, h, flags, nw, nh, flags & ~0x1001u);
+            w = nw; h = nh; flags &= ~0x1001u;   /* SDL_WINDOW_FULLSCREEN (0x1) e FULLSCREEN_DESKTOP (0x1001) */
+        }
+    }
+    return real(title, x, y, w, h, flags);
+}
+static unsigned short pad_hex(const char *var, unsigned short def)
+{
+    const char *s = getenv(var);
+    return s && *s ? (unsigned short)strtol(s, 0, 16) : def;
+}
+const char *SDL_JoystickName(void *js)
+{
+    static const char *(*real)(void *);
+    if (!real) real = (const char *(*)(void *))dlsym(RTLD_NEXT, "SDL_JoystickName");
+    if (getenv("SMQ_PAD_REAL")) return real(js);
+    return getenv("SMQ_PAD_NAME") ? getenv("SMQ_PAD_NAME") : "Microsoft X-Box 360 pad";
+}
+const char *SDL_GameControllerName(void *gc)
+{
+    static const char *(*real)(void *);
+    if (!real) real = (const char *(*)(void *))dlsym(RTLD_NEXT, "SDL_GameControllerName");
+    if (getenv("SMQ_PAD_REAL")) return real(gc);
+    return getenv("SMQ_PAD_NAME") ? getenv("SMQ_PAD_NAME") : "Microsoft X-Box 360 pad";
+}
+unsigned short SDL_JoystickGetVendor(void *js)
+{
+    static unsigned short (*real)(void *);
+    if (!real) real = (unsigned short (*)(void *))dlsym(RTLD_NEXT, "SDL_JoystickGetVendor");
+    return getenv("SMQ_PAD_REAL") ? real(js) : pad_hex("SMQ_PAD_VID", 0x045e);
+}
+unsigned short SDL_JoystickGetProduct(void *js)
+{
+    static unsigned short (*real)(void *);
+    if (!real) real = (unsigned short (*)(void *))dlsym(RTLD_NEXT, "SDL_JoystickGetProduct");
+    return getenv("SMQ_PAD_REAL") ? real(js) : pad_hex("SMQ_PAD_PID", 0x028e);
+}
+
+/* ---- Cuphead Delta: rastreio do IL2CPP (diagnostico).
+ * O Unity chama os scripts (Awake/Start/Update...) por il2cpp_runtime_invoke. Aqui o simbolo exportado por libil2cpp passa a
+ * apontar para uma funcao que (1) registra a 1a chamada de cada metodo ("[smq/il2cpp] Classe::Metodo") e (2) registra TODA
+ * excecao devolvida ao Unity, com classe e mensagem. So observa: o resultado e a excecao seguem para o chamador intactos.
+ * Desligar: SMQ_NO_IL2CPP_TRACE=1 */
+typedef void *(*il_invoke_t)(void *, void *, void **, void **);
+static il_invoke_t il_real_invoke;
+static const char *(*il_method_name)(void *), *(*il_class_name)(void *), *(*il_class_ns)(void *);
+static void *(*il_method_class)(void *), *(*il_obj_class)(void *), *(*il_find_method)(void *, const char *, int);
+static unsigned short *(*il_str_chars)(void *);
+static int (*il_str_len)(void *);
+static void *il_seen[8192];
+static char il_mx[64] __attribute__((aligned(8)));
+static volatile int il_nexc, il_nseen;
+
+static void il_utf16(char *dst, int cap, void *str)
+{
+    int i, n = 0, len = str && il_str_len ? il_str_len(str) : 0; unsigned short *c = len ? il_str_chars(str) : 0;
+    for (i = 0; c && i < len && n < cap - 1; i++) dst[n++] = c[i] < 128 && c[i] >= 32 ? (char)c[i] : '?';
+    dst[n] = 0;
+}
+
+static unsigned il_cnt[8192];
+static long il_t0; static void *(*il_string_new)(const char *);
+extern int clock_gettime(int, void *);
+
+static void *(*il_declaring)(void *);
+static void *(*il_resolve_icall)(const char *);
+static float (*ic_time)(void), (*ic_delta)(void), (*ic_scale)(void), (*ic_unscaled)(void), (*ic_real)(void);
+
+/* nome da classe, com a classe externa quando e aninhada (ex.: CupheadStartScene/<Start>c__Iterator0) */
+static void il_cname(char *dst, int cap, void *k)
+{
+    void *d = il_declaring ? il_declaring(k) : 0;
+    if (d) snprintf(dst, cap, "%s.%s/%s", il_class_ns(d), il_class_name(d), il_class_name(k));
+    else snprintf(dst, cap, "%s.%s", il_class_ns(k), il_class_name(k));
+}
+
+
+static void *il_find_class_ns(const char *, const char *);
+static void *(*il_class_get_type)(void *), *(*il_type_object)(void *);
+/* ---- reparo de sprites invisiveis: SpriteRenderer com shader que o Mali/Unity marca como nao suportado (isSupported=false)
+ * desenha nada. Troca o material desses renderers pelo de um SpriteRenderer que usa "Sprites/Default" e e suportado.
+ * SMQ_NO_SPRITEFIX=1 desliga; SMQ_SPRITE_AUDIT=1 so audita (nao repara). */
+static void *spf_call(void *m, void *o, void **a)
+{
+    void *ex = 0, *r = il_real_invoke(m, o, a, &ex);
+    return ex ? 0 : r;
+}
+static void il_sprite_fix(void)
+{
+    static int fx_ids[512], fx_n; static void *m_gid, *m_gcol, *m_scol;
+    static int last_inv, ninv, nbig; static void *k_spr, *k_tex, *m_gsp, *m_gtx, *m_en, *k_obj, *k_sr, *k_rd, *k_mat, *k_sh, *m_find, *m_gm, *m_sm, *m_gs, *m_sup, *m_nm; static int ready, last_n, last_bad, nlog;
+    void *arr, *args[1], *ref = 0, **items; unsigned long n, i; int bad = 0, fixed = 0, audit_only = getenv("SMQ_SPRITE_AUDIT") != 0;
+    if (!ready) {
+        ready = 1;
+        k_obj = il_find_class_ns("UnityEngine", "Object"); k_sr = il_find_class_ns("UnityEngine", "SpriteRenderer");
+        k_rd = il_find_class_ns("UnityEngine", "Renderer"); k_mat = il_find_class_ns("UnityEngine", "Material"); k_sh = il_find_class_ns("UnityEngine", "Shader");
+        if (k_obj && k_sr && k_rd && k_mat && k_sh) {
+            m_find = il_find_method(k_obj, "FindObjectsOfType", 1); m_nm = il_find_method(k_obj, "get_name", 0); m_gid = il_find_method(k_obj, "GetInstanceID", 0); m_gcol = il_find_method(k_sr, "get_color", 0); m_scol = il_find_method(k_sr, "set_color", 1);
+            m_gm = il_find_method(k_rd, "get_sharedMaterial", 0); m_sm = il_find_method(k_rd, "set_sharedMaterial", 1);
+            m_gs = il_find_method(k_mat, "get_shader", 0); m_sup = il_find_method(k_sh, "get_isSupported", 0);
+        }
+        dprintf(2, "[smq/spritefix] find=%p getMat=%p setMat=%p shader=%p supported=%p name=%p\n", m_find, m_gm, m_sm, m_gs, m_sup, m_nm);
+    }
+    if (!m_find || !m_gm || !m_sm || !m_gs || !m_sup || !m_nm || !il_class_get_type || !il_type_object) return;
+    args[0] = il_type_object(il_class_get_type(k_sr));
+    arr = spf_call(m_find, 0, args);
+    if (!arr) return;
+    n = *(unsigned long *)((char *)arr + 0x18); items = (void **)((char *)arr + 0x20);
+    if (n > 4000) n = 4000;
+    if ((int)n != last_inv && n >= 8 && ninv < 14 && (n < 100 || nbig < 1)) audit_only = 1;   /* deixa o inventario ver os materiais originais antes do reparo */
+    for (i = 0; i < n; i++) {   /* 1a passada: acha o material de referencia */
+        void *mat = spf_call(m_gm, items[i], 0), *sh, *sup; char nm[64] = "";
+        if (!mat) continue; sh = spf_call(m_gs, mat, 0); if (!sh) continue;
+        sup = spf_call(m_sup, sh, 0); if (!sup || !*(unsigned char *)((char *)sup + 0x10)) continue;
+        il_utf16(nm, sizeof nm, spf_call(m_nm, sh, 0));
+        if (same(nm, "Sprites/Default")) { ref = mat; break; }
+    }
+    for (i = 0; i < n; i++) {
+        void *mat = spf_call(m_gm, items[i], 0), *sh, *sup; char nm[64] = "", on[64] = "";
+        if (m_gid && m_gcol && m_scol && fx_n) {   /* renderers ja trocados: repoe a cor branca se o jogo voltar a zera-la */
+            void *idb = spf_call(m_gid, items[i], 0); int id = idb ? *(int *)((char *)idb + 0x10) : 0, k;
+            for (k = 0; k < fx_n; k++) if (fx_ids[k] == id) {
+                void *cb = spf_call(m_gcol, items[i], 0);
+                if (cb) { float *c = (float *)((char *)cb + 0x10); if (c[0] + c[1] + c[2] < 0.01f) { float w[4]; void *a3[1]; w[0] = w[1] = w[2] = 1.0f; w[3] = c[3]; a3[0] = w; spf_call(m_scol, items[i], a3); } }
+                break; }
+        }
+        if (!mat) continue; sh = spf_call(m_gs, mat, 0);
+        if (!sh) { bad++; continue; }
+        sup = spf_call(m_sup, sh, 0);
+        if (sup && *(unsigned char *)((char *)sup + 0x10)) {
+            /* o shader proprio do jogo "Cuphead/*" (ponte, batata, plataformas do tutorial) consta como suportado,
+             * mas nao desenha nada neste driver: usa o Sprites/Default no lugar. SMQ_KEEP_BLEND=1 mantem o original */
+            const char *p; int hit = 0;
+            if (getenv("SMQ_KEEP_BLEND")) continue;
+            il_utf16(nm, sizeof nm, spf_call(m_nm, sh, 0));
+            p = nm; hit = p[0] == 'C' && p[1] == 'u' && p[2] == 'p' && p[3] == 'h' && p[4] == 'e' && p[5] == 'a' && p[6] == 'd' && p[7] == '/';
+            if (!hit) continue;
+        }
+        bad++;
+        if (nlog < 40) { nlog++; il_utf16(nm, sizeof nm, spf_call(m_nm, sh, 0)); il_utf16(on, sizeof on, spf_call(m_nm, items[i], 0));
+            dprintf(2, "[smq/spritefix] renderer '%s' shader '%s' trocado%s\n", on, nm, (!audit_only && ref) ? " -> Sprites/Default" : ""); }
+        if (!audit_only && ref) { void *a2[1]; a2[0] = ref; spf_call(m_sm, items[i], a2); fixed++; }
+        if (!audit_only && ref && m_gid && m_gcol && m_scol) {   /* a cor do sprite e so o flash do shader original: com o padrao, preto = sprite preto */
+            void *idb = spf_call(m_gid, items[i], 0), *cb = spf_call(m_gcol, items[i], 0); int id = idb ? *(int *)((char *)idb + 0x10) : 0, k, have = 0;
+            for (k = 0; k < fx_n; k++) if (fx_ids[k] == id) have = 1;
+            if (!have && fx_n < 512) fx_ids[fx_n++] = id;
+            if (cb) { float *c = (float *)((char *)cb + 0x10); float w[4]; void *a3[1]; w[0] = w[1] = w[2] = 1.0f; w[3] = c[3]; a3[0] = w; spf_call(m_scol, items[i], a3); }
+        }
+    }
+    {   /* auditoria de sprite/textura: renderers ativos sem sprite ou sem textura */
+        static int init2, nlog2, last_ns, last_nt, last_ne;
+        int nosp = 0, notex = 0, off = 0; unsigned long j;
+        if (!init2) { init2 = 1; k_spr = il_find_class_ns("UnityEngine", "Sprite");
+            m_gsp = il_find_method(il_find_class_ns("UnityEngine", "SpriteRenderer"), "get_sprite", 0);
+            m_gtx = k_spr ? il_find_method(k_spr, "get_texture", 0) : 0; m_en = il_find_method(k_rd, "get_enabled", 0);
+            dprintf(2, "[smq/spritefix] audit: get_sprite=%p get_texture=%p get_enabled=%p\n", m_gsp, m_gtx, m_en); }
+        if (m_gsp && m_gtx && m_en) for (j = 0; j < n; j++) {
+            void *en = spf_call(m_en, items[j], 0), *sp; char on[64] = "";
+            if (!en || !*(unsigned char *)((char *)en + 0x10)) { off++; continue; }
+            sp = spf_call(m_gsp, items[j], 0);
+            if (!sp) { nosp++; if (nlog2 < 30) { nlog2++; il_utf16(on, sizeof on, spf_call(m_nm, items[j], 0)); dprintf(2, "[smq/spritefix] SEM sprite: '%s'\n", on); } continue; }
+            if (!spf_call(m_gtx, sp, 0)) { notex++; if (nlog2 < 30) { char sn[64] = ""; nlog2++; il_utf16(on, sizeof on, spf_call(m_nm, items[j], 0)); il_utf16(sn, sizeof sn, spf_call(m_nm, sp, 0)); dprintf(2, "[smq/spritefix] SEM textura: '%s' sprite '%s'\n", on, sn); } }
+        }
+        if (nosp != last_ns || notex != last_nt || off != last_ne) { dprintf(2, "[smq/spritefix] ativos: sem sprite=%d, sem textura=%d, desligados=%d (de %lu)\n", nosp, notex, off, n); last_ns = nosp; last_nt = notex; last_ne = off; }
+    }
+    {   /* inventario completo (uma vez por cena/contagem): nome | ligado | sprite | alpha da cor | material */
+        static void *m_gc, *m_fmt, *m_tw, *m_th;
+        if ((int)n != last_inv && n >= 8 && ninv < 14 && (n < 100 || nbig < 1) && m_gsp && m_en) {
+            if (n >= 100) nbig++;
+            unsigned long j; last_inv = (int)n; ninv++;
+            if (!m_gc) { void *kt2 = il_find_class_ns("UnityEngine", "Texture2D"), *kt = il_find_class_ns("UnityEngine", "Texture"); m_gc = il_find_method(k_sr, "get_color", 0); m_fmt = kt2 ? il_find_method(kt2, "get_format", 0) : 0; m_tw = kt ? il_find_method(kt, "get_width", 0) : 0; m_th = kt ? il_find_method(kt, "get_height", 0) : 0; }
+            dprintf(2, "[smq/inv] ---- %lu SpriteRenderers ----\n", n);
+            for (j = 0; j < n && j < 160; j++) {
+                void *en = spf_call(m_en, items[j], 0), *sp = spf_call(m_gsp, items[j], 0), *col = m_gc ? spf_call(m_gc, items[j], 0) : 0, *mat = spf_call(m_gm, items[j], 0);
+                char on[64] = "", sn[64] = "", mn[48] = "", shn[48] = ""; float a = -1, cr = -1, cg = -1, cb = -1; void *shh, *tx = 0; int fmt = -1, tw = 0, th = 0;
+                il_utf16(on, sizeof on, spf_call(m_nm, items[j], 0));
+                if (sp) il_utf16(sn, sizeof sn, spf_call(m_nm, sp, 0));
+                if (mat) { il_utf16(mn, sizeof mn, spf_call(m_nm, mat, 0)); shh = spf_call(m_gs, mat, 0); if (shh) il_utf16(shn, sizeof shn, spf_call(m_nm, shh, 0)); }
+                if (col) { cr = *(float *)((char *)col + 0x10); cg = *(float *)((char *)col + 0x14); cb = *(float *)((char *)col + 0x18); a = *(float *)((char *)col + 0x1c); }
+                if (sp && m_gtx) tx = spf_call(m_gtx, sp, 0);
+                if (tx && m_fmt) { void *b = spf_call(m_fmt, tx, 0); if (b) fmt = *(int *)((char *)b + 0x10); }
+                if (tx && m_tw) { void *b = spf_call(m_tw, tx, 0); if (b) tw = *(int *)((char *)b + 0x10); }
+                if (tx && m_th) { void *b = spf_call(m_th, tx, 0); if (b) th = *(int *)((char *)b + 0x10); }
+                dprintf(2, "[smq/inv] %s | en=%d | sp=%s | rgba=%.2f,%.2f,%.2f,%.2f | mat=%s | sh=%s | tex fmt=%d %dx%d\n", on, en ? *(unsigned char *)((char *)en + 0x10) : -1, sn, (double)cr, (double)cg, (double)cb, (double)a, mn, shn, fmt, tw, th);
+            }
+        }
+    }
+    {   /* fase do tutorial: lista tudo o que existe (qualquer tipo de Renderer), uma vez por contagem */
+        static int tut_last, tut_prints; int has_tut = 0; unsigned long j;
+        for (j = 0; j < n && !has_tut && n < 100; j++) {
+            void *sp = m_gsp ? spf_call(m_gsp, items[j], 0) : 0; char sn[64] = ""; const char *p;
+            if (!sp) continue; il_utf16(sn, sizeof sn, spf_call(m_nm, sp, 0));
+            for (p = sn; *p && !has_tut; p++) has_tut = p[0] == 't' && p[1] == 'u' && p[2] == 't' && p[3] == 'o' && p[4] == 'r';
+        }
+        if (has_tut && (int)n != tut_last && tut_prints < 6) {
+            void *a1[1], *ra; unsigned long rn, q; void **ri; tut_last = (int)n; tut_prints++;
+            a1[0] = il_type_object(il_class_get_type(k_rd)); ra = spf_call(m_find, 0, a1);
+            dprintf(2, "[smq/tut] ---- fase do tutorial: %lu sprites ----\n", n);
+            for (j = 0; j < n && j < 120; j++) {
+                void *sp = m_gsp ? spf_call(m_gsp, items[j], 0) : 0, *en = m_en ? spf_call(m_en, items[j], 0) : 0; char on[64] = "", sn[64] = "";
+                il_utf16(on, sizeof on, spf_call(m_nm, items[j], 0)); if (sp) il_utf16(sn, sizeof sn, spf_call(m_nm, sp, 0));
+                dprintf(2, "[smq/tut] spr %s | en=%d | %s\n", on, en ? *(unsigned char *)((char *)en + 0x10) : -1, sn);
+            }
+            if (ra) { rn = *(unsigned long *)((char *)ra + 0x18); ri = (void **)((char *)ra + 0x20); if (rn > 300) rn = 300;
+                for (q = 0; q < rn; q++) {
+                    void *oc = il_obj_class(ri[q]), *mt, *sh2; char on[64] = "", shn2[48] = "";
+                    if (oc && same(il_class_name(oc), "SpriteRenderer")) continue;
+                    il_utf16(on, sizeof on, spf_call(m_nm, ri[q], 0)); mt = spf_call(m_gm, ri[q], 0);
+                    if (mt) { sh2 = spf_call(m_gs, mt, 0); if (sh2) il_utf16(shn2, sizeof shn2, spf_call(m_nm, sh2, 0)); }
+                    dprintf(2, "[smq/tut] OUTRO %s | %s | sh=%s\n", oc ? il_class_name(oc) : "?", on, shn2);
+                } }
+        }
+    }
+    if ((int)n != last_n || bad != last_bad) { dprintf(2, "[smq/spritefix] %lu SpriteRenderer, %d sem shader suportado, %d reparados, ref=%p\n", n, bad, fixed, ref); last_n = (int)n; last_bad = bad; }
+}
+
+/* ---- UI (Canvas): Graphic (Image/RawImage/Text) com shader "Cuphead/*" tambem nao desenha. Audita e, se achar, troca o
+ * material pelo Graphic.defaultGraphicMaterial. SMQ_NO_UIFIX=1 desliga; SMQ_UI_AUDIT=1 so audita. */
+static void il_ui_fix(void)
+{
+    static void *k_gr, *m_find, *m_gmat, *m_smat, *m_gs, *m_nm, *m_def; static int ready, last_n, last_bad, nlog;
+    void *arr, *args[1], **items, *defm; unsigned long n, i; int bad = 0, fixed = 0, audit_only = getenv("SMQ_UI_AUDIT") != 0;
+    char names[10][48]; int cnt[10], nn = 0, k;
+    if (!ready) {
+        void *ko = il_find_class_ns("UnityEngine", "Object"), *km = il_find_class_ns("UnityEngine", "Material"); ready = 1;
+        k_gr = il_find_class_ns("UnityEngine.UI", "Graphic");
+        if (ko && k_gr && km) { m_find = il_find_method(ko, "FindObjectsOfType", 1); m_nm = il_find_method(ko, "get_name", 0);
+            m_gmat = il_find_method(k_gr, "get_material", 0); m_smat = il_find_method(k_gr, "set_material", 1);
+            m_def = il_find_method(k_gr, "get_defaultGraphicMaterial", 0); m_gs = il_find_method(km, "get_shader", 0); }
+        dprintf(2, "[smq/uifix] Graphic=%p find=%p getMat=%p setMat=%p def=%p\n", k_gr, m_find, m_gmat, m_smat, m_def);
+    }
+    if (!k_gr || !m_find || !m_gmat || !m_smat || !m_gs || !m_nm || !il_class_get_type || !il_type_object) return;
+    args[0] = il_type_object(il_class_get_type(k_gr));
+    arr = spf_call(m_find, 0, args); if (!arr) return;
+    n = *(unsigned long *)((char *)arr + 0x18); items = (void **)((char *)arr + 0x20); if (n > 3000) n = 3000;
+    defm = m_def ? spf_call(m_def, 0, 0) : 0;
+    for (i = 0; i < n; i++) {
+        void *mat = spf_call(m_gmat, items[i], 0), *sh; char sn[48] = "", on[64] = "";
+        if (!mat) continue; sh = spf_call(m_gs, mat, 0); if (!sh) continue;
+        il_utf16(sn, sizeof sn, spf_call(m_nm, sh, 0));
+        for (k = 0; k < nn; k++) if (same(names[k], sn)) { cnt[k]++; break; }
+        if (k == nn && nn < 10) { int c; for (c = 0; c < 47 && sn[c]; c++) names[nn][c] = sn[c]; names[nn][c] = 0; cnt[nn++] = 1; }
+        if (sn[0] == 'C' && sn[1] == 'u' && sn[2] == 'p' && sn[3] == 'h' && sn[4] == 'e' && sn[5] == 'a' && sn[6] == 'd' && sn[7] == '/') {
+            bad++;
+            if (nlog < 30) { nlog++; il_utf16(on, sizeof on, spf_call(m_nm, items[i], 0)); dprintf(2, "[smq/uifix] Graphic '%s' shader '%s'%s\n", on, sn, (!audit_only && defm) ? " -> padrao" : ""); }
+            if (!audit_only && defm) { void *a2[1]; a2[0] = defm; spf_call(m_smat, items[i], a2); fixed++; }
+        }
+    }
+    if ((int)n != last_n || bad != last_bad) {
+        dprintf(2, "[smq/uifix] %lu Graphic, %d com shader Cuphead/*, %d trocados |", n, bad, fixed);
+        for (k = 0; k < nn; k++) dprintf(2, " %s=%d", names[k], cnt[k]);
+        dprintf(2, "\n"); last_n = (int)n; last_bad = bad;
+    }
+}
+static void il_time(void)
+{
+    if (!il_resolve_icall) return;
+    if (!ic_time) {
+        ic_time = (float (*)(void))il_resolve_icall("UnityEngine.Time::get_time");
+        ic_delta = (float (*)(void))il_resolve_icall("UnityEngine.Time::get_deltaTime");
+        ic_scale = (float (*)(void))il_resolve_icall("UnityEngine.Time::get_timeScale");
+        ic_unscaled = (float (*)(void))il_resolve_icall("UnityEngine.Time::get_unscaledTime");
+        ic_real = (float (*)(void))il_resolve_icall("UnityEngine.Time::get_realtimeSinceStartup");
+    }
+    if (!ic_time || !ic_delta || !ic_scale) { dprintf(2, "[smq/il2cpp] TEMPO: icalls de Time nao encontradas\n"); return; }
+    dprintf(2, "[smq/il2cpp] TEMPO time=%.3f delta=%.4f timeScale=%.3f unscaled=%.3f realtime=%.3f\n", (double)ic_time(), (double)ic_delta(),
+            (double)ic_scale(), ic_unscaled ? (double)ic_unscaled() : -1.0, ic_real ? (double)ic_real() : -1.0);
+}
+
+/* ---- lista metodos e campos (com valores) das classes observadas: CupheadStartScene e TouchOverlay */
+static void *(*il_get_fields)(void *, void **), *(*il_get_methods)(void *, void **), *(*il_get_parent)(void *);
+static const char *(*il_field_name)(void *), *(*il_type_name)(void *);
+static void *(*il_field_type)(void *);
+static int (*il_type_enum)(void *);
+static void (*il_field_get)(void *, void *, void *), (*il_field_sget)(void *, void *);
+static unsigned (*il_field_flags)(void *), (*il_param_count)(void *);
+static void *il_watch_k[5], *il_watch_o[5];
+static const char *const il_watch_names[5] = { "CupheadStartScene", "TouchOverlay", "ControlMapper", "CanvasScalerFitterControlMapperOverride", "ControlMapperResizer" };
+
+static void *il_scene_k;                       /* classe UnityEngine.SceneManagement.SceneManager (vista no rastreio) */
+static void *(*il_method_param)(void *, unsigned);
+
+static void il_watch_note(void *klass, void *obj)
+{
+    int i;
+    if (!il_scene_k && same(il_class_name(klass), "SceneManager")) il_scene_k = klass;
+    for (i = 0; i < 5; i++)
+        if (!il_watch_k[i] && obj && same(il_class_name(klass), il_watch_names[i])) { il_watch_k[i] = klass; il_watch_o[i] = obj; }
+}
+
+static void il_dump_obj(const char *tag, void *k, void *o, int with_methods)
+{
+    void *c = k;
+    while (c && il_class_ns(c) && !same(il_class_ns(c), "UnityEngine") && !prefix(il_class_ns(c), "System") && !prefix(il_class_ns(c), "UnityEngine.EventSystems")) {
+        void *it = 0, *m, *f;
+        if (with_methods && il_get_methods)
+            while ((m = il_get_methods(c, &it)) != 0)
+                dprintf(2, "[smq/obj] %s metodo %s.%s::%s(%u)\n", tag, il_class_ns(c), il_class_name(c), il_method_name(m), il_param_count ? il_param_count(m) : 0);
+        it = 0;
+        while (il_get_fields && (f = il_get_fields(c, &it)) != 0) {
+            unsigned char buf[16] = { 0 }; void *ft = il_field_type(f); int t = il_type_enum(ft); unsigned fl = il_field_flags(f);
+            const char *fn = il_field_name(f), *tn = il_type_name ? il_type_name(ft) : "?";
+            if (t == 0x11 && tn && (same(tn, "UnityEngine.Vector2") || same(tn, "UnityEngine.Vector3")) && ((fl & 0x10) || o)) {
+                float v[4] = { 0, 0, 0, 0 };
+                if (fl & 0x10) il_field_sget(f, v); else il_field_get(o, f, v);
+                dprintf(2, "[smq/obj] %s %s.%s %s %s = (%f, %f, %f)\n", tag, il_class_ns(c), il_class_name(c), tn, fn, (double)v[0], (double)v[1], (double)v[2]);
+                continue;
+            }
+            if (t == 0x11 || t == 0x1d || t == 0x15) { dprintf(2, "[smq/obj] %s %s.%s %s %s = (nao lido)\n", tag, il_class_ns(c), il_class_name(c), tn, fn); continue; }
+            if (!(fl & 0x10) && !o) continue;
+            if (fl & 0x10) il_field_sget(f, buf); else il_field_get(o, f, buf);
+            switch (t) {
+            case 2: case 4: case 5: dprintf(2, "[smq/obj] %s %s.%s %s %s = %d\n", tag, il_class_ns(c), il_class_name(c), tn, fn, buf[0]); break;
+            case 6: case 7: dprintf(2, "[smq/obj] %s %s.%s %s %s = %d\n", tag, il_class_ns(c), il_class_name(c), tn, fn, *(short *)buf); break;
+            case 8: case 9: dprintf(2, "[smq/obj] %s %s.%s %s %s = %d\n", tag, il_class_ns(c), il_class_name(c), tn, fn, *(int *)buf); break;
+            case 10: case 11: dprintf(2, "[smq/obj] %s %s.%s %s %s = %ld\n", tag, il_class_ns(c), il_class_name(c), tn, fn, *(long *)buf); break;
+            case 12: dprintf(2, "[smq/obj] %s %s.%s %s %s = %f\n", tag, il_class_ns(c), il_class_name(c), tn, fn, (double)*(float *)buf); break;
+            case 13: dprintf(2, "[smq/obj] %s %s.%s %s %s = %f\n", tag, il_class_ns(c), il_class_name(c), tn, fn, *(double *)buf); break;
+            case 14: { char s[160]; il_utf16(s, sizeof s, *(void **)buf); dprintf(2, "[smq/obj] %s %s.%s string %s = \"%s\"\n", tag, il_class_ns(c), il_class_name(c), fn, s); break; }
+            default: {
+                void *p = *(void **)buf;
+                dprintf(2, "[smq/obj] %s %s.%s %s %s = %p%s%s\n", tag, il_class_ns(c), il_class_name(c), tn, fn, p, p ? " " : " (null)", "");
+                if (p && same(fn, "canvasScaler")) {   /* desce um nivel no CanvasScaler do ControlMapper */
+                    dprintf(2, "[smq/obj] %s --- objeto %s (%p)\n", tag, il_class_name(il_obj_class(p)), p);
+                    il_dump_obj(tag, il_obj_class(p), p, 0);
+                }
+            }
+            }
+        }
+        c = il_get_parent ? il_get_parent(c) : 0;
+    }
+}
+
+static void *(*il_domain_get)(void), *(*il_asm_image)(void *), *(*il_from_name)(void *, const char *, const char *);
+static void *(*il_domain_asms)(void *, unsigned long *);
+
+static void *il_find_class_ns(const char *ns, const char *name)
+{
+    unsigned long n = 0, i; void **asms; void *dom;
+    if (!il_domain_get || !il_domain_asms || !il_asm_image || !il_from_name) return 0;
+    dom = il_domain_get(); asms = (void **)il_domain_asms(dom, &n);
+    for (i = 0; asms && i < n; i++) { void *k = il_from_name(il_asm_image(asms[i]), ns, name); if (k) return k; }
+    return 0;
+}
+
+static void *il_find_class(const char *name) { return il_find_class_ns("", name); }
+
+/* ---- cria um delegate gerenciado (System.Delegate.CreateDelegate(Type, object, MethodInfo)) e chama SettingsData.LoadFromCloud(delegate),
+ * a chamada real que a CupheadStartScene deveria fazer (SMQ_REAL_LOAD=<segundos>) */
+static void *(*il_class_from_type)(void *), *(*il_class_get_type)(void *), *(*il_type_object)(void *), *(*il_method_object)(void *, void *);
+static unsigned (*il_method_flags)(void *, unsigned *);
+
+static void *il_make_delegate(void *dlg_klass, void *target, void *method)
+{
+    void *dk = il_find_class_ns("System", "Delegate"), *it = 0, *m, *cd = 0, *args[3], *ex = 0;
+    if (!dk || !il_get_methods || !il_method_param || !il_type_name) return 0;
+    while ((m = il_get_methods(dk, &it)) != 0)
+        if (same(il_method_name(m), "CreateDelegate") && il_param_count(m) == 3 &&
+            same(il_type_name(il_method_param(m, 0)), "System.Type") && same(il_type_name(il_method_param(m, 2)), "System.Reflection.MethodInfo")) { cd = m; break; }
+    if (!cd) { dprintf(2, "[smq/il2cpp] CreateDelegate(Type,object,MethodInfo) nao encontrado\n"); return 0; }
+    args[0] = il_type_object(il_class_get_type(dlg_klass)); args[1] = target; args[2] = il_method_object(method, 0);
+    return il_real_invoke(cd, 0, args, &ex);
+}
+
+/* SMQ_START_CR=<segundos>: inicia a corrotina CupheadStartScene.start_cr() que, neste port, nao e iniciada pelo jogo
+ * (start_cr() devolve o IEnumerator; MonoBehaviour.StartCoroutine(IEnumerator) o executa) */
+static void il_start_cr(void)
+{
+    void *k = il_watch_k[0], *o = il_watch_o[0], *scr, *mb, *it = 0, *m, *sc = 0, *ex = 0, *iter, *args[1];
+    if (!k || !o) { dprintf(2, "[smq/il2cpp] START_CR: CupheadStartScene indisponivel\n"); return; }
+    scr = il_find_method(k, "start_cr", 0);
+    mb = il_find_class_ns("UnityEngine", "MonoBehaviour");
+    if (!scr || !mb || !il_get_methods || !il_method_param || !il_type_name) { dprintf(2, "[smq/il2cpp] START_CR: start_cr=%p MonoBehaviour=%p\n", scr, mb); return; }
+    while ((m = il_get_methods(mb, &it)) != 0)
+        if (same(il_method_name(m), "StartCoroutine") && il_param_count(m) == 1 && same(il_type_name(il_method_param(m, 0)), "System.Collections.IEnumerator")) { sc = m; break; }
+    if (!sc) { dprintf(2, "[smq/il2cpp] START_CR: StartCoroutine(IEnumerator) nao encontrado\n"); return; }
+    iter = il_real_invoke(scr, o, 0, &ex);
+    dprintf(2, "[smq/il2cpp] START_CR: start_cr() -> iterador %p%s\n", iter, ex ? " EXCECAO" : "");
+    if (!iter || ex) return;
+    args[0] = iter; ex = 0;
+    il_real_invoke(sc, o, args, &ex);
+    dprintf(2, "[smq/il2cpp] START_CR: StartCoroutine -> %s\n", ex ? "EXCECAO" : "ok");
+}
+
+static void il_real_load(void)
+{
+    void *sd = il_find_class("SettingsData"), *lm, *dk, *dlg, *ex = 0, *args[1], *tm; unsigned ifl = 0;
+    if (!sd || !il_watch_o[0]) { dprintf(2, "[smq/il2cpp] REAL_LOAD: SettingsData/CupheadStartScene indisponiveis\n"); return; }
+    lm = il_find_method(sd, "LoadFromCloud", 1); tm = il_find_method(il_watch_k[0], "OnSettingsDataLoaded", 1);
+    if (!lm || !tm || !il_class_from_type || !il_class_get_type || !il_type_object || !il_method_object || !il_method_flags) { dprintf(2, "[smq/il2cpp] REAL_LOAD: API incompleta\n"); return; }
+    dk = il_class_from_type(il_method_param(lm, 0));
+    dlg = il_make_delegate(dk, il_watch_o[0], tm);
+    il_method_flags(lm, &ifl);
+    dprintf(2, "[smq/il2cpp] REAL_LOAD: delegate=%p LoadFromCloud flags=0x%x (%s)\n", dlg, ifl, (il_method_flags(lm, &ifl) & 0x10) ? "estatico" : "instancia");
+    if (!dlg || !(il_method_flags(lm, &ifl) & 0x10)) return;
+    args[0] = dlg;
+    il_real_invoke(lm, 0, args, &ex);
+    dprintf(2, "[smq/il2cpp] REAL_LOAD: SettingsData.LoadFromCloud(delegate) -> %s\n", ex ? "EXCECAO" : "ok");
+}
+
+/* SMQ_DUMP=Classe1,Classe2: lista metodos e campos estaticos (classe sem namespace, ex.: SettingsData) */
+static void il_dump_named(const char *tag)
+{
+    const char *d = getenv("SMQ_DUMP"); char nm[96]; int n;
+    while (d && *d) {
+        for (n = 0; *d && *d != ',' && n < 95; d++) nm[n++] = *d;
+        nm[n] = 0; if (*d == ',') d++;
+        if (n) {
+            char *dot = 0, *q; void *k;
+            for (q = nm; *q; q++) if (*q == 0x2e) dot = q;
+            if (dot) { *dot = 0; k = il_find_class_ns(nm, dot + 1); *dot = 0x2e; } else k = il_find_class(nm);
+            if (!k) { dprintf(2, "[smq/obj] %s classe %s nao encontrada\n", tag, nm); continue; }
+            dprintf(2, "[smq/obj] %s === classe %s\n", tag, nm);
+            il_dump_obj(tag, k, 0, 1);
+        }
+    }
+}
+
+/* SMQ_PROBE_REWIRED=1: Rewired.ReInput.isReady (propriedade estatica) a cada 4 s */
+static void il_probe_rewired(void)
+{
+    static void *k, *m; static int tried;
+    if (!tried) { tried = 1; k = il_find_class_ns("Rewired", "ReInput"); m = k ? il_find_method(k, "get_isReady", 0) : 0;
+                  dprintf(2, "[smq/il2cpp] Rewired.ReInput classe=%p get_isReady=%p\n", k, m); }
+    if (m) { void *ex = 0; void *r = il_real_invoke(m, 0, 0, &ex);
+             dprintf(2, "[smq/il2cpp] Rewired.ReInput.isReady = %d%s\n", r ? *(unsigned char *)((char *)r + 16) : -1, ex ? " (EXCECAO)" : ""); }
+}
+
+static void il_dump_watch(const char *tag, int with_methods)
+{
+    int i;
+    for (i = 0; i < 5; i++) if (il_watch_k[i]) { dprintf(2, "[smq/obj] %s === %s (obj=%p)\n", tag, il_watch_names[i], il_watch_o[i]); il_dump_obj(tag, il_watch_k[i], il_watch_o[i], with_methods); }
+}
+
+static void il_dump(const char *tag)
+{
+    int i; char cn[200];
+    for (i = 0; i < 8192; i++)
+        if (il_seen[i] && il_cnt[i]) {
+            il_cname(cn, sizeof cn, il_method_class(il_seen[i]));
+            dprintf(2, "[smq/il2cpp] %s %u %s::%s\n", tag, il_cnt[i], cn, il_method_name(il_seen[i]));
+        }
+}
+
+static void *il_trace_invoke(void *method, void *obj, void **params, void **exc)
+{
+    void *r = il_real_invoke(method, obj, params, exc);
+    unsigned long h = ((unsigned long)method >> 4) * 0x9E3779B97F4A7C15UL >> 51;   /* 13 bits */
+    int i, first = 0;
+    if (exc && *exc && il_nexc < 200) {
+        void *mc = il_method_class(method), *ec = il_obj_class(*exc); void *gm; char msg[300] = "";
+        il_nexc++;
+        gm = il_find_method ? il_find_method(ec, "get_Message", 0) : 0;
+        if (gm) { void *e2 = 0; void *s = il_real_invoke(gm, *exc, 0, &e2); if (!e2) il_utf16(msg, sizeof msg, s); }
+        dprintf(2, "[smq/il2cpp] EXCECAO em %s.%s::%s -> %s.%s: %s\n", il_class_ns(mc), il_class_name(mc), il_method_name(method),
+                il_class_ns(ec), il_class_name(ec), msg);
+    }
+    if (il_nseen < 4000) {
+        for (i = 0; i < 8192; i++) {
+            unsigned slot = (unsigned)(h + i) & 8191; void **p = &il_seen[slot];
+            if (*p == method) { il_cnt[slot]++; break; }
+            if (!*p) { *p = method; il_cnt[slot] = 1; first = 1; break; }
+        }
+        if (first) {
+            void *mc = il_method_class(method);
+            il_watch_note(mc, obj);
+            pthread_mutex_lock(il_mx); il_nseen++; pthread_mutex_unlock(il_mx);
+            dprintf(2, "[smq/il2cpp] #%d %s.%s::%s\n", il_nseen, il_class_ns(mc), il_class_name(mc), il_method_name(method));
+        }
+    }
+    {   /* resumo de contagens aos 15 s e aos 35 s apos o inicio do rastreio */
+        long ts[2]; static int d1, d2;
+        clock_gettime(1, ts);
+        if (!il_t0) il_t0 = ts[0];
+        { static long next5 = 5; if (ts[0] - il_t0 >= next5) { next5 += 5; il_time(); if (getenv("SMQ_PROBE_REWIRED")) il_probe_rewired(); } }
+        if ((!d1 && ts[0] - il_t0 >= 15) || (!d2 && ts[0] - il_t0 >= 35)) {
+            const char *tag = !d1 ? "T15" : "T35";
+            pthread_mutex_lock(il_mx);
+            if (!d1 && ts[0] - il_t0 >= 15) d1 = 1; else if (!d2 && ts[0] - il_t0 >= 35) d2 = 1; else tag = 0;
+            pthread_mutex_unlock(il_mx);
+            if (tag) { il_dump(tag); il_dump_watch(tag, d2 == 0); if (d2 == 0) il_dump_named(tag); }
+        }
+        /* Cuphead Delta: CupheadStartScene espera o callback OnSettingsDataLoaded(bool), que neste port nunca chega
+         * (settingsDataLoaded fica 0 e o prompt "PRESS ANY BUTTON TO SKIP" nao e liberado). Chama-o uma vez, 8 s apos o rastreio comecar.
+         * Desligar: SMQ_NO_FORCE_SETTINGS=1 */
+        {
+            static int forced;
+            if (!forced && il_watch_o[0] && ts[0] - il_t0 >= 8 && il_find_method && !getenv("SMQ_NO_FORCE_SETTINGS")) {
+                void *mm = il_find_method(il_watch_k[0], "OnSettingsDataLoaded", 1);
+                forced = 1;
+                if (mm) {
+                    unsigned char ok = 1; void *args[1]; void *ex = 0;
+                    args[0] = &ok;
+                    il_real_invoke(mm, il_watch_o[0], args, &ex);
+                    dprintf(2, "[smq/il2cpp] forcado CupheadStartScene::OnSettingsDataLoaded(true) -> %s\n", ex ? "EXCECAO" : "ok");
+                } else dprintf(2, "[smq/il2cpp] OnSettingsDataLoaded nao encontrado\n");
+            }
+        {   /* SMQ_TEXLIMIT=<n>: QualitySettings.masterTextureLimit = n. Texturas carregadas depois usam 1/4 da memoria por nivel,
+             * mas so as que tem mipmaps (aparelhos com pouca RAM, ex. RG43V 1 GB). Desligado se a variavel nao existe. */
+            static int tl_done; const char *tls = getenv("SMQ_TEXLIMIT");
+            if (!tl_done && tls && il_find_method && ts[0] - il_t0 >= 2) {
+                void *qk = il_find_class_ns("UnityEngine", "QualitySettings");
+                void *qm = qk ? il_find_method(qk, "set_masterTextureLimit", 1) : 0;
+                tl_done = 1;
+                if (qm) {
+                    int v = atoi(tls); void *args[1]; void *ex = 0;
+                    args[0] = &v;
+                    il_real_invoke(qm, 0, args, &ex);
+                    dprintf(2, "[smq/il2cpp] QualitySettings.masterTextureLimit = %d -> %s\n", v, ex ? "EXCECAO" : "ok");
+                } else {   /* metodo gerenciado removido pelo stripping: tenta a chamada interna da engine */
+                    void (*ic)(int) = il_resolve_icall ? (void (*)(int))il_resolve_icall("UnityEngine.QualitySettings::set_masterTextureLimit") : 0;
+                    if (ic) { ic(atoi(tls)); dprintf(2, "[smq/il2cpp] QualitySettings.masterTextureLimit = %d (icall)\n", atoi(tls)); }
+                    else dprintf(2, "[smq/il2cpp] QualitySettings.set_masterTextureLimit nao encontrado (nem como icall)\n");
+                }
+            }
+        }
+        {   /* esconde a sobreposicao de toque do Android (direcional, ENTER, BACK); SMQ_SHOW_TOUCH=1 mantem */
+            static long nexttp; static void *(*get_go)(void *); static void (*set_act)(void *, int);
+            if (il_watch_o[1] && !getenv("SMQ_SHOW_TOUCH") && ts[0] >= nexttp) {
+                nexttp = ts[0] + 2;
+                if (!get_go) { get_go = (void *(*)(void *))il_resolve_icall("UnityEngine.Component::get_gameObject");
+                               set_act = (void (*)(void *, int))il_resolve_icall("UnityEngine.GameObject::SetActive"); }
+                if (get_go && set_act) { void *go = get_go(il_watch_o[1]); if (go) set_act(go, 0); }
+            }
+        }
+        {   /* "Edit Controls" no Android abre o editor de layout dos botoes de toque; sem toque ele deixa o menu vazio e
+             * o ControlMapper fechado por dentro. Troca o corpo dos dois lados por 'ret': o botao nao faz nada. SMQ_KEEP_EDITOR=1 mantem */
+            static int ne[2]; int k;
+            static const int ci[2] = {1, 2}, na[2] = {1, 0};
+            static const char *const nm[2] = {"OnEditControlsOpened", "onEditControlsSelected"};
+            for (k = 0; k < 2; k++) {
+                if (ne[k] || !il_watch_o[ci[k]] || !il_find_method || getenv("SMQ_KEEP_EDITOR")) continue;
+                ne[k] = 1;
+                {   void *mm = il_find_method(il_watch_k[ci[k]], nm[k], na[k]);
+                    if (mm && *(void **)mm) {
+                        unsigned int *fn = *(unsigned int **)mm; unsigned long lo = (unsigned long)fn & ~4095UL;
+                        if (mprotect((void *)lo, 8192, 7) == 0) { fn[0] = 0xd65f03c0u; flush_icache(fn, 4); mprotect((void *)lo, 8192, 5);
+                            dprintf(2, "[smq/il2cpp] %s neutralizado (%p)\n", nm[k], (void *)fn); }
+                    } else dprintf(2, "[smq/il2cpp] %s nao encontrado\n", nm[k]);
+                }
+            }
+        }
+        {   /* reparo de UI (a cada 500 ms) quando o mapeador de controles existe */
+            static long nextui_ms;
+            if (!getenv("SMQ_NO_UIFIX") && il_find_method && il_watch_o[2] && ts[0] - il_t0 >= 10 && ts[0] * 1000 + ts[1] / 1000000 >= nextui_ms) { nextui_ms = ts[0] * 1000 + ts[1] / 1000000 + 500; il_ui_fix(); }
+        }
+        {   /* reparo periodico de sprites invisiveis (a cada 1 s) */
+            static long nextsf_ms;
+            if (!getenv("SMQ_NO_SPRITEFIX") && il_find_method && il_watch_o[0] && ts[0] - il_t0 >= 10 && ts[0] * 1000 + ts[1] / 1000000 >= nextsf_ms) { nextsf_ms = ts[0] * 1000 + ts[1] / 1000000 + 100; il_sprite_fix(); }
+        }
+        {   /* fecha o ControlMapper (SELECT ou SMQ_CLOSE_CM=<segundos>) */
+            static int cc; const char *cs = getenv("SMQ_CLOSE_CM");
+            if (cs && !cc && ts[0] - il_t0 >= atoi(cs)) { cc = 1; cm_close_req = 1; }
+            if (cm_close_req && il_watch_o[2] && il_find_method) {
+                void *mm = il_find_method(il_watch_k[2], "Close", 1), *ex = 0; unsigned char sv = 1; void *args[1];
+                args[0] = &sv; cm_close_req = 0;
+                if (mm) { il_real_invoke(mm, il_watch_o[2], args, &ex); dprintf(2, "[smq/il2cpp] CLOSE_CM: ControlMapper.Close(true) -> %s\n", ex ? "EXCECAO" : "ok"); }
+            }
+        }
+        {   /* diagnostico: SMQ_LOAD_SCENE=<nome da cena> [SMQ_LOAD_AT=<s>] chama SceneLoader.LoadScene(string, Transition, Transition) */
+            static int ls; const char *sn = getenv("SMQ_LOAD_SCENE"); const char *at = getenv("SMQ_LOAD_AT");
+            if (sn && !ls && il_string_new && il_get_methods && ts[0] - il_t0 >= (at ? atoi(at) : 12)) {
+                void *k = il_find_class("SceneLoader"), *it = 0, *m, *pick = 0, *ex = 0; ls = 1;
+                while (k && (m = il_get_methods(k, &it)) != 0) if (same(il_method_name(m), "LoadScene")) {
+                    unsigned n = il_param_count(m), i; dprintf(2, "[smq/il2cpp] SceneLoader.LoadScene(%u):", n);
+                    for (i = 0; i < n; i++) dprintf(2, " %s", il_type_name(il_method_param(m, i)));
+                    dprintf(2, "\n");
+                    if (!pick && n >= 1 && same(il_type_name(il_method_param(m, 0)), "System.String")) pick = m;
+                }
+                if (pick) {
+                    void *args[8]; static int ival[8]; unsigned i, n = il_param_count(pick);
+                    args[0] = il_string_new(sn);
+                    for (i = 1; i < n && i < 8; i++) { ival[i] = 0; args[i] = &ival[i]; }
+                    il_real_invoke(pick, 0, args, &ex);
+                    dprintf(2, "[smq/il2cpp] LOAD_SCENE %s -> %s\n", sn, ex ? "EXCECAO" : "ok");
+                } else dprintf(2, "[smq/il2cpp] LOAD_SCENE: sem overload com string\n");
+            }
+        }
+        {   /* SMQ_OPEN_CM=<segundos>: abre a tela "Editar controles" (Rewired ControlMapper.Open) para diagnostico */
+            static int oc; const char *os = getenv("SMQ_OPEN_CM");
+            if (os && !oc && il_watch_o[2] && ts[0] - il_t0 >= atoi(os)) {
+                void *mm = il_find_method(il_watch_k[2], "Open", 0), *ex = 0; oc = 1;
+                if (mm) { il_real_invoke(mm, il_watch_o[2], 0, &ex); dprintf(2, "[smq/il2cpp] OPEN_CM: ControlMapper.Open() -> %s\n", ex ? "EXCECAO" : "ok"); }
+                else dprintf(2, "[smq/il2cpp] OPEN_CM: Open() nao encontrado\n");
+            }
+        }
+        }
+        {   /* SMQ_START_CR=<segundos> */
+            static int sc1; const char *ss = getenv("SMQ_START_CR");
+            if (ss && !sc1 && il_watch_o[0] && ts[0] - il_t0 >= atoi(ss)) { sc1 = 1; il_start_cr(); }
+        }
+        {   /* SMQ_REAL_LOAD=<segundos>: chama SettingsData.LoadFromCloud(OnSettingsDataLoaded) como a cena deveria */
+            static int rl; const char *rs = getenv("SMQ_REAL_LOAD");
+            if (rs && !rl && il_watch_o[0] && ts[0] - il_t0 >= atoi(rs)) { rl = 1; il_real_load(); }
+        }
+        {   /* o Unity le 0 MB de RAM neste loader; devolve 2048 em SystemInfo.systemMemorySize (SMQ_NO_FAKE_MEM=1 desliga) */
+            static int fm; static const char *const mn[2] = {"UnityEngine.SystemInfo::GetSystemMemorySize", "UnityEngine.SystemInfo::get_systemMemorySize"};
+            if (!fm && il_resolve_icall && ts[0] - il_t0 >= 1 && !getenv("SMQ_NO_FAKE_MEM")) {
+                int k; fm = 1;
+                for (k = 0; k < 2; k++) {
+                    void *f = (void *)il_resolve_icall(mn[k]);
+                    dprintf(2, "[smq/il2cpp] fake-mem %s -> %p\n", mn[k], f);
+                    if (f && !write_jump((unsigned int *)f, (unsigned long)fake_mem_mb)) dprintf(2, "[smq/il2cpp] systemMemorySize = 2048 (%s)\n", mn[k]);
+                }
+            }
+        }
+        {   /* SMQ_FPS_LIMIT=<n>: Application.targetFrameRate = n e QualitySettings.vSyncCount = 0 (o port antigo limita a 30) */
+            static int fl; const char *fs = getenv("SMQ_FPS_LIMIT");
+            if (fs && !fl && il_resolve_icall && ts[0] - il_t0 >= 1) {
+                void (*set_fps)(int) = (void (*)(int))il_resolve_icall("UnityEngine.Application::set_targetFrameRate");
+                void (*set_vs)(int) = (void (*)(int))il_resolve_icall("UnityEngine.QualitySettings::set_vSyncCount");
+                fl = 1;
+                if (set_vs) set_vs(0);
+                if (set_fps) set_fps(atoi(fs));
+                dprintf(2, "[smq/il2cpp] FPS_LIMIT=%d (set_targetFrameRate=%p set_vSyncCount=%p)\n", atoi(fs), (void *)set_fps, (void *)set_vs);
+            }
+        }
+        {   /* caminhos que o jogo enxerga (aos 6 s) */
+            static int pp;
+            if (!pp && ts[0] - il_t0 >= 6 && il_resolve_icall) {
+                static const char *const nm[] = { "UnityEngine.Application::get_persistentDataPath", "UnityEngine.Application::get_dataPath",
+                                                  "UnityEngine.Application::get_streamingAssetsPath", "UnityEngine.Application::get_temporaryCachePath", 0 };
+                int k; pp = 1;
+                for (k = 0; nm[k]; k++) {
+                    void *(*f)(void) = (void *(*)(void))il_resolve_icall(nm[k]);
+                    char s[400] = "";
+                    if (f) il_utf16(s, sizeof s, f());
+                    dprintf(2, "[smq/il2cpp] CAMINHO %s = \"%s\"%s\n", nm[k] + 17, s, f ? "" : " (icall nao encontrada)");
+                }
+            }
+        }
+        /* SMQ_ONLINE_INIT=<segundos>: cria o OnlineManager (singleton do jogo, nulo neste port) e chama Init() */
+        {
+            static int oi; const char *os = getenv("SMQ_ONLINE_INIT");
+            if (os && !oi && il_find_method && ts[0] - il_t0 >= atoi(os)) {
+                void *k = il_find_class("OnlineManager");
+                oi = 1;
+                if (k) {
+                    void *gi = il_find_method(k, "get_Instance", 0), *in = il_find_method(k, "Init", 0), *ex = 0, *inst = 0;
+                    if (gi) inst = il_real_invoke(gi, 0, 0, &ex);
+                    dprintf(2, "[smq/il2cpp] OnlineManager.get_Instance() -> %p%s\n", inst, ex ? " EXCECAO" : "");
+                    if (inst && in) { ex = 0; il_real_invoke(in, inst, 0, &ex); dprintf(2, "[smq/il2cpp] OnlineManager.Init() -> %s\n", ex ? "EXCECAO" : "ok"); }
+                } else dprintf(2, "[smq/il2cpp] classe OnlineManager nao encontrada\n");
+            }
+        }
+        /* SMQ_FORCE_TITLE=<segundos>: carrega a cena de indice 1 (scene_title na ordem do build) com SceneManager.LoadScene(int),
+         * saltando a cena de disclaimer que nao libera o "PRESS ANY BUTTON TO SKIP" */
+        {
+            static int forced_scene; const char *fs = getenv("SMQ_FORCE_TITLE");
+            if (fs && !forced_scene && il_scene_k && il_get_methods && il_method_param && ts[0] - il_t0 >= atoi(fs)) {
+                void *it = 0, *mm, *target = 0;
+                forced_scene = 1;
+                while ((mm = il_get_methods(il_scene_k, &it)) != 0)
+                    if (same(il_method_name(mm), "LoadScene") && il_param_count(mm) == 1 && il_type_enum(il_method_param(mm, 0)) == 8) { target = mm; break; }
+                if (target) {
+                    int idx = 1; void *args[1]; void *ex = 0;
+                    args[0] = &idx;
+                    il_real_invoke(target, 0, args, &ex);
+                    dprintf(2, "[smq/il2cpp] forcado SceneManager.LoadScene(%d) -> %s\n", idx, ex ? "EXCECAO" : "ok");
+                } else dprintf(2, "[smq/il2cpp] SceneManager.LoadScene(int) nao encontrado\n");
+            }
+        }
+    }
+    return r;
+}
+
+static void install_il2cpp_trace(void)
+{
+    void *m = nx_find_mod("libil2cpp.so");
+    if (getenv("SMQ_NO_IL2CPP_TRACE")) return;
+    if (!m) { dprintf(2, "[smq/adapter] il2cpp trace: libil2cpp.so nao carregado\n"); return; }
+    il_method_name = (const char *(*)(void *))nx_lookup_in(m, "il2cpp_method_get_name");
+    il_class_name = (const char *(*)(void *))nx_lookup_in(m, "il2cpp_class_get_name");
+    il_class_ns = (const char *(*)(void *))nx_lookup_in(m, "il2cpp_class_get_namespace");
+    il_method_class = (void *(*)(void *))nx_lookup_in(m, "il2cpp_method_get_class");
+    il_obj_class = (void *(*)(void *))nx_lookup_in(m, "il2cpp_object_get_class");
+    il_find_method = (void *(*)(void *, const char *, int))nx_lookup_in(m, "il2cpp_class_get_method_from_name");
+    il_str_chars = (unsigned short *(*)(void *))nx_lookup_in(m, "il2cpp_string_chars");
+    il_str_len = (int (*)(void *))nx_lookup_in(m, "il2cpp_string_length");
+    il_declaring = (void *(*)(void *))nx_lookup_in(m, "il2cpp_class_get_declaring_type");
+    il_resolve_icall = (void *(*)(const char *))nx_lookup_in(m, "il2cpp_resolve_icall");
+    il_get_fields = (void *(*)(void *, void **))nx_lookup_in(m, "il2cpp_class_get_fields");
+    il_get_methods = (void *(*)(void *, void **))nx_lookup_in(m, "il2cpp_class_get_methods");
+    il_get_parent = (void *(*)(void *))nx_lookup_in(m, "il2cpp_class_get_parent");
+    il_field_name = (const char *(*)(void *))nx_lookup_in(m, "il2cpp_field_get_name");
+    il_type_name = (const char *(*)(void *))nx_lookup_in(m, "il2cpp_type_get_name");
+    il_field_type = (void *(*)(void *))nx_lookup_in(m, "il2cpp_field_get_type");
+    il_type_enum = (int (*)(void *))nx_lookup_in(m, "il2cpp_type_get_type");
+    il_field_get = (void (*)(void *, void *, void *))nx_lookup_in(m, "il2cpp_field_get_value");
+    il_field_sget = (void (*)(void *, void *))nx_lookup_in(m, "il2cpp_field_static_get_value");
+    il_field_flags = (unsigned (*)(void *))nx_lookup_in(m, "il2cpp_field_get_flags");
+    il_param_count = (unsigned (*)(void *))nx_lookup_in(m, "il2cpp_method_get_param_count");
+    il_method_param = (void *(*)(void *, unsigned))nx_lookup_in(m, "il2cpp_method_get_param");
+    il_domain_get = (void *(*)(void))nx_lookup_in(m, "il2cpp_domain_get");
+    il_class_from_type = (void *(*)(void *))nx_lookup_in(m, "il2cpp_class_from_type");
+    il_class_get_type = (void *(*)(void *))nx_lookup_in(m, "il2cpp_class_get_type");
+    il_type_object = (void *(*)(void *))nx_lookup_in(m, "il2cpp_type_get_object");
+    il_method_object = (void *(*)(void *, void *))nx_lookup_in(m, "il2cpp_method_get_object");
+    il_method_flags = (unsigned (*)(void *, unsigned *))nx_lookup_in(m, "il2cpp_method_get_flags");
+    il_domain_asms = (void *(*)(void *, unsigned long *))nx_lookup_in(m, "il2cpp_domain_get_assemblies");
+    il_asm_image = (void *(*)(void *))nx_lookup_in(m, "il2cpp_assembly_get_image");
+    il_from_name = (void *(*)(void *, const char *, const char *))nx_lookup_in(m, "il2cpp_class_from_name");
+    il_string_new = (void *(*)(const char *))nx_lookup_in(m, "il2cpp_string_new");
+    if (!il_get_fields || !il_field_name || !il_field_type || !il_type_enum || !il_field_get || !il_field_sget || !il_field_flags) il_get_fields = 0;
+    if (!il_method_name || !il_class_name || !il_class_ns || !il_method_class || !il_obj_class) { dprintf(2, "[smq/adapter] il2cpp trace: API incompleta\n"); return; }
+    il_real_invoke = (il_invoke_t)override_symbol(m, "il2cpp_runtime_invoke", (void *)il_trace_invoke);
+    dprintf(2, "[smq/adapter] il2cpp trace %s\n", il_real_invoke ? "ativo" : "NAO instalado");
+}
+
+/* ---- Cuphead Delta: remapeamento de caminhos do APK (trecho do adaptador do port do Cuphead ja existente, GPL-3.0). */
+/* ---- SMQ_APK_ASSETS_DIR=<pasta>: o loader trata o APK como pasta e le "<apk>/assets/..." do disco (bin/Data),
+ * enquanto o Unity abre "jar:file://<apk>!/..." como zip (AssetBundles). Com SMQ_APK apontando para um zip dos
+ * assets, os caminhos "<apk>/..." passam a ser "<pasta>/..." nas funcoes de arquivo que o loader importa. */
+extern void *dlvsym(void *, const char *, const char *);
+extern unsigned long strlen(const char *);
+static char apk_dir[1024];
+static unsigned long apk_len;
+
+static const char *map_path(const char *p, char *buf, unsigned long n)
+{
+    static int init;
+    if (!init) {
+        const char *d = getenv("SMQ_APK_ASSETS_DIR"), *a = getenv("SMQ_APK");
+        init = 1;
+        if (d && a) { snprintf(apk_dir, sizeof apk_dir, "%s", d); apk_len = strlen(a); }
+    }
+    if (!apk_len || !p) return p;
+    {
+        const char *a = getenv("SMQ_APK"); unsigned long i;
+        for (i = 0; i < apk_len && p[i] == a[i]; i++) ;
+        if (i < apk_len || p[i] != '/') return p;
+        snprintf(buf, n, "%s%s", apk_dir, p + apk_len);
+        return buf;
+    }
+}
+
+#define REAL(var, name) if (!var) var = dlsym(RTLD_NEXT, name)
+int open(const char *p, int fl, ...)
+{
+    static int (*real)(const char *, int, ...); char b[1400]; va_list ap; int mode;
+    REAL(real, "open");
+    __builtin_va_start(ap, fl); mode = __builtin_va_arg(ap, int); __builtin_va_end(ap);
+    return real(map_path(p, b, sizeof b), fl, mode);
+}
+int open64(const char *p, int fl, ...)
+{
+    static int (*real)(const char *, int, ...); char b[1400]; va_list ap; int mode;
+    REAL(real, "open64");
+    __builtin_va_start(ap, fl); mode = __builtin_va_arg(ap, int); __builtin_va_end(ap);
+    return real(map_path(p, b, sizeof b), fl, mode);
+}
+int openat(int dfd, const char *p, int fl, ...)
+{
+    static int (*real)(int, const char *, int, ...); char b[1400]; va_list ap; int mode;
+    REAL(real, "openat");
+    __builtin_va_start(ap, fl); mode = __builtin_va_arg(ap, int); __builtin_va_end(ap);
+    return real(dfd, map_path(p, b, sizeof b), fl, mode);
+}
+void *fopen(const char *p, const char *m)
+{
+    static void *(*real)(const char *, const char *); char b[1400];
+    REAL(real, "fopen");
+    return real(map_path(p, b, sizeof b), m);
+}
+void *opendir(const char *p)
+{
+    static void *(*real)(const char *); char b[1400];
+    REAL(real, "opendir");
+    return real(map_path(p, b, sizeof b));
+}
+int access(const char *p, int m)
+{
+    static int (*real)(const char *, int); char b[1400];
+    REAL(real, "access");
+    return real(map_path(p, b, sizeof b), m);
+}
+int __xstat(int ver, const char *p, void *st)
+{
+    static int (*real)(int, const char *, void *); char b[1400];
+    if (!real) real = (int (*)(int, const char *, void *))dlvsym(RTLD_NEXT, "__xstat", "GLIBC_2.17");
+    return real(ver, map_path(p, b, sizeof b), st);
+}
+
+/* o loader faz stat/open dos caminhos do Android com syscall() direto: reescreve o caminho (2o argumento) em
+ * faccessat(48), openat(56), newfstatat(79), statx(291), faccessat2(439) do aarch64 */
+long syscall(long nr, ...)
+{
+    static long (*real)(long, ...);
+    va_list ap; long a[6]; int i; char b[1400];
+    REAL(real, "syscall");
+    __builtin_va_start(ap, nr);
+    for (i = 0; i < 6; i++) a[i] = __builtin_va_arg(ap, long);
+    __builtin_va_end(ap);
+    if (apk_len || getenv("SMQ_APK_ASSETS_DIR"))
+        if (nr == 48 || nr == 56 || nr == 79 || nr == 291 || nr == 439)
+            a[1] = (long)map_path((const char *)a[1], b, sizeof b);
+    return real(nr, a[0], a[1], a[2], a[3], a[4], a[5]);
+}
+
+int __fprintf_chk(FILE *f, int flag, const char *fmt, ...)
+{
+    static int (*real_v)(FILE *, int, const char *, va_list);
+    static int done, vm_done;
+    va_list ap; int r;
+    if (!real_v) real_v = (int (*)(FILE *, int, const char *, va_list))dlsym(RTLD_NEXT, "__vfprintf_chk");
+    __builtin_va_start(ap, fmt);
+    r = real_v(f, flag, fmt, ap);
+    __builtin_va_end(ap);
+    if (!done && (same(fmt, HOOK_FMT) || same(fmt, HOOK_FMT_ST))) { done = 1; fix_sem_table(); install_il2cpp_trace(); load_extra(); }
+    else if (done && !vm_done && prefix(fmt, HOOK_VM)) { vm_done = 1; fmod_jni_onload(); }
+    /* SMQ_CHAIN=1 (so para diagnostico): este adaptador roda junto de outro que usa as mesmas duas mensagens do loader como gatilho;
+     * repassa essas duas (cada uma com um unico argumento int) ao proximo __fprintf_chk da cadeia de LD_PRELOAD */
+    if (getenv("SMQ_CHAIN") && (same(fmt, HOOK_FMT) || same(fmt, HOOK_FMT_ST) || prefix(fmt, HOOK_VM))) {
+        static int (*next_fp)(FILE *, int, const char *, int);
+        va_list ap2; int a;
+        if (!next_fp) next_fp = (int (*)(FILE *, int, const char *, int))dlsym(RTLD_NEXT, "__fprintf_chk");
+        __builtin_va_start(ap2, fmt); a = __builtin_va_arg(ap2, int); __builtin_va_end(ap2);
+        if (next_fp) next_fp(f, flag, fmt, a);
+    }
+    return r;
+}

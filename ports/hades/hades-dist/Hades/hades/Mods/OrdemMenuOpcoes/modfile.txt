@@ -1,0 +1,14 @@
+:: Ordem do menu de opcoes (port de Hades para console)
+:: O port desenha o botao "Mods" (DisplaySettingsButton) por ultimo, mas a navegacao do controle o
+:: visita logo depois de "Controls", na ordem original da versao de PC. Este mod desenha o botao onde a
+:: navegacao ja o coloca: Settings, Controls, Mods, Language, Credits.
+
+Load Priority 100
+
+To "Game/GUI/Platform/iOS/SettingsMenuScreen.sjson"
+SJSON "SettingsMenuScreen.sjson"
+
+:: o .hx tem expressoes $HX{...} que o leitor de SJSON nao aceita: vai a copia inteira, com as mesmas
+:: duas trocas de AttachTo
+To "Game/GUI/Platform/iOS/SettingsMenuScreen.sjson.hx"
+Replace "SettingsMenuScreen.sjson.hx"

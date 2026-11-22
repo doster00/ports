@@ -1,0 +1,9 @@
+{
+    "compress_audio": {
+        "bitrate": 64,
+        "recompress_ogg": false
+    },
+    "externalize_textures": "textures",
+    "block": "6x6",
+    "quality": "fast"
+}

@@ -1,0 +1,83 @@
+#!/bin/bash
+set -u
+PORT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P) || exit 1
+cd -- "$PORT_DIR" || exit 1
+if [ "${SMQ_DISPLAY_LOCK_HELD:-0}" != 1 ]; then exec 9>/tmp/ports-android-display.lock; flock -n 9 || exit 3; fi
+exec >launch.log 2>&1
+date -Is
+REPORT=${SMQ_REPORT:-$PWD/reports}
+mkdir -p "$REPORT" reports home
+bash ./zram-session.sh start "$REPORT" || echo "[smq] zram opcional indisponivel"
+game_pid=
+memory_watch=
+finish(){
+ result=$?; trap - EXIT
+ if [[ -n $memory_watch ]];then kill "$memory_watch" 2>/dev/null || true;wait "$memory_watch" 2>/dev/null || true;fi
+ if [[ -n $game_pid ]] && kill -0 "$game_pid" 2>/dev/null;then
+  kill -TERM "$game_pid" 2>/dev/null || true
+  for i in {1..10};do kill -0 "$game_pid" 2>/dev/null || break;sleep .2;done
+  kill -KILL "$game_pid" 2>/dev/null || true;wait "$game_pid" 2>/dev/null || true
+ fi
+ bash ./zram-session.sh stop "$REPORT" || true
+ if [[ -f $REPORT/gpu-directory ]];then
+  gpu=$(cat "$REPORT/gpu-directory")
+  if [[ $gpu =~ ^/dev/shm/smq-gpu-[0-9]+$ && -d $gpu ]];then rm -rf "$gpu";fi
+ fi
+ exit "$result"
+}
+trap finish EXIT
+trap 'exit 143' TERM INT
+
+# Primeira execucao (ou APK novo na pasta): extrai lib/ e assets/ do APK do usuario, mostrando o progresso na tela
+TTY=/dev/tty1
+sudo -n chmod 666 "$TTY" 2>/dev/null || true
+[ -w "$TTY" ] || TTY=/dev/null
+if ! python3 ./setup.py --check; then
+ printf '\033c\n  Dwarf Journey - preparando o jogo a partir do APK\n\n' >"$TTY"
+ python3 -u ./setup.py 2>&1 | tee "$TTY"
+ ok=${PIPESTATUS[0]}
+ if [ "$ok" != 0 ]; then
+  printf '\n  Nao foi possivel preparar o jogo (detalhes em DwarfJourney/setup.log).\n  Voltando ao menu em 15 s...\n' >"$TTY"
+  sleep 15; printf '\033c' >"$TTY"; exit 7
+ fi
+ sleep 2; printf '\033c' >"$TTY"
+fi
+for f in smq-loader runtime/ld-linux-aarch64.so.1 lib/libmain.so lib/libunity.so; do
+ [ -e "$f" ] || { echo "[smq] faltando $f"; exit 7; }
+done
+# o adaptador aponta o Unity para o APK preparado (qualquer nome)
+apk=$(python3 ./setup.py --apk)
+[ -n "$apk" ] && export SMQ_APK="$PORT_DIR/$apk"
+echo "[smq] APK: ${SMQ_APK:-?}"
+
+# Resolucao: padrao = tela do aparelho (fb0/drm); R36S = 640x480, RG43V = 1024x768. Forcar: SMQ_RES=800x600
+if [ -z "${SMQ_RES:-}" ]; then
+ SMQ_RES=$(tr ',' 'x' </sys/class/graphics/fb0/virtual_size 2>/dev/null || true)
+ case "$SMQ_RES" in [0-9]*x[0-9]*) ;; *) SMQ_RES=1024x768;; esac
+ # painel vertical (ex.: 720x1280): o jogo desenha em paisagem e o SDL do sistema gira
+ if [ "${SMQ_RES#*x}" -gt "${SMQ_RES%x*}" ] 2>/dev/null; then SMQ_RES=${SMQ_RES#*x}x${SMQ_RES%x*}; fi
+fi
+RES=$SMQ_RES
+echo "[smq] resolucao: $RES"
+# Log detalhado de JNI (para depurar): SMQ_VERBOSE=1
+VERB=${SMQ_VERBOSE:-0}
+export SDL_GAMECONTROLLERCONFIG_FILE="$PORT_DIR/controls/gamecontrollerdb.txt"
+export SDL_GAMECONTROLLER_USE_BUTTON_LABELS=0 MALLOC_ARENA_MAX=2
+export SC_SCREEN_W=${RES%x*} SC_SCREEN_H=${RES#*x} SC_FPS=${SC_FPS:-0} SC_FRAMES=0 SC_WATCHDOG=180
+export SC_VERBOSE=$VERB SC_LOGCAT=1 SC_JNILOG=$VERB SC_FACE_LAYOUT=${SC_FACE_LAYOUT:-firmware}
+export HOME="$PWD/home" XDG_CONFIG_HOME="$PWD/home/.config" XDG_DATA_HOME="$PWD/home/.local/share"
+export SMQ_REPORT="$REPORT"
+
+bash ./run-native.sh &
+game_pid=$!
+( while kill -0 $game_pid 2>/dev/null; do cat /proc/$game_pid/maps > maps.tmp 2>/dev/null; [ -s maps.tmp ] && cp maps.tmp maps.snap; done ) &
+printf '%s\n' "$game_pid" >"$REPORT/game.pid"
+python3 ./memory-watch.py "$game_pid" &
+memory_watch=$!
+wait "$game_pid"
+result=$?
+printf '%s\n' "$result" >"$REPORT/exit-code"
+game_pid=
+kill "$memory_watch" 2>/dev/null || true
+wait "$memory_watch" 2>/dev/null || true
+exit "$result"

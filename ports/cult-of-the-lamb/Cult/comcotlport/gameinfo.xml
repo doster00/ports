@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gameList>
+  <game>
+    <path>./Com.cotl.port.sh</path>
+    <name>com.cotl.port</name>
+    <desc>com.cotl.port (build Android) rodando nativamente em Linux ARM. Rota: unity.</desc>
+    <developer></developer>
+    <publisher></publisher>
+    <genre>Other</genre>
+    <image>./comcotlport/screenshot.png</image>
+  </game>
+</gameList>

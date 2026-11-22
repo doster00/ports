@@ -1,0 +1,43 @@
+BLASPHEMOUS DELTA - port para RG52mini (RK3562, 2 GB, painel 720x1280 girado para 1280x720)
+================================================================================================
+O jogo NAO vem neste pacote: use o APK da sua propria copia Android do Blasphemous (arm64, Unity 2022.3).
+
+INSTALACAO
+1) Copie "Blasphemous Delta.sh" e a pasta "blasphemous-delta" para roms/ports (o .sh fica ao lado da pasta).
+2) Coloque o APK do jogo dentro de roms/ports/blasphemous-delta/ (qualquer nome terminado em .apk).
+   O APK certo tem mais de 800 MB e contem lib/arm64-v8a/libunity.so e assets/bin/Data/data.unity3d.
+   Atencao: APKs pequenos (poucas dezenas de MB) com nome "Blasphemous" costumam ser apps de anuncios, nao o jogo.
+3) Abra "Blasphemous Delta" no menu Ports. Na primeira vez o port confere o APK e extrai o jogo
+   (alguns minutos; o progresso aparece na tela). Depois disso o jogo abre direto.
+   - Precisa de ~1,2 GB livres no cartao alem do APK.
+   - Deixe o APK na pasta: o jogo le dados dele.
+
+CONTROLES
+ - Aperte um botao na tela de titulo ("Tap screen or press any button").
+- No RG52mini (layout Nintendo) os botoes seguem as LETRAS impressas: o jogo mostra a mesma letra que voce aperta.
+  Atribua os botoes na tela de controles do jogo (ex.: pulo no B, ataque no Y). SELECT+START sai do jogo.
+
+SAVES
+ Ficam em blasphemous-delta/home e userdata. A cada abertura e feito um backup em roms/ports/.backups/bld-*.
+
+SE DER PROBLEMA
+ Envie: blasphemous-delta/launch.log, setup.log e reports/menu-dispatch.log.
+ Para um log detalhado, rode pelo SSH dentro de blasphemous-delta:  SMQ_VERBOSE=1 bash ./run-console.sh 0
+
+OPCOES (variaveis de ambiente, para quem roda pelo SSH)
+ SMQ_RES=1280x720          resolucao (padrao: a da tela)
+ ST_FPS=30                 limite de quadros (padrao 30)
+ SMQ_MALI=/caminho         forca a biblioteca Mali (padrao: a do firmware, pelo SoC)
+
+COMO FUNCIONA
+ unity6-gles3 (loader do projeto NextOS) carrega as bibliotecas Android do APK sobre a glibc.
+ libsmq-adapter.so (fonte em adapter/) completa o que o jogo precisa:
+  - carrega o FMOD e chama o JNI_OnLoad dele; FMOD.checkInit -> true
+  - saida de audio do FMOD (AudioTrack) -> SDL
+  - caminho do APK para o Unity e bancos "file:///android_asset/" -> assets/
+ Licencas e avisos: licenses/NOTICE.md
+
+OPCOES POR ARQUIVO (crie um arquivo vazio com o nome, na pasta blasphemous-delta; apague para desligar)
+ fps60       roda a 60 FPS (padrao: 30)
+ cutscenes   toca as cutscenes (video decodificado pelo ffmpeg; sem ele as cutscenes sao puladas)
+ pro         o jogo ve o controle como Pro Controller do Switch (padrao: Xbox 360; nao muda os icones)

@@ -1,0 +1,118 @@
+.. reading the game's settings and scenes
+.. asmpatch --survey
+game: Skul
+  data: /mnt/d/Projetos/ports/skul-linux/game-full/Skul The Hero Slayer/Skul_Data (1847 MB; the build: 1879 MB)
+  build: linux, Skul.x86_64 (x86_64), compressed (data.unity3d)
+  Unity 2020.3.34f1, mono, .NET 4.x (libmonobdwgc-2.0)
+  graphics APIs: OpenGLCore, Vulkan -> shaders from glcore
+  scenes: 5; screen [1920, 1080]; colour space linear; active input handling: Input Manager
+  code: Assembly-CSharp-firstpass, Assembly-CSharp, BehaviorDesigner.Runtime, InControl, Platforms.Common, Platforms.Dlc, Platforms.Steam, Platforms, ...
+  input: Rewired no; InControl yes; Input System no; legacy Input: axes/buttons 5, keys 8, mouse 7, touch 2; OnMouse* 1; UI pointer handlers 8; UI selection calls 3
+  verdict: reads the mouse, but also selects UI elements (pad navigation may work; UA_POINTER=1 where it does not)
+
+routes:
+  [yes] android: Unity's Android player (armv7, Mono) on the handheld's 32-bit userland: portmaster-unity's runtime
+        + a compressed build: the setup unpacks it first (pmunity unpack)
+        + the donor donor-2020.3.34f1-mono-armv7.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 2020.3.34f1 editor> MonoArmv7 <DONORS dir>`)
+  [yes] il2cpp-arm64: the game's code compiled with IL2CPP on the handheld, on Unity's arm64 IL2CPP Android player (for 64-bit-only systems)
+        + the setup compiles the game's code with Unity's IL2CPP on the handheld (`pmunity il2cpp --on-device`): one to a few hours on a Cortex-A53, about 1.6 GB free, about 500 - 700 MB of memory, and Wi-Fi: Unity's IL2CPP tools and its arm64 IL2CPP player (with its static libraries), Debian's compilers and .NET, which no donor carries (the one route whose setup downloads)
+        + tested to the title in the arm64 rig with Unity 2017.4 - 2022.3
+  [yes] mono-arm64: the game's own assemblies on Unity's Mono for aarch64 Linux (shipped with the port), in Unity's arm64 Android player (for 64-bit systems; no IL2CPP compile)
+        + the release ships Unity's Mono for the game's Unity line, built for aarch64 Linux (`pmunity port package` runs tools/mono64/build-mono.sh, Docker; docs/mono-arm64.md)
+        + tested to the title in the arm64 rig with Unity 2019.4, 2020.3, 2021.3 and 6000.0
+        + the donor donor-2020.3.34f1-il2cpp-arm64.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 2020.3.34f1 editor> Il2cppArm64 <DONORS dir>`)
+        + the donor donor-2020.3.34f1-mono-armv7.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 2020.3.34f1 editor> MonoArmv7 <DONORS dir>`)
+  [yes] box64: the game's own x86-64 Linux player under box64 (tools/box64, `pmunity route`)
+        + box64 and the player's x86-64 libraries on the handheld (tools/box64)
+        + GL mode gles (GLES 3 shaders added by the setup)
+        + Mono JIT under emulation: expect about half the Android route's frame rate (Mono AOT of the assemblies helps first-use hitches)
+
+recommended route: android
+donors the port ships (Unity's player; the handheld never downloads it): donor-2020.3.34f1-mono-armv7.apk
+  build each with tools/donor/build.sh <the Unity editor of that version> MonoArmv7|Il2cppArm64 <DONORS dir>
+  (tools/donor/get-editor.sh <version> <dir>: that editor with Android Build Support, unpacked on a Mac);
+  `port package` takes them from --donors DIR or $DONORS (docs/porting.md, "Donors")
+- a compressed build: its settings read from data.unity3d; scenes, textures and video are read after `pmunity unpack`
+- StreamingAssets read as files (asmpatch: reads of Application.streamingAssetsPath reach System.IO): android_data.streaming_assets = "loose" puts them beside the APK (Game_Data/StreamingAssets/, 1684.4 MB) and asmpatch's streaming-assets-all patch gives those reads that folder
+- InControl: it picks its Android profiles at run time by the pad's name; UA_PAD_NAME names the pad as one of them knows (asmpatch --survey lists them), else the pad is an unknown controller (docs/input.md)
+- reads the mouse and also selects UI elements: try the pad first; UA_POINTER=1 (with UA_POINTER_TOGGLE) where menus need the mouse
+- reads keyboard keys (Input.GetKey, 8 references): map pad buttons with UA_KEYMAP (e.g. start:escape) where the pad has no binding
+- text input (TextMeshPro InputField): Unity's soft keyboard opens ua_host's on-screen keyboard (the pad types); UA_OSK = "done" in runtime answers it at once where text does not matter (docs/input.md)
+- linear colour space: with the SDL display, UA_DISPLAY_SRGB=1 (docs/runtime.md)
+- native plugins: lib_burst_generated.so: Burst: falls back to the managed code (slower, same results); libsteam_api.so: Steamworks: the runtime has a stub (Steam not running: SteamAPI_Init fails, most games go on)
+- P/Invoke into sdkencryptedappticket (Platforms.Steam), steam_api (Platforms.Steam): each needs an ARM library or a stub
+- services: Steamworks
+- 1879 MB: the handheld's setup needs about 2-3 times that free while it runs
+
+port config (port new starts from these): {"android_data": {"asmpatch": "off", "streaming_assets": "loose"}, "controls": {"A": "Dash", "B": "Jump", "D-Pad": "Move", "L1": "Swap, Ui interaction2", "L2": "Skill1, Ui interaction2", "Left Stick": "Move", "R1": "Quintessence, Ui interaction3", "R2": "Skill2, Ui interaction3", "R3": "Open testing tool", "X": "Interaction, Ui interaction1", "Y": "Attack"}, "runtime": {"UA_PAD_NAME": "Xbox Wireless Controller"}}
+
+asmpatch --survey:
+  input survey of /mnt/d/Projetos/ports/skul-linux/game-full/Skul The Hero Slayer/Skul_Data/Managed
+  
+  Rewired: no
+  InControl: yes (428 call sites); picks its device profiles at run time, by the running platform and the pad's name
+    Android profiles (57; a pad whose name none of them matches is an unknown controller):
+      XboxOneBluetoothAndroidUnityProfile (Xbox One Controller): "Xbox Wireless Controller"
+      DroidBoxXboxAndroidUnityProfile (DroidBOX GPD XD PlayON - Xbox Mode): "XBOX"
+      Xbox360AndroidUnityProfile (XBox 360 Controller): "Microsoft X-Box 360 pad", /360/
+      Xbox360RockCandyAndroidUnityProfile (XBox 360 Rock Candy Controller): "Generic X-Box pad", /360/
+      BetopBTPGenericAndroidUnityProfile (BETOP BTP Controller): "BETOP BFM GAMEPAD", /betop /
+      EightBitdoGenericAndroidUnityProfile (8Bitdo Controller): /8bitdo/
+      GenericAndroidUnityProfile (Generic Controller): "Broadcom Bluetooth HID"
+      AmazonFireTVUnityProfile (Amazon Fire Controller): "Amazon Fire Game Controller"
+      AndroidTVMiBoxRemoteUnityProfile (Xiaomi Remote): "Xiaomi Remote"
+      AndroidTVRemoteUnityProfile (Android TV Remote): "", "touch-input", "navigation-input"
+      AndroidTVUnityProfile (Android TV Controller): "Gamepad"
+      BTC938AndroidUnityProfile (BTC-938): "BTC-938"
+      BeboncoolDA015CAAndroidUnityProfile (BEBONCOOL DA015-CA Controller): "BBC-GAME"
+      BetopBTPAX1TAndroidUnityProfile (BETOP BTP-AX1T Controller): "BETOP AX1 BFM"
+      DroidBoxPS3AndroidUnityProfile (DroidBOX GPD XD PlayON - PS3 Mode): "PLAYSTATION(R)3"
+      EasySmxEsm9101AndroidUnityProfile (EasySMX ESM-9101): "USB GAMEPAD"
+      ...
+    -> UA_PAD_NAME="Xbox Wireless Controller" (or another name above) for a pad InControl maps as on Android
+    pad bindings (InControl's default bindings, 25 in 19 actions):
+      every binding, by control:
+        DPadUp: KeyMap.Up
+        DPadDown: KeyMap.Down
+        DPadLeft: KeyMap.Left
+        DPadRight: KeyMap.Right
+        LeftStickUp: KeyMap.Up
+        LeftStickDown: KeyMap.Down
+        LeftStickLeft: KeyMap.Left
+        LeftStickRight: KeyMap.Right
+        Action1: KeyMap.Jump
+        Action2: KeyMap.Dash
+        Action3: KeyMap.Attack
+        Action4: KeyMap.Interaction, KeyMap.UiInteraction1
+        LeftBumper: KeyMap.Swap, KeyMap.UiInteraction2
+        RightBumper: KeyMap.Quintessence, KeyMap.UiInteraction3
+        LeftTrigger: KeyMap.Skill1, KeyMap.UiInteraction2
+        RightTrigger: KeyMap.Skill2, KeyMap.UiInteraction3
+        RightStickButton: KeyMap.OpenTestingTool
+        LeftCommand: KeyMap.Inventory, KeyMap.Cancel
+        RightCommand: KeyMap.Pause
+      left stick: KeyMap.Up, KeyMap.Down, KeyMap.Left, KeyMap.Right
+      d-pad: KeyMap.Up, KeyMap.Down, KeyMap.Left, KeyMap.Right
+  Input System package: no
+  legacy Input (UnityEngine.Input):
+    axes/buttons      12 (CursorManager.Update, BehaviorDesigner.Runtime.Tasks.Unity.UnityInput.GetAxis.OnUpdate, BehaviorDesigner.Runtime.Tasks.Unity.UnityInput.GetAxisRaw.OnUpdate, BehaviorDesigner.Runtime.Tasks.Unity.UnityInput.GetButton.OnUpdate, ...)
+    keys              19 (fxController.Update, Tutorial.DeadCastleWitch/<Skip>d__7.MoveNext, Scenes.Main/<CWaitForInput>d__13.MoveNext, Runnables.Triggers.PressAnyKey.Check, ...)
+    mouse             18 (CursorManager.Update, BehaviorDesigner.Runtime.Tasks.Unity.UnityInput.GetMouseButton.OnUpdate, BehaviorDesigner.Runtime.Tasks.Unity.UnityInput.GetMousePosition.OnUpdate, BehaviorDesigner.Runtime.Tasks.Unity.UnityInput.IsMouseDown.OnUpdate, ...)
+    touch              7 (InControl.InControlInputModule.IsModuleSupported, InControl.InControlInputModule.ShouldActivateModule, InControl.InControlInputModule.ProcessTouchEvents, InControl.Touch.SetWithMouseData, ...)
+    joystick names     1 (InControl.UnityInputDeviceManager.QueryJoystickInfo)
+  mouse messages (OnMouse*): 1 (TwoDLaserPack.DemoToggleLaserActive.OnMouseOver)
+  UI pointer handlers (IPointer*/IDrag*/IScroll*): 2 (UI.Pause.PointerDownHandler, UI.Pause.Toggle)
+  UI navigation: 7 handler types, 19 selection calls (SetSelectedGameObject/Select) (UI.Confirm.Update, UI.Dialogue.Update, UI.Dialogue/<CFocus>d__18.MoveNext, UI.UIManager.Update, ...)
+  text entry (InputField, TMP_InputField, TouchScreenKeyboard): 18 (UI.TestingTool.GearList.Awake, UI.TestingTool.GearList.FilterGearList, UI.TestingTool.GearList.FilterUpgrade, UI.TestingTool.PlayerStatElement.Set, ...) -> the soft keyboard opens ua_host's on-screen keyboard
+  pointer locked (Cursor.lockState = Locked): 0
+  UI hit tests of its own (Raycast, RaycastAll outside an input module, at no mouse or touch position): 0
+  
+  verdict: reads the mouse, but also selects UI elements (pad navigation may work; UA_POINTER=1 where it does not)
+  
+  file access (paths the code reads and where they reach):
+    streamingAssetsPath      2 reads, 1 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.Exists, File.Delete (write), File.Exists, File.ReadAllText, File.WriteAllText (write); Unity APIs: AssetBundle.LoadFromFileAsync, UnityWebRequest.GetResponseHeader, UnityWebRequest.ctor, UnityWebRequestAssetBundle.GetAssetBundle
+        Unity.Addressables.dll: UnityEngine.AddressableAssets.AddressablesImpl.get_PlayerBuildDataPath
+    persistentDataPath       6 reads, 2 reach System.IO/native (writes): File.Create (write), File.Delete (write), File.Exists, File.Move (write), File.ReadAllText, File.Replace (write), StreamWriter.ctor (write)
+        Platforms.dll: Platforms.Test.TestSaveSystem..ctor
+        Platforms.Steam.dll: Platforms.Steam.SteamSaveSystem..ctor
+    -> StreamingAssets read with System.IO: android-data --streaming-assets both (asmpatch streaming-assets), or loose (streaming-assets-all)

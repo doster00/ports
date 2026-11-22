@@ -1,0 +1,34 @@
+VAMPIRE SURVIVORS - R36S (RK3326, 640x480, ~1 GB de RAM)
+==================================================================
+Testado no R36S em 05/11/2026: abre, tem som, ~30 fps nos menus. Partida longa ainda nao foi medida.
+
+Memoria: o jogo usou 737 MB (RSS maxima) no R36S e nao fechou por falta de RAM nos testes curtos.
+
+O QUE TEM AQUI
+  Vampire Survivors.sh         lancador do menu Ports
+  vampiresurvivors/            o port + os 3 APKs do jogo (v1.16.111, Play Store)
+Os APKs sao da sua copia do jogo: nao compartilhe esta pasta com os APKs.
+
+COMO INSTALAR
+1) Copie "Vampire Survivors.sh" e a pasta "vampiresurvivors" para a pasta ports do cartao do R36S
+   (roms/ports, ou roms2/ports se o seu sistema usa o segundo cartao para jogos). O .sh fica AO LADO da pasta.
+2) Precisa de ~4 GB livres no cartao na primeira execucao (dados extraidos + copia mesclada). Depois de abrir uma vez,
+   voce pode apagar os 3 .apk de dentro de vampiresurvivors/ (ficam ~2,8 GB).
+3) Reinicie o EmulationStation e abra Ports > Vampire Survivors.
+4) A PRIMEIRA vez a tela fica PRETA durante a extracao (varios minutos num cartao; no RG52 levou poucos minutos, num cartao mais lento leva mais). Nao desligue.
+   Depois o jogo abre direto.
+
+TEXTO DA INTERFACE
+A interface do jogo e feita para 1920x1200. Em 640x480 o texto pequeno fica pouco nitido. Aumentar a interface
+(escala 0,4 ou 0,5) foi testado e cortou a tela, por isso ela fica no tamanho original.
+
+A "sombra" atras dos personagens existe no jogo original (tambem aparece no celular). Nao e defeito do port.
+
+SE NAO ABRIR / FECHAR SOZINHO
+- Nao abra o jogo de novo antes de guardar os logs (sao sobrescritos): vampiresurvivors/launch.log, setup.log e
+  reports/memory-live.log (mostra a RAM livre segundo a segundo) e reports/critical-status.txt, se existir.
+- Fechar sozinho depois de alguns segundos com RAM livre muito baixa = falta de memoria (o port encerra o jogo de
+  proposito antes de o sistema travar).
+- O arquivo lowmem (texturas de 16 bits) nao mudou a memoria usada nem a imagem no R36S: nao precisa criar.
+
+CONTROLES: SELECT+START sai. Mais detalhes em vampiresurvivors/LEIA-ME.txt.

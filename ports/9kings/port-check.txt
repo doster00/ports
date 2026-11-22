@@ -1,0 +1,28 @@
+﻿.. reading the game's settings and scenes
+game: 9Kings
+  data: /mnt/c/Program Files (x86)/Steam/steamapps/common/9 Kings/9Kings_Data (111 MB; the build: 218 MB)
+  build: windows, 9Kings.exe (x86_64), compressed (data.unity3d)
+  Unity 6000.3.8f1, il2cpp
+  graphics APIs: Direct3D11 -> shaders from d3d11
+  scenes: 10; screen [1920, 1080]; colour space gamma; active input handling: both
+
+routes:
+  [no ] android: Unity's Android player (armv7, Mono) on the handheld's 32-bit userland: portmaster-unity's runtime
+        - scripting backend il2cpp: the game's code is compiled for its desktop platform (no managed assemblies for the Mono player)
+        + Direct3D 11 shaders: `shaders.from = ["d3d11"]`, translated on the handheld by pmhlslcc (HLSLcc; the release ships it: `ARCH=arm64 tools/hlslcc/build.sh`)
+        + a compressed build: the setup unpacks it first (pmunity unpack)
+        + the donor donor-6000.3.8f1-mono-armv7.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 6000.3.8f1 editor> MonoArmv7 <DONORS dir>`)
+  [no ] il2cpp-arm64: the game's code compiled with IL2CPP on the handheld, on Unity's arm64 IL2CPP Android player (for 64-bit-only systems)
+        - needs a Mono build (an IL2CPP desktop build is compiled for its own system)
+        - Unity 6000.3.8f1: its il2cpp is a native program, and its libil2cpp reads global-metadata.dat version 39, which no .NET il2cpp (Unity 2022.3) writes; the IL2CPP route covers 2017.4 - 2022.3, and 2023.1 - 6000.2 with 2022.3's il2cpp (docs/il2cpp.md)
+  [no ] mono-arm64: the game's own assemblies on Unity's Mono for aarch64 Linux (shipped with the port), in Unity's arm64 Android player (for 64-bit systems; no IL2CPP compile)
+        - needs a Mono build
+  [no ] box64: the game's own x86-64 Linux player under box64 (tools/box64, `pmunity route`)
+        - needs the game's Linux build (this one is windows)
+
+unsupported: scripting backend il2cpp: the game's code is compiled for its desktop platform (no managed assemblies for the Mono player); needs a Mono build (an IL2CPP desktop build is compiled for its own system); needs a Mono build; needs the game's Linux build (this one is windows)
+- a compressed build: its settings read from data.unity3d; scenes, textures and video are read after `pmunity unpack`
+- Input System package (both): its desktop build has no layout for the Android player's pads: asmpatch's inputsystem-android patch registers them (docs/input.md)
+- native plugins: AppUINativePlugin.dll: not shipped: a game that calls it needs an ARM build; lib_burst_generated.dll: Burst: falls back to the managed code (slower, same results); steam_api64.dll: Steamworks: the runtime has a stub (Steam not running: SteamAPI_Init fails, most games go on)
+
+port config (port new starts from these): {"android_data": {"asmpatch": "off"}, "convert": {"shaders": {"from": ["d3d11"]}}}

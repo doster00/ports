@@ -1,0 +1,94 @@
+.. reading the game's settings and scenes
+.. reading the StreamingAssets bundles
+.. asmpatch --survey
+game: UnderMine
+  data: /mnt/d/Projetos/ports/undermine/game/UnderMine/UnderMine_Data (607 MB; the build: 637 MB)
+  build: linux, UnderMine (x86_64)
+  Unity 2019.4.17f1, mono, .NET 4.x (libmonobdwgc-2.0)
+  graphics APIs: OpenGLCore, Vulkan -> shaders from glcore
+  scenes: 76; screen [1920, 1080]; colour space gamma
+  code: Assembly-CSharp, BehaviorDesigner.Runtime, BehaviorDesigner, BugSplat.Unity, Cocuy.Unity, Colorful.Unity, DOTween, DOTween43, ...
+  input: Rewired Rewired.Unity.dll (DLL edition); InControl no; Input System no; legacy Input: axes/buttons 9, keys 9, mouse 16, touch 7; OnMouse* 5; UI pointer handlers 18; UI selection calls 4
+  UI input modules in scenes: Unity UI, Rewired
+  verdict: reads the mouse, but also selects UI elements (pad navigation may work; UA_POINTER=1 where it does not)
+  textures (main data): DXT5 297 (189 MB), RGBA32 203 (80 MB), DXT1 128 (7 MB), Alpha8 3 (6 MB), RGB24 157 (6 MB)
+
+routes:
+  [yes] android: Unity's Android player (armv7, Mono) on the handheld's 32-bit userland: portmaster-unity's runtime
+        + the donor donor-2019.4.17f1-mono-armv7.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 2019.4.17f1 editor> MonoArmv7 <DONORS dir>`)
+  [yes] il2cpp-arm64: the game's code compiled with IL2CPP on the handheld, on Unity's arm64 IL2CPP Android player (for 64-bit-only systems)
+        + the setup compiles the game's code with Unity's IL2CPP on the handheld (`pmunity il2cpp --on-device`): one to a few hours on a Cortex-A53, about 1.6 GB free, about 500 - 700 MB of memory, and Wi-Fi: Unity's IL2CPP tools and its arm64 IL2CPP player (with its static libraries), Debian's compilers and .NET, which no donor carries (the one route whose setup downloads)
+        + tested to the title in the arm64 rig with Unity 2017.4 - 2022.3
+  [yes] mono-arm64: the game's own assemblies on Unity's Mono for aarch64 Linux (shipped with the port), in Unity's arm64 Android player (for 64-bit systems; no IL2CPP compile)
+        + the release ships Unity's Mono for the game's Unity line, built for aarch64 Linux (`pmunity port package` runs tools/mono64/build-mono.sh, Docker; docs/mono-arm64.md)
+        + tested to the title in the arm64 rig with Unity 2019.4, 2020.3, 2021.3 and 6000.0
+        + the donor donor-2019.4.17f1-il2cpp-arm64.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 2019.4.17f1 editor> Il2cppArm64 <DONORS dir>`)
+        + the donor donor-2019.4.17f1-mono-armv7.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 2019.4.17f1 editor> MonoArmv7 <DONORS dir>`)
+  [yes] box64: the game's own x86-64 Linux player under box64 (tools/box64, `pmunity route`)
+        + box64 and the player's x86-64 libraries on the handheld (tools/box64)
+        + GL mode gles (GLES 3 shaders added by the setup)
+        + Mono JIT under emulation: expect about half the Android route's frame rate (Mono AOT of the assemblies helps first-use hitches)
+
+recommended route: android
+donors the port ships (Unity's player; the handheld never downloads it): donor-2019.4.17f1-mono-armv7.apk
+  build each with tools/donor/build.sh <the Unity editor of that version> MonoArmv7|Il2cppArm64 <DONORS dir>
+  (tools/donor/get-editor.sh <version> <dir>: that editor with Android Build Support, unpacked on a Mac);
+  `port package` takes them from --donors DIR or $DONORS (docs/porting.md, "Donors")
+- reads of Application.dataPath reach System.IO (asmpatch --survey says where; on Android dataPath is the APK or OBB file): when the game needs files there or writes there, android_data.data_path = true gives those reads Game_Data/ beside the APK, with the data folder's own files
+- Rewired (Rewired.Unity.dll (DLL edition)): asmpatch's rewired-android patch (Rewired then reads the pad through Unity's Android input); UA_PAD_NAME names the pad as one Rewired's Android definitions know
+- reads the mouse and also selects UI elements: try the pad first; UA_POINTER=1 (with UA_POINTER_TOGGLE) where menus need the mouse
+- reads keyboard keys (Input.GetKey, 9 references): map pad buttons with UA_KEYMAP (e.g. start:escape) where the pad has no binding
+- text input (TextMeshPro InputField, TMPro.TMP_InputField in scenes): Unity's soft keyboard opens ua_host's on-screen keyboard (the pad types); UA_OSK = "done" in runtime answers it at once where text does not matter (docs/input.md)
+- video: 1 VideoPlayers in the main data, clips {'vp8': 1}: android-data adds Hidden/VideoDecodeAndroid (keep android_data.video_shader on); VP8/VP9 and H.264 decode built in, AAC/HEVC/MP3 only with the system's libavcodec (else silent)
+- native plugins: libfmodstudio.so: FMOD: needs an ARM (armhf) build of FMOD; without it the game is silent or stops; libfmodstudioL.so: FMOD: needs an ARM (armhf) build of FMOD; without it the game is silent or stops; libresonanceaudio.so: not shipped: a game that calls it needs an ARM build; libsteam_api.so: Steamworks: the runtime has a stub (Steam not running: SteamAPI_Init fails, most games go on)
+- P/Invoke into discord_game_sdk (Discord.Unity), fmodstudio (FMOD.Unity), libsteam_api (Rewired_Linux), sdkencryptedappticket (Steamworks.NET), steam_api (Steamworks.NET): each needs an ARM library or a stub
+- services: Discord, FMOD Studio, Steamworks
+- 197 MB of BC/DXT textures (main data): the handheld GPU cannot sample them, so Unity decodes them to RGBA when loading (4-8x the memory). The textures step (convert.steps += "textures") re-encodes them as ASTC: less memory, slightly different pixels, a longer setup; off by default
+- BC/DXT textures decode to about 815 MB of RGBA on the handheld (its GPU cannot sample them): more than a 1 GB device can hold next to the game. The textures step is suggested (convert.steps), re-encoding them as ASTC at the GPU's own size; remove it only for a device with the memory to spare
+- 637 MB: the handheld's setup needs about 2-3 times that free while it runs
+
+port config (port new starts from these): {"android_data": {"asmpatch": "auto"}, "convert": {"steps": ["shaders", "settings", "audio", "quality", "textures"]}, "runtime": {"UA_PAD_NAME": "Xbox Wireless Controller"}}
+
+asmpatch --survey:
+  input survey of /mnt/d/Projetos/ports/undermine/game/UnderMine/UnderMine_Data/Managed
+  
+  Rewired: 
+    Rewired.Unity.dll: Rewired.InputManager (DLL edition), DetectPlatform sets Linux
+    -> asmpatch rewired-android (Rewired then reads pads through Unity input; android-data adds its Joy<j>Axis<a> axes)
+    Rewired's UI input module (RewiredStandaloneInputModule) is in the build: it takes Unity's mouse and touches as Unity's
+    StandaloneInputModule does, so pointer mode reaches the uGUI elements it serves (with its "Allow Mouse Input If Touch
+    Supported" off it takes only touches on Android, where Input.touchSupported is true: UA_POINTER=touch)
+  InControl: no
+  Input System package: no
+  legacy Input (UnityEngine.Input):
+    axes/buttons       6 (BehaviorDesigner.Runtime.Tasks.Unity.UnityInput.GetAxis.OnUpdate, BehaviorDesigner.Runtime.Tasks.Unity.UnityInput.GetAxisRaw.OnUpdate, BehaviorDesigner.Runtime.Tasks.Unity.UnityInput.GetButton.OnUpdate, BehaviorDesigner.Runtime.Tasks.Unity.UnityInput.IsButtonDown.OnUpdate, ...)
+    keys              13 (BehaviorDesigner.Runtime.Tasks.Unity.UnityInput.GetKey.OnUpdate, BehaviorDesigner.Runtime.Tasks.Unity.UnityInput.IsKeyDown.OnUpdate, BehaviorDesigner.Runtime.Tasks.Unity.UnityInput.IsKeyUp.OnUpdate, DigitalRuby.ThunderAndLightning.LightningWhipScript.Update, ...)
+    mouse              9 (BehaviorDesigner.Runtime.Tasks.Unity.UnityInput.GetMouseButton.OnUpdate, BehaviorDesigner.Runtime.Tasks.Unity.UnityInput.GetMousePosition.OnUpdate, BehaviorDesigner.Runtime.Tasks.Unity.UnityInput.IsMouseDown.OnUpdate, BehaviorDesigner.Runtime.Tasks.Unity.UnityInput.IsMouseUp.OnUpdate, ...)
+    touch              2 (TouchManipulator.LateUpdate)
+    joystick names     4 (GajbqrWOcPOzFHJJxkmtnIMTOiM.wsTTzGqiyhrmYXPGUzzXDZhEsS, GajbqrWOcPOzFHJJxkmtnIMTOiM.yxLPJYzxVNOyuilrxeXZqzaEott, GUvFdihhuvTEqtPZksrVVqTsbnys.Start, GUvFdihhuvTEqtPZksrVVqTsbnys.Update)
+  mouse messages (OnMouse*): 4 (FMODUnity.EventHandler.OnMouseEnter, FMODUnity.EventHandler.OnMouseExit, FMODUnity.EventHandler.OnMouseDown, FMODUnity.EventHandler.OnMouseUp)
+  UI pointer handlers (IPointer*/IDrag*/IScroll*): 4 (Thor.CheatMiniMapCell, Thor.UIButton, Thor.UIComponent, Thor.UITooltipable)
+  UI navigation: 1 handler types, 17 selection calls (SetSelectedGameObject/Select) (Thor.Chapter.set_Active, Thor.InputRemapperFocusHelper.LateUpdate, Thor.InputRemapper.SelectController, Thor.ItemButton.OnPointerEnter, ...)
+  text entry (InputField, TMP_InputField, TouchScreenKeyboard): 4 (Thor.BugReportPopup/<CreateUnityPostRequest>d__11.MoveNext, Thor.CrashReporter.OnSendClicked) -> the soft keyboard opens ua_host's on-screen keyboard
+  pointer locked (Cursor.lockState = Locked): 0
+  UI hit tests of its own (Raycast, RaycastAll outside an input module, at no mouse or touch position): 0
+  not counted above: 54 input call sites in library code compiled into the game (Rewired's own, asset demos/examples) (Rewired.Integration.UnityUI.RewiredPointerInputModule.ClearSelection, Rewired.Integration.UnityUI.RewiredPointerInputModule.DeselectIfSelectionChanged, Rewired.Integration.UnityUI.RewiredPointerInputModule/UnityInputSource.Rewired.UI.IMouseInputSource.GetButtonDown, Rewired.Integration.UnityUI.RewiredPointerInputModule/UnityInputSource.Rewired.UI.IMouseInputSource.GetButtonUp, ...)
+  
+  verdict: reads the mouse, but also selects UI elements (pad navigation may work; UA_POINTER=1 where it does not)
+  
+  file access (paths the code reads and where they reach):
+    streamingAssetsPath      4 reads, 0 reach System.IO/native
+    dataPath                 6 reads, 3 reach System.IO/native (writes): Directory.GetFiles, File.OpenRead, File.WriteAllBytes (write)
+        UnderMine.dll: Thor.RoomManager.get_RoomScenes
+        UnderMine.dll: Thor.PeonPaletteMaker.SavePalette
+        UnderMine.dll: Thor.Launcher/<LoadGameCoroutine>d__9.MoveNext
+    persistentDataPath      11 reads, 10 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.Exists, Directory.GetFiles, DirectoryInfo.Delete (write), DirectoryInfo.GetDirectories, DirectoryInfo.GetFiles, DirectoryInfo.ctor, File.Copy (write), ...
+        BugSplat.Unity.dll: BugSplat.Screenshot.Update
+        UnderMine.dll: Thor.GameData.Setup
+        UnderMine.dll: Thor.GameData.Setup
+        UnderMine.dll: Thor.GameData.Setup
+        UnderMine.dll: Thor.GameData.Setup
+        UnderMine.dll: Thor.GameData.Setup
+        ... 4 more
+    working directory        1 reads, 0 reach System.IO/native
+    -> files read or written at Application.dataPath: on Android that is the APK/OBB file; android-data --data-path (asmpatch data-path) gives those reads Game_Data/ beside the APK, with the data folder's own files

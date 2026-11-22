@@ -1,0 +1,36 @@
+THE SWORDS OF DITTO - port para RG52mini (RK3562, 2 GB, painel 720x1280 girado para 1280x720)
+================================================================================================
+O jogo NAO vem neste pacote: use o APK e o OBB da sua propria copia Android (GameMaker, arm64).
+
+INSTALACAO
+1) Copie "Swords of Ditto.sh" e a pasta "swordsofditto" para roms/ports (o .sh fica ao lado da pasta).
+2) Coloque DENTRO de roms/ports/swordsofditto/ dois arquivos do jogo:
+   - o APK (the-swords-of-ditto.apk, ~63 MB): precisa conter lib/arm64-v8a/libyoyo.so
+   - o OBB (main.<n>.com.devolver.Swordsofditto.obb, ~700 MB): fica no celular em Android/obb/com.devolver.Swordsofditto/
+3) Abra "Swords of Ditto" no menu Ports. Na primeira vez o port junta o runner do APK e os dados do OBB no ditto.port
+   (alguns minutos; o progresso aparece na tela). Depois disso o jogo abre direto.
+   - Precisa de ~2 GB livres no cartao, alem do APK e do OBB. Deixe os dois arquivos na pasta.
+
+RESOLUCAO
+ O jogo usa a resolucao da tela do aparelho (lida de /sys/class/graphics/fb0/virtual_size; painel vertical e girado):
+ 1280x720 no RG52mini, 640x480 num R36S etc. O GameMaker so aceita isso se o runner for ajustado: o patch-yoyo.py grava
+ a resolucao numa copia do libyoyo.so (swordsofditto/.runtime/<LxA>/, copiada para lib/arm64-v8a/ a cada abertura).
+ Para forcar outra, rode com SOD_RES=LxA (ex.: SOD_RES=640x480 bash ./launch.sh). Sem o ajuste o jogo cai em 4:3.
+
+SAIR DO JOGO
+ START + SELECT juntos, DUAS vezes em ate 3 s (como nos outros ports; segurar START e tocar SELECT duas vezes tambem vale).
+ Le direto o /dev/input (BTN_SELECT/BTN_START), entao funciona em qualquer aparelho. Controle que nao estiver em
+ controls/gamecontrollerdb.txt recebe o mesmo layout do RG52mini (padmap.py). O port nao depende de nada do console de origem.
+
+SAVES
+ Ficam em swordsofditto/save e home. A cada abertura e feito um backup em roms/ports/.backups/sod-*.
+
+SE DER PROBLEMA
+ Envie: swordsofditto/launch.log, setup.log e reports/menu-dispatch.log.
+ Para um log detalhado, rode pelo SSH dentro de swordsofditto:  SOD_DEBUG=1 bash ./run-console.sh 0
+
+COMO FUNCIONA
+ O GMLoader-Next (gmloadernext.aarch64) carrega o runner Android do GameMaker (libyoyo.so) sobre a glibc do sistema,
+ com os dados do jogo (game.droid) lidos do ditto.port. O launch.sh usa o Mali do firmware (links em /dev/shm) e o SDL2
+ do sistema, que gira a imagem no painel vertical.
+ Licencas e avisos: licenses/NOTICE.md

@@ -1,0 +1,28 @@
+{
+    "version": 2,
+    "name": "comcotlport.zip",
+    "items": [
+        "Com.cotl.port.sh",
+        "comcotlport"
+    ],
+    "items_opt": null,
+    "attr": {
+        "title": "com.cotl.port",
+        "porter": [
+            "apkport"
+        ],
+        "desc": "com.cotl.port (build Android) rodando nativamente em Linux ARM. Rota: unity.",
+        "inst": "Requer a sua propria copia do jogo para Android. Copie o APK/XAPK para ports/comcotlport/gamedata e abra o port; a primeira abertura instala.",
+        "genres": [
+            "other"
+        ],
+        "image": {},
+        "rtr": false,
+        "exp": true,
+        "runtime": null,
+        "reqs": [],
+        "arch": [
+            "aarch64"
+        ]
+    }
+}

@@ -1,0 +1,21 @@
+{
+ "package": "com.cotl.port",
+ "apk": "base.apk",
+ "version_code": 898,
+ "version_name": "1.5.27",
+ "min_sdk": 26,
+ "target_sdk": 35,
+ "meta_data": {
+  "unityplayer.UnityActivity": "true",
+  "unity.splash-mode": "0",
+  "unity.splash-enable": "false",
+  "unity.launch-fullscreen": "true",
+  "unity.render-outside-safearea": "true",
+  "unity.allow-resizable-window": "false",
+  "notch.config": "portrait|landscape"
+ },
+ "abi": "@ABI@",
+ "backend": "il2cpp",
+ "unity_version": "6000.0.68f1",
+ "source": "apk"
+}

@@ -1,0 +1,248 @@
+{
+ "plan": {
+  "tool": "apkport",
+  "schema": 1,
+  "game": "com.cotl.port",
+  "package": "com.cotl.port",
+  "engine": "unity",
+  "route": "unity",
+  "status": "ready",
+  "backend": "portmaster-unity",
+  "backend_source": "https://github.com/ruslan-k/portmaster-unity",
+  "effort": "low",
+  "abi": "arm64-v8a",
+  "device": "generic",
+  "device_profile": {
+   "aliases": [
+    "auto",
+    "any"
+   ],
+   "tier": "mid",
+   "gpu": "desconhecida",
+   "armhf_userland": "probe"
+  },
+  "knobs": {
+   "render.width/height": "UA_RENDER_SIZE=<w>x<h>",
+   "render.scale": "UA_RENDER_SCALE",
+   "render.aspect": "UA_ASPECT=<w>:<h>",
+   "render.fps": "UA_FRAME_RATE (android | desktop | numero)",
+   "quality.level": "UA_QUALITY (tetos de MSAA/luzes/sombras em tempo de execucao)",
+   "quality.texture_scale": "sem efeito nesta rota (as texturas sao as do APK)"
+  },
+  "steps": [
+   {
+    "id": "check",
+    "where": "pc",
+    "desc": "Relatorio da build sem escrever nada",
+    "cmd": [
+     "cd <portmaster-unity>/convert && python -m pmunity apk '/mnt/c/Users/bruno/Downloads/Cult-of-the-Lamb-v1.5.27-full-apkvision.apk' out/ --dry-run --json"
+    ]
+   },
+   {
+    "id": "port",
+    "where": "pc",
+    "desc": "Gerar o port (launcher + setup BYO-APK)",
+    "cmd": [
+     "cd <portmaster-unity>/convert && python -m pmunity port check '/mnt/c/Users/bruno/Downloads/Cult-of-the-Lamb-v1.5.27-full-apkvision.apk'",
+     "cd <portmaster-unity>/convert && python -m pmunity port new <portname> --data '/mnt/c/Users/bruno/Downloads/Cult-of-the-Lamb-v1.5.27-full-apkvision.apk'"
+    ]
+   },
+   {
+    "id": "overlay",
+    "where": "pc",
+    "desc": "Aplicar a camada apkport (conf/apkport.ini -> port.env, probe do console, Mali do firmware)",
+    "cmd": [
+     "python -m apkport scaffold '/mnt/c/Users/bruno/Downloads/Cult-of-the-Lamb-v1.5.27-full-apkvision.apk' --name <portname> --out <dir>"
+    ]
+   },
+   {
+    "id": "device",
+    "where": "device",
+    "desc": "Copiar para ports/, por o APK em gamedata/ e iniciar; ler log.txt",
+    "cmd": []
+   }
+  ],
+  "alternatives": [],
+  "alt": null,
+  "blockers": [],
+  "warnings": [
+   {
+    "level": "warn",
+    "code": "asset-delivery",
+    "message": "Usa Play Asset Delivery: os dados podem estar em splits/asset packs nao fornecidos (use .xapk/.apks completo)."
+   }
+  ],
+  "notes": [],
+  "defaults": {
+   "render.scale": "0.75",
+   "render.fps": "auto",
+   "quality.level": "medium",
+   "quality.texture_scale": "1",
+   "display.mali": "firmware",
+   "display.rotate": "auto"
+  }
+ },
+ "analysis": {
+  "tool": "apkport",
+  "schema": 1,
+  "input": {
+   "path": "/mnt/c/Users/bruno/Downloads/Cult-of-the-Lamb-v1.5.27-full-apkvision.apk",
+   "apks": [
+    "Cult-of-the-Lamb-v1.5.27-full-apkvision.apk"
+   ],
+   "obbs": [],
+   "sha256": "bf8d19ba92b3697afcacbf2ede4b1ab77133050582b4e048a12b03f67da04528",
+   "size_mb": 1811.7
+  },
+  "manifest": {
+   "package": "com.cotl.port",
+   "version_code": 898,
+   "version_name": "1.5.27",
+   "min_sdk": 26,
+   "target_sdk": 35,
+   "label": null,
+   "orientation": "sensorLandscape",
+   "gles_version": null,
+   "native_activity": false,
+   "meta_data": {
+    "unityplayer.UnityActivity": true,
+    "unity.splash-mode": 0,
+    "unity.splash-enable": false,
+    "unity.launch-fullscreen": true,
+    "unity.render-outside-safearea": true,
+    "unity.allow-resizable-window": false,
+    "notch.config": "portrait|landscape"
+   },
+   "features_required": [
+    "android.hardware.vulkan.version"
+   ],
+   "parsed": true
+  },
+  "abis": {
+   "arm64-v8a": 3
+  },
+  "abi_selected": "arm64-v8a",
+  "engine": {
+   "id": "unity",
+   "evidence": [
+    "lib libunity.so"
+   ]
+  },
+  "native_libs": [
+   {
+    "name": "libil2cpp.so",
+    "size_kb": 953,
+    "needed": [
+     "liblog.so",
+     "libaaudio.so",
+     "libdl.so",
+     "libm.so",
+     "libc.so"
+    ],
+    "undefined_count": 211,
+    "jni_exports": 0,
+    "entry_points": [
+     "JNI_OnLoad",
+     "il2cpp_init"
+    ]
+   },
+   {
+    "name": "libmain.so",
+    "size_kb": 6,
+    "needed": [
+     "liblog.so",
+     "libm.so",
+     "libdl.so",
+     "libc.so"
+    ],
+    "undefined_count": 12,
+    "jni_exports": 0,
+    "entry_points": [
+     "JNI_OnLoad"
+    ]
+   },
+   {
+    "name": "libunity.so",
+    "size_kb": 26312,
+    "needed": [
+     "libandroid.so",
+     "liblog.so",
+     "libz.so",
+     "libEGL.so",
+     "libmediandk.so",
+     "libm.so",
+     "libdl.so",
+     "libc.so"
+    ],
+    "undefined_count": 427,
+    "jni_exports": 0,
+    "entry_points": [
+     "JNI_OnLoad"
+    ]
+   }
+  ],
+  "middleware": [],
+  "java_dependencies": [
+   "play-services",
+   "play-core/asset-delivery"
+  ],
+  "assets": {
+   "files": 4015,
+   "size_mb": 1781.6,
+   "top_extensions": {
+    ".bundle": 3619,
+    ".graphicsstate": 259,
+    ".bank": 100,
+    ".mp4": 7,
+    ".dat": 6,
+    "(sem ext)": 5,
+    ".json": 3,
+    ".assets": 3,
+    ".ress": 3,
+    ".resource": 2,
+    ".txt": 2,
+    ".png": 1
+   }
+  },
+  "unity": {
+   "backend": "il2cpp",
+   "version": "6000.0.68f1",
+   "il2cpp_metadata": true,
+   "metadata_version": 31,
+   "data_in_apk": true
+  },
+  "flags": [
+   {
+    "level": "warn",
+    "code": "asset-delivery",
+    "message": "Usa Play Asset Delivery: os dados podem estar em splits/asset packs nao fornecidos (use .xapk/.apks completo)."
+   }
+  ]
+ },
+ "todo": [
+  {
+   "id": "runtime",
+   "do": "Colocar runtime/ua_host64 em comcotlport/ (fonte: https://github.com/ruslan-k/portmaster-unity)"
+  },
+  {
+   "id": "screenshot",
+   "do": "Adicionar screenshot.png (ou .jpg) 4:3 na raiz do port, tirado no aparelho"
+  },
+  {
+   "id": "metadata",
+   "do": "Revisar port.json (genres, desc, porter) e gameinfo.xml"
+  },
+  {
+   "id": "licenses",
+   "do": "Por em comcotlport/licenses/ a licenca de cada binario de runtime distribuido"
+  },
+  {
+   "id": "warn:asset-delivery",
+   "do": "Usa Play Asset Delivery: os dados podem estar em splits/asset packs nao fornecidos (use .xapk/.apks completo)."
+  },
+  {
+   "id": "device-test",
+   "do": "Testar no aparelho; em falha rodar `apkport doctor <log.txt>`"
+  }
+ ]
+}

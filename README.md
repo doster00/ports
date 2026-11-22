@@ -1,0 +1,50 @@
+# Ports (dArkOS / PortMaster)
+
+Ports e correções que fizemos para consoles portáteis Linux ARM (RG52 Mini, RG43H/V, R36S), reunidos de
+pastas soltas em 22/11/2026. Cada pasta tem um `README.md` (ou `PORT.md`, quando já havia um README) com
+estado, aparelhos e o que o jogador precisa fornecer.
+
+**Nada aqui é arquivo de jogo.** APK, OBB, ISO, dados, bibliotecas do jogo e binários de terceiros
+(loaders NextOS, gmloader-next, portmaster-unity, FMOD, Defold, runtimes) ficam de fora; cada README diz de
+onde vem o que falta. Código gerado a partir do binário de um jogo (recompilações) também não entra.
+
+| Port | Estado | Aparelhos |
+|---|---|---|
+| [9 Kings](ports/9kings/) | não testado | RG52 Mini |
+| [BioShock (correção do port do PortMaster)](ports/bioshock/) | parcial | RG52 Mini (RG43V previsto) |
+| [Blasphemous Delta](ports/blasphemous/) | funciona (cutscenes: parcial) | RG52 Mini |
+| [Burnout 3: Takedown (Xbox, recompilação)](ports/burnout3/) | encerrado | RG52 Mini |
+| [Children of Morta](ports/children-of-morta/) | parado | RG52 Mini |
+| [Cult of the Lamb](ports/cult-of-the-lamb/) | não testado | — |
+| [Cuphead Delta / Cuphead Lite](ports/cuphead/) | Delta funciona; Lite não testado | RG52 Mini |
+| [Donkey Kong Country Returns (recompilação estática)](ports/dkcr-recomp/) | em andamento | RG52 Mini e R36S (alvo) |
+| [Dwarf Journey](ports/dwarf-journey/) | bloqueado | — |
+| [FIFA 26 Delta (base FIFA 14 Android)](ports/fifa26-delta/) | funciona, falta teste final | RG52 Mini (RG43 previsto) |
+| [God of War Collection (patch RG52)](ports/god-of-war-collection/) | funciona; dispensável na 1.8 | RG52 Mini |
+| [Graveyard Keeper](ports/graveyard-keeper/) | pausado | RG52 Mini |
+| [Hades](ports/hades/) | funciona | RG52 Mini, RG43H, R36S |
+| [Killer Instinct (correção para o ki-recomp)](ports/killer-instinct/) | funciona | RG52 Mini |
+| [Level Devil](ports/level-devil/) | funciona, falta teste final | RG52 Mini |
+| [Monster Hunter Tri (correção RG52)](ports/monster-hunter-3/) | funciona | RG52 Mini |
+| [Moonlighter](ports/moonlighter/) | não testado | RG43H |
+| [N-Gage no EKA2L1](ports/eka2l1-ngage/) | funciona (N-Gage clássico) | RG52 Mini |
+| [Need for Speed Underground 2 (tela larga)](ports/nfsu2/) | funciona | RG52 Mini |
+| [Otherworld Legends](ports/otherworld-legends/) | não testado | RG52 Mini |
+| [Red Dead Redemption](ports/red-dead-redemption/) | sem imagem | RG52 Mini |
+| [Sea of Stars](ports/sea-of-stars/) | pausado | RG52 Mini |
+| [Skul: The Hero Slayer](ports/skul/) | funciona (rota Linux) | RG52 Mini, R36S |
+| [The Swords of Ditto](ports/swords-of-ditto/) | parado | RG43V (falta RAM); 2 GB previsto |
+| [UnderMine](ports/undermine/) | funciona, falta teste final | RG52 Mini |
+| [Vampire Survivors](ports/vampire-survivors/) | funciona | RG52 Mini, R36S |
+| [Wario Land: Shake It! (rotação no RG52)](ports/wario-land-rg52rot/) | funciona | RG52 Mini |
+| [Well Dweller](ports/well-dweller/) | parcial | RG52 Mini |
+| [Winter Burrow](ports/winter-burrow/) | bloqueado | RG52 Mini |
+
+## Ferramentas
+
+- [`ferramentas/apkport`](ferramentas/apkport/): analisa um APK, escolhe a rota e gera o port.
+- [`ferramentas/portgen`](ferramentas/portgen/): gerador de ports Unity (loader NextOS) e GameMaker.
+
+## Licenças
+
+Veja [LICENCAS.md](LICENCAS.md).

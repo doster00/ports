@@ -1,0 +1,31 @@
+{
+  "answers": {
+    "name": "Cult of the Lamb",
+    "slug": "cultofthelamb",
+    "dev": "detentores de direitos do jogo",
+    "targets": [
+      "rg52"
+    ],
+    "fps": 30,
+    "load_libs": "",
+    "input_ids": "0",
+    "bool_safe": "0",
+    "zram": "",
+    "swap_ab": "0",
+    "noop": ""
+  },
+  "template": "unity",
+  "loader": "unity6-gles3",
+  "package": "com.cotl.port",
+  "game_version": "1.5.27",
+  "engine": "unity",
+  "engine_version": "6000.0.68f1",
+  "apks": [
+    "Cult-of-the-Lamb-v1.5.27-full-apkvision.apk"
+  ],
+  "obbs": [],
+  "warnings": [
+    "nome de arquivo indica APK modificado; confirme a reproducao com uma copia original"
+  ],
+  "tested_on_device": false
+}

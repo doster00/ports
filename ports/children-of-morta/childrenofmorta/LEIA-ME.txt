@@ -1,0 +1,37 @@
+CHILDREN OF MORTA - port para RG52mini (RK3562, 2 GB, painel 720x1280 girado para 1280x720)
+============================================================================================
+O jogo NAO vem neste pacote: use o APK da sua propria copia Android do Children of Morta (arm64).
+
+INSTALACAO
+1) Copie "Children of Morta.sh" e a pasta "childrenofmorta" para roms/ports (o .sh fica ao lado da pasta).
+2) Coloque o APK do jogo dentro de roms/ports/childrenofmorta/ (qualquer nome terminado em .apk).
+   O APK certo contem lib/arm64-v8a/libunity.so e lib/arm64-v8a/libil2cpp.so. APKs pequenos (poucas dezenas
+   de MB) com o nome do jogo costumam ser apps de anuncios, nao o jogo.
+   Se o jogo veio dividido (varios .apk, .apks ou .xapk), avise: o setup.py le um unico APK.
+3) Abra "Children of Morta" no menu Ports. Na primeira vez o port confere o APK, le a versao da Unity e escolhe o
+   loader certo (unity6-gles3 para Unity 2022+, smq-loader para as mais antigas), e extrai o jogo
+   (alguns minutos; o progresso aparece na tela). Depois disso o jogo abre direto.
+   - Precisa de espaco livre no cartao igual ao tamanho do jogo extraido, alem do APK.
+   - Deixe o APK na pasta: o jogo le dados dele.
+
+CONTROLES
+ - O controle aparece para o jogo como Xbox 360. No RG52mini (layout Nintendo) os botoes seguem as LETRAS impressas:
+   o jogo mostra a mesma letra que voce aperta. Atribua os botoes na tela de controles do jogo. SELECT+START sai.
+
+SAVES
+ Ficam em childrenofmorta/home e userdata. A cada abertura e feito um backup em roms/ports/.backups/com-*.
+
+SE DER PROBLEMA
+ Envie: childrenofmorta/launch.log, setup.log e reports/menu-dispatch.log.
+ Para um log detalhado, rode pelo SSH dentro de childrenofmorta:  SMQ_VERBOSE=1 bash ./run-console.sh 0
+
+OPCOES POR ARQUIVO (crie um arquivo vazio com o nome, na pasta childrenofmorta; apague para desligar)
+ fps60       roda a 60 FPS (padrao: 30)
+
+COMO FUNCIONA
+ O loader (do projeto NextOS) carrega as bibliotecas Android do APK sobre a glibc.
+ libsmq-adapter.so (fonte em adapter/) completa o que o jogo precisa:
+  - carrega o FMOD (se o jogo usar) e chama o JNI_OnLoad dele; saida de audio do FMOD -> SDL
+  - caminho do APK para o Unity e bancos "file:///android_asset/" -> assets/
+  - limite de quadros e correcoes de material (shaders proprios que nao desenham neste driver)
+ Licencas e avisos: licenses/NOTICE.md

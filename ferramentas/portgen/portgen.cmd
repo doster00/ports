@@ -1,0 +1,3 @@
+@echo off
+rem Roda o portgen pelo WSL. Caminhos do Windows nos argumentos: use /mnt/d/...
+wsl -e python3 -I /mnt/d/Projetos/ports/portgen/portgen.py %*

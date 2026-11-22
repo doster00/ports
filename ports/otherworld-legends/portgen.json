@@ -1,0 +1,31 @@
+{
+  "answers": {
+    "name": "Otherworld Legends",
+    "slug": "otherworldlegends",
+    "dev": "detentores de direitos do jogo",
+    "targets": [
+      "rg52"
+    ],
+    "fps": 30,
+    "load_libs": "lib_burst_generated.so",
+    "input_ids": "1",
+    "bool_safe": "0",
+    "zram": "",
+    "swap_ab": "1",
+    "noop": "UnityIapManager::Init:2"
+  },
+  "template": "unity",
+  "loader": "unity6-gles3",
+  "package": "com.chillyroom.zhmr.gp",
+  "game_version": "3.7.0",
+  "engine": "unity",
+  "engine_version": "2022.3.62f2",
+  "apks": [
+    "base.apk",
+    "split_UnityDataAssetPack.apk",
+    "split_config.arm64_v8a.apk"
+  ],
+  "obbs": [],
+  "warnings": [],
+  "tested_on_device": false
+}

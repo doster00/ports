@@ -1,0 +1,417 @@
+﻿{
+ "tool": "apkport",
+ "schema": 1,
+ "input": {
+  "path": "C:\\Users\\bruno\\Downloads\\9-kings-mod_1.0.8-apkvision.apk",
+  "apks": [
+   "9-kings-mod_1.0.8-apkvision.apk"
+  ],
+  "obbs": [],
+  "sha256": "1d16194f054e880fe7208f7a5534e0d62bae7c38655c6ff34118a9ffb19a3b4d",
+  "size_mb": 162.1
+ },
+ "manifest": {
+  "package": "com.playdigious.ninekings",
+  "version_code": 72,
+  "version_name": "1.0.8",
+  "min_sdk": 26,
+  "target_sdk": 36,
+  "label": null,
+  "orientation": "userLandscape",
+  "gles_version": "3.0",
+  "native_activity": false,
+  "meta_data": {
+   "firebase_analytics_collection_enabled": false,
+   "firebase_crashlytics_collection_enabled": false,
+   "unity.splash-mode": 0,
+   "unity.splash-enable": true,
+   "unity.launch-fullscreen": true,
+   "unity.render-outside-safearea": true,
+   "notch.config": "portrait|landscape",
+   "unity.auto-report-fully-drawn": true,
+   "unity.strip-engine-code": true,
+   "unity.auto-set-game-state": true,
+   "unityplayer.UnityActivity": true,
+   "android.supports_size_changes": true,
+   "notch_support": true,
+   "com.google.android.gms.games.version": 2131624004,
+   "com.google.android.gms.cloudmessaging.FINISHED_AFTER_HANDLED": true,
+   "com.google.firebase.components:com.google.firebase.messaging.FirebaseMessagingKtxRegistrar": "com.google.firebase.components.ComponentRegistrar",
+   "com.google.firebase.components:com.google.firebase.messaging.FirebaseMessagingRegistrar": "com.google.firebase.components.ComponentRegistrar",
+   "com.google.firebase.components:com.google.firebase.remoteconfig.FirebaseRemoteConfigKtxRegistrar": "com.google.firebase.components.ComponentRegistrar",
+   "com.google.firebase.components:com.google.firebase.remoteconfig.RemoteConfigRegistrar": "com.google.firebase.components.ComponentRegistrar",
+   "com.google.firebase.components:com.google.firebase.crashlytics.ndk.CrashlyticsNdkRegistrar": "com.google.firebase.components.ComponentRegistrar",
+   "com.google.firebase.components:com.google.firebase.iid.Registrar": "com.google.firebase.components.ComponentRegistrar",
+   "com.google.firebase.components:com.google.firebase.analytics.connector.internal.AnalyticsConnectorRegistrar": "com.google.firebase.components.ComponentRegistrar",
+   "com.google.firebase.components:com.google.firebase.crashlytics.FirebaseCrashlyticsKtxRegistrar": "com.google.firebase.components.ComponentRegistrar",
+   "com.google.firebase.components:com.google.firebase.crashlytics.CrashlyticsRegistrar": "com.google.firebase.components.ComponentRegistrar",
+   "com.google.firebase.components:com.google.firebase.sessions.FirebaseSessionsRegistrar": "com.google.firebase.components.ComponentRegistrar",
+   "com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsKtxRegistrar": "com.google.firebase.components.ComponentRegistrar",
+   "com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsRegistrar": "com.google.firebase.components.ComponentRegistrar",
+   "com.google.firebase.components:com.google.firebase.ktx.FirebaseCommonLegacyRegistrar": "com.google.firebase.components.ComponentRegistrar",
+   "com.google.firebase.components:com.google.firebase.FirebaseCommonKtxRegistrar": "com.google.firebase.components.ComponentRegistrar",
+   "com.google.firebase.components:com.google.firebase.abt.component.AbtRegistrar": "com.google.firebase.components.ComponentRegistrar",
+   "com.google.firebase.components:com.google.firebase.datatransport.TransportRegistrar": "com.google.firebase.components.ComponentRegistrar",
+   "com.google.android.play.billingclient.version": "9.0.0",
+   "com.google.android.play.core.assetpacks.versionCode": 20100,
+   "instantapps.clients.allowed": true,
+   "com.google.android.gms.games.APP_ID": "764615808991",
+   "com.google.android.gms.games.unityVersion": "2.1.0",
+   "androidx.emoji2.text.EmojiCompatInitializer": "androidx.startup",
+   "androidx.lifecycle.ProcessLifecycleInitializer": "androidx.startup",
+   "androidx.profileinstaller.ProfileInstallerInitializer": "androidx.startup",
+   "com.google.android.gms.version": 2131296260,
+   "backend:com.google.android.datatransport.cct.CctBackendFactory": "cct",
+   "com.android.dynamic.apk.fused.modules": "UnityDataAssetPack,base",
+   "com.android.stamp.source": "https://play.google.com/store",
+   "com.android.stamp.type": "STAMP_TYPE_STANDALONE_APK",
+   "com.android.vending.splits": null,
+   "com.android.vending.derived.apk.id": 2
+  },
+  "features_required": [],
+  "parsed": true
+ },
+ "abis": {
+  "arm64-v8a": 18
+ },
+ "abi_selected": "arm64-v8a",
+ "engine": {
+  "id": "unity",
+  "evidence": [
+   "lib libunity.so"
+  ]
+ },
+ "native_libs": [
+  {
+   "name": "libFirebaseCppAnalytics.so",
+   "size_kb": 50,
+   "needed": [
+    "liblog.so",
+    "libFirebaseCppApp-13_6_0.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 60,
+   "jni_exports": 0,
+   "entry_points": []
+  },
+  {
+   "name": "libFirebaseCppApp-13_6_0.so",
+   "size_kb": 4058,
+   "needed": [
+    "liblog.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 166,
+   "jni_exports": 1,
+   "entry_points": [
+    "JNI_OnLoad"
+   ]
+  },
+  {
+   "name": "libFirebaseCppCrashlytics.so",
+   "size_kb": 34,
+   "needed": [
+    "liblog.so",
+    "libFirebaseCppApp-13_6_0.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 37,
+   "jni_exports": 0,
+   "entry_points": []
+  },
+  {
+   "name": "libFirebaseCppMessaging.so",
+   "size_kb": 66,
+   "needed": [
+    "liblog.so",
+    "libFirebaseCppApp-13_6_0.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 46,
+   "jni_exports": 0,
+   "entry_points": []
+  },
+  {
+   "name": "libFirebaseCppRemoteConfig.so",
+   "size_kb": 66,
+   "needed": [
+    "liblog.so",
+    "libFirebaseCppApp-13_6_0.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 56,
+   "jni_exports": 0,
+   "entry_points": []
+  },
+  {
+   "name": "lib_burst_generated.so",
+   "size_kb": 2465,
+   "needed": [
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 4,
+   "jni_exports": 0,
+   "entry_points": []
+  },
+  {
+   "name": "libaaaaaaaa.so",
+   "size_kb": 57,
+   "needed": [
+    "liblog.so",
+    "libc.so",
+    "libm.so",
+    "libdl.so"
+   ],
+   "undefined_count": 7,
+   "jni_exports": 2,
+   "entry_points": []
+  },
+  {
+   "name": "libc++_shared.so",
+   "size_kb": 1262,
+   "needed": [
+    "libc.so",
+    "libm.so",
+    "libdl.so"
+   ],
+   "undefined_count": 161,
+   "jni_exports": 0,
+   "entry_points": []
+  },
+  {
+   "name": "libcrashlytics-common.so",
+   "size_kb": 844,
+   "needed": [
+    "liblog.so",
+    "libz.so",
+    "libdl.so",
+    "libc.so",
+    "libm.so"
+   ],
+   "undefined_count": 178,
+   "jni_exports": 0,
+   "entry_points": []
+  },
+  {
+   "name": "libcrashlytics-handler.so",
+   "size_kb": 216,
+   "needed": [
+    "liblog.so",
+    "libz.so",
+    "libc.so",
+    "libm.so",
+    "libdl.so"
+   ],
+   "undefined_count": 48,
+   "jni_exports": 0,
+   "entry_points": [
+    "JNI_OnLoad"
+   ]
+  },
+  {
+   "name": "libcrashlytics-trampoline.so",
+   "size_kb": 4,
+   "needed": [
+    "liblog.so",
+    "libc.so",
+    "libm.so",
+    "libdl.so"
+   ],
+   "undefined_count": 7,
+   "jni_exports": 0,
+   "entry_points": []
+  },
+  {
+   "name": "libcrashlytics.so",
+   "size_kb": 226,
+   "needed": [
+    "liblog.so",
+    "libc.so",
+    "libm.so",
+    "libdl.so"
+   ],
+   "undefined_count": 51,
+   "jni_exports": 0,
+   "entry_points": [
+    "JNI_OnLoad"
+   ]
+  },
+  {
+   "name": "libdatastore_shared_counter.so",
+   "size_kb": 6,
+   "needed": [
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 10,
+   "jni_exports": 4,
+   "entry_points": []
+  },
+  {
+   "name": "libgame.so",
+   "size_kb": 140,
+   "needed": [
+    "libandroid.so",
+    "liblog.so",
+    "libc++_shared.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 129,
+   "jni_exports": 3,
+   "entry_points": [
+    "android_main"
+   ]
+  },
+  {
+   "name": "libil2cpp.so",
+   "size_kb": 118202,
+   "needed": [
+    "liblog.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 282,
+   "jni_exports": 0,
+   "entry_points": [
+    "JNI_OnLoad",
+    "il2cpp_init"
+   ]
+  },
+  {
+   "name": "libmain.so",
+   "size_kb": 6,
+   "needed": [
+    "liblog.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 12,
+   "jni_exports": 0,
+   "entry_points": [
+    "JNI_OnLoad"
+   ]
+  },
+  {
+   "name": "libswappywrapper.so",
+   "size_kb": 221,
+   "needed": [
+    "libandroid.so",
+    "liblog.so",
+    "libc++_shared.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 104,
+   "jni_exports": 3,
+   "entry_points": []
+  },
+  {
+   "name": "libunity.so",
+   "size_kb": 24398,
+   "needed": [
+    "libmain.so",
+    "libandroid.so",
+    "liblog.so",
+    "libz.so",
+    "libEGL.so",
+    "libmediandk.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 413,
+   "jni_exports": 0,
+   "entry_points": [
+    "JNI_OnLoad"
+   ]
+  }
+ ],
+ "middleware": [
+  {
+   "id": "burst",
+   "lib": "lib_burst_generated.so",
+   "note": "Burst: plugin nativo ARM, carregado normalmente"
+  },
+  {
+   "id": "crash-reporter",
+   "lib": "libcrashlytics-common.so",
+   "note": "Coletor de crash: pode ser ignorado/stubado"
+  },
+  {
+   "id": "crash-reporter",
+   "lib": "libcrashlytics-handler.so",
+   "note": "Coletor de crash: pode ser ignorado/stubado"
+  },
+  {
+   "id": "crash-reporter",
+   "lib": "libcrashlytics-trampoline.so",
+   "note": "Coletor de crash: pode ser ignorado/stubado"
+  },
+  {
+   "id": "crash-reporter",
+   "lib": "libcrashlytics.so",
+   "note": "Coletor de crash: pode ser ignorado/stubado"
+  },
+  {
+   "id": "swappy",
+   "lib": "libswappywrapper.so",
+   "note": "Android Frame Pacing"
+  }
+ ],
+ "java_dependencies": [
+  "play-services",
+  "play-billing",
+  "firebase",
+  "play-core/asset-delivery"
+ ],
+ "assets": {
+  "files": 3458,
+  "size_mb": 381.1,
+  "top_extensions": {
+   "(sem ext)": 3068,
+   ".resource": 157,
+   ".split0": 10,
+   ".split1": 10,
+   ".bundle": 7,
+   ".split2": 7,
+   ".split3": 7,
+   ".json": 6,
+   ".split4": 5,
+   ".assets": 5,
+   ".dat": 4,
+   ".split5": 3
+  }
+ },
+ "unity": {
+  "backend": "il2cpp",
+  "version": "6000.3.8f1",
+  "il2cpp_metadata": true,
+  "metadata_version": 39,
+  "data_in_apk": true
+ },
+ "flags": [
+  {
+   "level": "warn",
+   "code": "asset-delivery",
+   "message": "Usa Play Asset Delivery: os dados podem estar em splits/asset packs nao fornecidos (use .xapk/.apks completo)."
+  }
+ ]
+}

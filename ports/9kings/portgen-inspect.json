@@ -1,0 +1,42 @@
+﻿{
+  "source": "C:\\Users\\bruno\\Downloads\\9-kings-mod_1.0.8-apkvision.apk",
+  "package": "com.playdigious.ninekings",
+  "version": "1.0.8",
+  "engine": "unity",
+  "engine_version": "6000.3.8f1",
+  "scripting": "il2cpp",
+  "apks": [
+    "9-kings-mod_1.0.8-apkvision.apk"
+  ],
+  "obbs": [],
+  "ignored": [],
+  "native_libs": [
+    "libFirebaseCppAnalytics.so",
+    "libFirebaseCppApp-13_6_0.so",
+    "libFirebaseCppCrashlytics.so",
+    "libFirebaseCppMessaging.so",
+    "libFirebaseCppRemoteConfig.so",
+    "lib_burst_generated.so",
+    "libaaaaaaaa.so",
+    "libc++_shared.so",
+    "libcrashlytics-common.so",
+    "libcrashlytics-handler.so",
+    "libcrashlytics-trampoline.so",
+    "libcrashlytics.so",
+    "libdatastore_shared_counter.so",
+    "libgame.so",
+    "libil2cpp.so",
+    "libmain.so",
+    "libswappywrapper.so",
+    "libunity.so"
+  ],
+  "arm64": true,
+  "game_data": true,
+  "size_mb": 162,
+  "blockers": [],
+  "warnings": [
+    "nome de arquivo indica APK modificado; confirme a reproducao com uma copia original",
+    "o manifest pede CHECK_LICENSE: se o jogo parar em verificacao de licenca, pare o port (nao contornar)"
+  ],
+  "load_libs": "lib_burst_generated.so"
+}

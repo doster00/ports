@@ -1,0 +1,61 @@
+VAMPIRE SURVIVORS - port para RG52mini (RK3562, 2 GB, painel 720x1280 girado para 1280x720)
+=========================================================================================
+*** TESTADO SO NO RG52mini (05/11/2026): abre, roda (~25 fps) e tem som. Veja "O que foi verificado". ***
+O jogo NAO vem neste pacote: use os APKs da sua propria copia Android (gratuita na Play Store, arm64).
+
+INSTALACAO
+1) Copie "Vampire Survivors.sh" e a pasta "vampiresurvivors" para roms/ports (o .sh fica ao lado da pasta).
+2) Coloque os 3 APKs do jogo DENTRO de roms/ports/vampiresurvivors/ (com os nomes que tiverem):
+     base.apk
+     split_config.arm64_v8a.apk
+     split_UnityDataAssetPack.apk
+   O jogo da Play Store vem dividido assim. Os tres sao necessarios (o ultimo tem 1,1 GB: e onde estao os dados).
+   Versao usada nos testes de preparacao: 1.16.111 (pacote com.poncle.vampiresurvivors, Unity 6000.0.62f1).
+3) Abra "Vampire Survivors" no menu Ports. Na primeira vez o port confere os APKs, extrai o jogo e monta uma
+   copia dos dados (game-assets-merged.apk). No PC levou ~1,5 min; no cartao leva mais, com o progresso na tela.
+   Depois disso o jogo abre direto, e os 3 APKs originais podem ser apagados da pasta.
+   - Espaco livre necessario na primeira vez: ~4 GB (APKs 1,2 GB + dados extraidos 1,4 GB + copia mesclada 1,2 GB).
+     Depois de apagar os APKs originais o jogo ocupa ~2,8 GB.
+
+CONTROLES
+ - O controle aparece para o jogo como Xbox 360. No RG52mini (layout Nintendo) os botoes seguem as LETRAS impressas.
+   SELECT+START sai.
+
+SAVES
+ Ficam em vampiresurvivors/home e userdata. A cada abertura e feito um backup em roms/ports/.backups/com-*.
+
+SE DER PROBLEMA
+ Envie: vampiresurvivors/launch.log, setup.log e reports/menu-dispatch.log.
+ Para um log detalhado, rode pelo SSH dentro de vampiresurvivors:  SMQ_VERBOSE=1 bash ./run-console.sh 0
+
+OPCOES POR ARQUIVO (crie um arquivo vazio com o nome, na pasta vampiresurvivors; apague para desligar)
+ fps60       roda a 60 FPS (padrao: 30)
+ lowmem      modo pouca memoria para aparelhos de ~1 GB (R36S): texturas de 16 bits e zram de 640 MB. NAO testado.
+             O jogo usou ~0,8 GB (pico 1,1 GB) de RAM no RG52mini: em 1 GB e provavel faltar memoria.
+
+O QUE FOI VERIFICADO (e o que nao foi)
+ Verificado no PC, com os APKs reais da Play Store (v1.16.111):
+  - sem PairIP, sem checagem de licenca do Google Play e sem repack: o APK e o original (classes do dex e
+    bibliotecas conferidos). O jogo traz SDKs de anuncios e de compras no app (Java); o loader os simula.
+  - setup.py: reconhece os 3 APKs, escolhe o loader, extrai 1,4 GB e monta o zip mesclado (integro, 1849 arquivos);
+    apagar os APKs originais nao refaz a preparacao; um APK estranho na pasta e ignorado.
+  - o loader recebeu o nome do pacote do jogo (licenses/patch-package.py); as duas referencias conferidas.
+ Verificado no RG52mini: o jogo abre, carrega os dados do zip mesclado, roda a ~25 fps e o som funciona.
+  Som: o FMOD do Unity 6 escolhe a saida AAudio (que nao existe aqui) quando o loader se declara Android 9 (API 28)
+  e fica mudo; por isso o launch.sh usa ST_API_LEVEL=25 (o FMOD passa a usar o shim OpenSL ES do loader -> ALSA).
+  Se precisar voltar: ST_API_LEVEL=28 bash ./run-console.sh 0 (teste). Os 3 APKs originais podem ser apagados.
+ NAO verificado: jogar uma partida inteira, estabilidade em sessoes longas, memoria no fim de uma fase, tela
+  de loja/anuncios/Google Play (o log mostra "Not logged in to GooglePlayGames": o salvamento em nuvem falha,
+  o salvamento local nao foi checado a fundo), 60 FPS (arquivo fps60) e o RG43.
+  A biblioteca libparty.so (PlayFab Party, multiplayer) NAO e carregada pelo launcher; se o log pedir, acrescente
+  em launch.sh: SMQ_LOAD_LIBS="lib_burst_generated.so libparty.so" (formato igual ao ja usado; teste antes).
+  RG43 (1 GB de RAM): provavelmente apertado; so o RG52mini (2 GB) e o alvo.
+
+COMO FUNCIONA
+ O loader (do projeto NextOS) carrega as bibliotecas Android do APK sobre a glibc.
+ libsmq-adapter.so (fonte em adapter/) completa o que o jogo precisa:
+  - caminho do APK para o Unity e acesso aos dados "<apk>/assets/..." -> pasta assets/
+  - limite de quadros e correcoes de material (shaders proprios que nao desenham neste driver)
+ O Unity abre os AssetBundles como "jar:file://<apk>!/assets/...": por isso o setup monta
+ game-assets-merged.apk com os dados dos 3 APKs (no jogo original eles ficam no APK do asset pack).
+ Licencas e avisos: licenses/NOTICE.md

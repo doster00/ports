@@ -1,0 +1,25 @@
+{
+ "steps": [
+  "shaders",
+  "settings",
+  "audio",
+  "quality",
+  "textures"
+ ],
+ "settings": {
+  "graphics_apis": [
+   11
+  ]
+ },
+ "textures": {
+  "block": [
+   4,
+   4
+  ],
+  "scale": 0.5,
+  "quality": "medium",
+  "exact_names": "(?i)(sdf|font|tmpro|glyph|textmesh)",
+  "threads": 6,
+  "spill_mb": 64
+ }
+}
