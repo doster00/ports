@@ -26,11 +26,11 @@ O inventário com UnityPy confirma atlases RGBA32 de 4096×4096 com 64 MiB cada 
 
 Em 960×540, a primeira área chegou a aproximadamente 890 MiB residentes, 0 MiB de swap do processo e 950 MiB de RAM disponível no console. A build anterior usava aproximadamente 1.550 MiB residentes nessa região. As amostras estáveis ficaram em torno de 45–50 fps, com quedas durante a carga. A captura `rg52-astc-shot-4.png` confirma a imagem em jogo. Os arquivos `rg52-astc-log.txt` e `rg52-astc-memory.log` registram a sessão inicial.
 
-Bruno confirmou que passou da área onde a build anterior fechou. Na medição seguinte, o jogo estava a cerca de 48 fps, com 1.136 MiB residentes, 714 MiB disponíveis no console e 0 MiB de swap do processo. A build do RG52 excede a RAM física do R36S nesse trecho. Para uma variante RK3326, o perfil a testar é 640×360, texturas de cenário e sprites a 50% com ASTC 6×6 e atlas de fontes preservados. O R36S não respondeu por SSH no endereço <IP-do-console>, então esse perfil segue sem teste físico.
+Bruno confirmou que passou da área onde a build anterior fechou. Na medição seguinte, o jogo estava a cerca de 48 fps, com 1.136 MiB residentes, 714 MiB disponíveis no console e 0 MiB de swap do processo. A build do RG52 excede a RAM física do R36S nesse trecho. Para uma variante RK3326, o perfil a testar é 640×360, texturas de cenário e sprites a 50% com ASTC 6×6 e atlas de fontes preservados. O R36S não respondeu por SSH pelo IP da rede local, então esse perfil segue sem teste físico.
 
 ## Build do R36S
 
-O R36S voltou a responder em `<IP-do-console>`. O `build-astc.sh r36s` gerou uma build própria a partir da mesma fonte, com ASTC 6×6, texturas de cenário e sprites a 50% e 27 texturas preservadas exatamente. O `port.env` no R36S usa 16:9 a 640×360, alvo de 30 fps e buffer de upload transitório. A instalação conferiu os arquivos por SHA-256 e colocou `Skul.sh` e `skul-linux/` em `/roms/ports`.
+O R36S voltou a responder pelo IP da rede local. O `build-astc.sh r36s` gerou uma build própria a partir da mesma fonte, com ASTC 6×6, texturas de cenário e sprites a 50% e 27 texturas preservadas exatamente. O `port.env` no R36S usa 16:9 a 640×360, alvo de 30 fps e buffer de upload transitório. A instalação conferiu os arquivos por SHA-256 e colocou `Skul.sh` e `skul-linux/` em `/roms/ports`.
 
 O primeiro teste desenhou a área inicial em 640×360. Depois da carga, as amostras locais ficaram em cerca de 27–31 fps, 615–625 MiB de RAM no processo, aproximadamente 200 MiB disponíveis e 0 MiB de swap do jogo. Houve travadas durante a carga. O EmulationStation estava parado durante essa medição por SSH. A sessão ficou aberta para Bruno. Evidência em `r36s-shot-4.png`, `r36s-log.txt` e `r36s-memory.log`. As áreas seguintes ainda precisam de teste.
 
@@ -49,3 +49,17 @@ O teste em 4:3 usa `UA_ASPECT=4:3` e `UA_RENDER_SIZE=640x480` no `port.env` do R
 Na segunda abertura em 640×480, sem entrada do controle, o jogo estabilizou perto de 60 fps e o quadro do título permaneceu totalmente preto (`r36s-4x3-title-shot-2.png`). A mudança para 4:3 não resolveu a tela de título. Log em `r36s-4x3-title-log.txt`.
 
 `skul-fill-panel.cs` desativa as faixas de `UI.ScreenLetterBox` e o recorte da câmera de pixel art quando `SKUL_FILL_PANEL=1`. O APK verificado e o ajuste estão instalados no R36S. O Capítulo 1 preenche as 480 linhas do painel em `r36s-fill-panel-shot-3.png` e ficou em cerca de 20–23 fps após a carga. A tela de título continua preta até START. Os logs estão em `r36s-fill-panel-log.txt` e `r36s-fill-panel-memory.log`. O APK anterior ficou em `.Skul.apk.before-fill-panel` e o `port.env` anterior em `port.env.before-fill-panel` no cartão.
+
+## Tela de título preta: corrigida no RG52 (22/11/2026)
+
+Causa, por `UA_GL_TRACE`: na cena `Main` a câmera não tem HDR nem pós-processamento, então o `Renderer2D` do URP 10
+desenha direto no `CameraTarget`. No player Android sobre o ua_host, os desenhos do título (arte de 4096x4096, textos)
+caem num framebuffer sem cor (`fb1 = tex0 960x540 no colour buffer`), e a janela só recebe o clear preto. No jogo em
+andamento a câmera usa textura intermediária R11G11B10 e copia para a tela, por isso funciona. Camadas do ua_host,
+resolução e sRGB foram testadas e não mudam nada; a textura ASTC do título decodifica certa.
+
+Correção: `skul-title-hdr.cs` (Mono.Cecil, `dotnet run skul-title-hdr.cs -- IN OUT MANAGED_DO_JOGO`) liga
+`Camera.main.allowHDR` no início de `Scenes.Main.Start`. O Renderer2D cria a textura intermediária e o título aparece
+(trace: `fb4 R11G11B10` + 24 desenhos em `fb0`). Aplicado no APK do RG52 com `apkrepl.py` (troca só o
+`Assembly-CSharp.dll`, STORE alinhado em 4); o APK anterior ficou em `/roms/ports/skul-linux/.Skul.apk.before-title-hdr`.
+Bruno confirmou a imagem no título. O R36S tem o mesmo problema e precisa do mesmo patch no seu `Assembly-CSharp.dll`.

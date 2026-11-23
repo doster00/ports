@@ -1,0 +1,168 @@
+# port.toml: a PortMaster port made with `python -m pmunity port new` (docs/porting.md).
+# Edit, then run `port new <name> --data <game>` again to regenerate the port folder.
+
+# the port: its folder in ports/ (name), the menu entry and launcher "<title>.sh" (title), the
+# route (port check recommends one), the patcher's time estimate, and PortMaster's listing
+# (port.json): porter, desc and inst (plain text; desc_md, inst_md: Markdown for the website),
+# genres (action adventure arcade casino/card fps platformer puzzle racing rhythm rpg simulation
+# sports strategy "visual novel" other), availability (free | paid | demo | full), store =
+# [{name, gameurl, developerurl}], reqs (more device capabilities: "!lowres", "2gb", "power"),
+# exp (true only to hide a released port); thanks = the README's first sentence; screenshot and
+# cover = image files (relative to the port folder) the release takes
+[port]
+name = "enterthegungeon"
+title = "Enter the Gungeon"
+route = "android"
+porter = ["doster00"]
+desc = "Explore the Gungeon in a twin-stick dungeon crawler by Dodge Roll."
+desc_md = ""
+inst = "Copy the GOG Linux 2.1.9 base game installer to enterthegungeon/gamedata and launch the port. Requires an armhf userland."
+inst_md = ""
+genres = ["action", "arcade"]
+availability = "paid"
+store = [{name = "GOG", gameurl = "https://www.gog.com/en/game/enter_the_gungeon"}]
+reqs = []
+setup_time = "about 20 minutes on a small handheld"
+exp = false
+ready_marker = ".setup_done"
+thanks = ""
+screenshot = "screenshot.png"
+cover = "cover.png"
+
+# what the player provides: the data folder the setup looks for (data, a glob), the build
+# kind (linux | macos | windows), the Unity versions the setup accepts (empty: any the
+# converter supports), how READMEs and messages describe it (what), its size in MB; and for
+# gameinfo.xml (the frontend's game list): developer, publisher, release_date (YYYY-MM-DD),
+# genre (default: the first of port.genres), description (default: port.desc), url (its page)
+[game]
+data = "EtG_Data"
+build = "linux"
+unity_versions = ["2017.4.27f1"]
+what = "the Linux build of Enter the Gungeon (Unity 2017.4.27f1): its folder, the archive it came in (.zip, .7z, .tar.gz) or GOG's installer (.sh)"
+size_mb = 343
+setup_space_mb = 0
+developer = "Dodge Roll"
+publisher = "Devolver Digital"
+release_date = "2016-04-05"
+genre = ""
+url = "https://www.gog.com/en/game/enter_the_gungeon"
+description = ""
+
+# the game's controls for the README and the testing thread, as the handheld labels its buttons
+# (most have A right, B bottom), one row each, in order: e.g. "D-Pad" = "Move", B = "Jump".
+# PortMaster's exit hotkey (Select + Start) is added. Leave out buttons that do nothing
+# (drafted by `port new` from the game's default pad bindings, asmpatch --survey: reword them
+# and check them on a handheld)
+[controls]
+"Left Stick" = "Move, Select, Punchout block (up), Punchout duck (down), Punchout dodge (left, right)"
+"Right Stick" = "Aim; handhelds without a right stick cannot"
+D-Pad = "the left stick on handhelds without sticks; L1 gives the d-pad back: Select, Drop item (up), Item (up), Punchout block (up), Drop gun (down), Punchout duck (down), Gun up (left), Punchout dodge (left, right), Gun down (right)"
+B = "Interact, Punchout punch left"
+A = "Dodge roll, Punchout punch right"
+Y = "Reload, Punchout super"
+X = "Gun quick equip"
+L1 = "the d-pad as the d-pad, again as the left stick (handhelds without sticks; the game no longer gets this button)"
+R1 = "Shoot, Punchout punch right"
+L2 = "Map"
+R2 = "Use item"
+Select = "Equipment menu, Pause"
+Start = "Pause"
+
+# Unity's Android player: backend/abi; sha256 = {"<file>" = "<hash>"} checked after the setup unpacks
+# it from the port's donors; donors = the donor APKs the release ships in donor/ (written by `port new`
+# from the route and game.unity_versions; names added here are shipped too). The handheld never
+# downloads Unity's player: `port package --donors DIR` takes the donors from DIR (tools/donor)
+[player]
+backend = "mono"
+abi = "armeabi-v7a"
+sha256 = {}
+# donors port new ships for the route and game.unity_versions: donor-2017.4.27f1-mono-armv7.apk
+donors = []
+
+# pmunity convert's config (each step's DEFAULTS); "textures" re-encodes BC/DXT as ASTC
+# (less memory, a longer setup, slightly different pixels: off unless you add it)
+[convert]
+steps = ["shaders", "settings", "audio", "quality", "textures"]
+[convert.settings]
+graphics_apis = [11]
+
+[convert.textures]
+readable = "convert"
+readable_keep = "^occlusion_layer_source$"
+
+# pmunity android-data: asmpatch = auto (run tools/asmpatch; it changes only what it
+# finds: Rewired, the Input System package; PlayMaker's exact optimizations) | off |
+# ["patch", ...]; streaming_assets = obb |
+# both | loose (code that reads StreamingAssets as files: also/only beside the APK,
+# docs/android-data.md); data_path = true (files read or written at Application.dataPath);
+# winbcl = auto (the setup takes Unity's class libraries a build lacks for the player from the
+# port's Mono donor: a Windows 2021.2+ build's Unix ones, facades such as netstandard.dll) | off;
+# name = the APK's, package (keep it: it names the PlayerPrefs file); args = more options
+[android_data]
+asmpatch = ["auto", "playmaker-loadlock", "unity-object-null"]
+video_shader = true
+swappy = "off"
+streaming_assets = "both"
+data_path = true
+winbcl = "auto"
+name = "EntertheGungeon"
+package = "com.pmunity.enterthegungeon"
+args = []
+
+# a Wwise game's soundbanks (banks: their folder, relative to the game's data folder), which the setup
+# converts once for ua_host's own Wwise player (pmu wwise; docs/wwise-player.md); empty: silent
+[wwise]
+banks = "StreamingAssets/Audio/GeneratedSoundBanks/Linux"
+
+# ua_host's environment (docs/runtime.md, docs/input.md), written to port.env:
+# e.g. UA_POINTER = "1", UA_POINTER_CURSOR = "0", UA_KEYMAP = "start:escape", UA_PAD_NAME,
+# UA_OSK = "done" (the on-screen keyboard answers every soft keyboard at once), UA_KEYBOARD = "1",
+# UA_DPAD_STICK = "auto" (the d-pad drives the left stick on handhelds without sticks)
+[runtime]
+UA_PAD_NAME = "Xbox Wireless Controller"
+UA_DPAD_STICK = "auto"
+UA_DPAD_SWAP = "l1"
+# exatos, medidos no RG52 em 22/11/2026 (rg52-desempenho/LEIA-ME.md)
+UA_FUTEX_SPIN = "50"
+UA_GL_PROGCACHE = "1"
+UA_JIT_WARM = "2"
+UA_GC_GROW = "250"
+
+# the Low picture: more of the environment on every handheld (no setup question offers another;
+# UA_PICTURE=high set by hand at the top of port.env skips it): reductions of the picture,
+# never of the game play (docs/porting.md, "The Low picture at launch"), e.g.
+# ASMPATCH_HK_BLUR = "off", UA_RENDER_PIXELS = "560000", UA_PREFS_DEFAULTS (the game's own options)
+[runtime_low]
+
+# more of the environment, only on handhelds with 1 GB of RAM or less (port.env sets it there
+# unless set already), with either picture: what spares memory at a price a bigger handheld
+# need not pay; speedups go in [runtime], for every handheld (docs/porting.md, "Small handhelds")
+[runtime_lowmem]
+
+# the porter's own files (paths relative to this file), copied into setup/: converter plugins
+# (--plugin), managed = assemblies shipped into the game (--managed-file), assembly_patches =
+# [{name, command, files}] ({setup} = the setup folder), hooks = {game|pre_convert|post_convert|
+# post_pack|post_install = "x.sh"} sourced by the setup, extra = files for the port folder
+[files]
+plugins = []
+managed = []
+assembly_patches = []
+hooks = {}
+extra = ["exitwatch.py"]
+
+# commands `port package` runs in this folder first (env PMUNITY, PORT_SRC, BUILD), the files
+# they make put into the port folder (outputs = {"setup/files/x" = "{build}/x"}), and their licences
+# (licenses = {"LICENSE.x.txt" = "path" or "{build}/path"})
+[build]
+commands = []
+outputs = {}
+licenses = {}
+
+# Questions PortMaster's patcher asks before the setup (each answer is kept for later runs), e.g.:
+# [[questions]]
+# id = "TEXTURE_QUALITY"
+# question = "Texture quality? High is what this port is tested with."
+# options = [["medium", "High (recommended)"], ["fast", "Low (shorter setup)"]]
+# default = "medium"
+# convert_set = "textures.quality"        # the answer -> pmunity convert --set textures.quality=<answer>
+# # env = "UA_POINTER"                    # or: the answer -> the game's environment

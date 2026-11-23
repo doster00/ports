@@ -15,7 +15,8 @@ onde vem o que falta. Código gerado a partir do binário de um jogo (recompila�
 | [Blasphemous Delta](ports/blasphemous/) | funciona (cutscenes: parcial) | RG52 Mini |
 | [Burnout 3: Takedown (Xbox, recompilação)](ports/burnout3/) | encerrado | RG52 Mini |
 | [Children of Morta](ports/children-of-morta/) | parado | RG52 Mini |
-| [Cult of the Lamb](ports/cult-of-the-lamb/) | não testado | — |
+| [Cult of the Lamb](ports/cult-of-the-lamb/) | GOG: abre, lento (4–8 fps) | RG52 Mini |
+| [Enter the Gungeon](ports/enter-the-gungeon/) | funciona | RG52 Mini |
 | [Cuphead Delta / Cuphead Lite](ports/cuphead/) | Delta funciona; Lite não testado | RG52 Mini |
 | [Donkey Kong Country Returns (recompilação estática)](ports/dkcr-recomp/) | em andamento | RG52 Mini e R36S (alvo) |
 | [Dwarf Journey](ports/dwarf-journey/) | bloqueado | — |
