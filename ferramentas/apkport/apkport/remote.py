@@ -22,8 +22,11 @@ RUN_DIR = "/tmp/apkport-run"
 
 
 class Device:
+    """Console por SSH. `local` roda tudo nesta maquina (teste do ciclo sem aparelho)."""
+
     def __init__(self, target, password=None, port=22, timeout=10):
-        if "@" not in target:
+        self.local = target == "local"
+        if "@" not in target and not self.local:
             target = "ark@" + target
         self.target, self.password, self.port, self.timeout = target, password, port, timeout
         self.opts = ["-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
@@ -34,20 +37,28 @@ class Device:
         return (["sshpass", "-p", self.password] + cmd) if self.password else cmd
 
     def ssh(self, command, check=True, timeout=120):
-        cmd = self._wrap(["ssh", "-p", str(self.port)] + self.opts + [self.target, command])
+        if self.local:
+            cmd = ["bash", "-c", command]
+        else:
+            cmd = self._wrap(["ssh", "-p", str(self.port)] + self.opts + [self.target, command])
         p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
-        if check and p.returncode == 255:
+        if check and p.returncode == 255 and not self.local:
             raise RuntimeError("SSH falhou para %s: %s" % (self.target, p.stderr.strip()[-300:]))
         return p
 
     def put(self, local, remote, recursive=False, timeout=1800):
-        cmd = self._wrap(["scp", "-P", str(self.port)] + self.opts + (["-r"] if recursive else []) +
-                         [local, "%s:%s" % (self.target, remote)])
+        if self.local:
+            cmd = ["cp"] + (["-r"] if recursive else []) + [local, remote]
+        else:
+            cmd = self._wrap(["scp", "-P", str(self.port)] + self.opts + (["-r"] if recursive else []) +
+                             [local, "%s:%s" % (self.target, remote)])
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
         if p.returncode:
             raise RuntimeError("scp de %s falhou: %s" % (local, p.stderr.strip()[-300:]))
 
     def get(self, remote, local, timeout=300):
+        if self.local:
+            return subprocess.run(["cp", remote, local], capture_output=True).returncode == 0
         cmd = self._wrap(["scp", "-P", str(self.port)] + self.opts + ["%s:%s" % (self.target, remote), local])
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
         return p.returncode == 0
@@ -72,16 +83,37 @@ def probe(dev):
     return dev.helper("probe")
 
 
-def deploy(dev, gen, apks, ports_dir=None, data_dir=None):
-    """Copia o port gerado e os APKs do jogador. Nas tentativas seguintes copia so o que e do port
-    (scripts, flags) e pula o APK se ja estiver la com o mesmo tamanho."""
+def deploy(dev, gen, apks, ports_dir=None, data_dir=None, force=False):
+    """Copia o port gerado e os APKs do jogador. Nas tentativas seguintes pula o APK se ja estiver la
+    com o mesmo tamanho. Nunca sobrescreve um port que o apkport nao criou (sem a marca .apkport),
+    e ao trocar de backend limpa a pasta do port no console, menos os APK/OBB."""
     info = probe(dev)
-    ports_dir = ports_dir or info.get("ports_dir") or "/roms/ports"
+    ports_dir = ports_dir or os.environ.get("APKPORT_PORTS_DIR") or info.get("ports_dir") or "/roms/ports"
     port_dir = gen["port_dir"]
-    for entry in sorted(os.listdir(port_dir)):
-        dev.put(os.path.join(port_dir, entry), ports_dir + "/", recursive=True)
     game = os.path.basename(gen["game_dir"].rstrip("/\\"))
     remote_game = "%s/%s" % (ports_dir, game)
+    mark = "%s:%s" % (gen.get("backend"), gen.get("variant"))
+    q = shlex.quote(remote_game)
+    p = dev.ssh("if [ -d %s ]; then cat %s/.apkport 2>/dev/null || echo SEM-MARCA; else echo NOVO; fi" % (q, q), check=False)
+    state = p.stdout.strip()
+    if state == "SEM-MARCA" and not force:
+        raise RuntimeError("%s ja existe no console e nao foi criado pelo apkport; use outro --name ou --force" % remote_game)
+    if state not in ("NOVO", "SEM-MARCA", mark):
+        # outro backend: tira o que e do port antigo, guarda os dados do jogador
+        dev.ssh("find %s -mindepth 1 -maxdepth 1 ! -iname '*.apk' ! -iname '*.obb' ! -name gamedata -exec rm -rf {} +" % q,
+                check=False)
+    # Como o PortMaster instala: so o launcher e a pasta do jogo vao para ports/; port.json e
+    # gameinfo.xml ficam dentro da pasta do jogo; PORT_PLAN.json e README.md ficam no PC.
+    for entry in sorted(os.listdir(port_dir)):
+        src = os.path.join(port_dir, entry)
+        if entry == game:
+            dev.put(src, ports_dir + "/", recursive=True)
+        elif entry.endswith(".sh"):
+            dev.put(src, ports_dir + "/")
+    for meta in ("port.json", "gameinfo.xml"):
+        if os.path.isfile(os.path.join(port_dir, meta)):
+            dev.put(os.path.join(port_dir, meta), remote_game + "/")
+    dev.ssh("printf '%%s\\n' %s > %s/.apkport" % (shlex.quote(mark), q), check=False)
     data = remote_game + ("/" + data_dir if data_dir else "")
     dev.ssh("mkdir -p %s" % shlex.quote(data))
     copied = []
