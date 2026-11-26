@@ -3,7 +3,9 @@ import argparse
 import json
 import sys
 
-from . import __version__, analyze as an, doctor as doc, plan as pl, port as pt
+import os
+
+from . import __version__, analyze as an, backends as bk, doctor as doc, plan as pl, port as pt
 
 
 def _out(args, obj, text):
@@ -52,6 +54,41 @@ def _t_plan(p):
     return "\n".join(L)
 
 
+def _knob_value(k, v):
+    if k == "flag_files":
+        return [x for x in v.split("+") if x]
+    if v.isdigit():
+        return int(v)
+    return v
+
+
+def _generate(a):
+    r = an.analyze(a.apk)
+    tools = bk.load_tools(dict(x.split("=", 1) for x in a.tool))
+    cand, cands = bk.pick(r, tools, a.backend)
+    knobs = {k: _knob_value(k, v) for k, v in (x.split("=", 1) for x in a.set)}
+    title = a.title or r["manifest"].get("label") or a.name or r["manifest"].get("package") or "Jogo"
+    slug = a.name or pt.slugify(title)
+    os.makedirs(a.out, exist_ok=True)
+    if cand["backend"] in ("portgen-unity", "portgen-gamemaker"):
+        res = bk.generate_portgen(cand, r, a.apk, a.out, title, slug, knobs, tools, a.targets, a.dev)
+    elif cand["backend"] == "apkport":
+        p_ = pl.make_plan(r, a.device)
+        s = pt.scaffold(r, p_, a.out, slug, title, "apkport", a.runtime_dir, False)
+        res = {"backend": "apkport", "variant": cand["variant"], "port_dir": s["port_dir"], "problems": [],
+               "todo": s["todo"], "runtime_missing": s["runtime_missing"], "knobs": knobs}
+    else:
+        raise RuntimeError("backend %s ainda nao implementado no generate (fase 4 do PLANO-V2)" % cand["backend"])
+    run = {"tool": "apkport", "schema": 1, "apk": os.path.abspath(a.apk), "identity": r.get("identity"),
+           "engine": r["engine"]["id"], "unity": r.get("unity"), "candidates": cands,
+           "attempts": [{"n": 1, "backend": res["backend"], "variant": res["variant"], "knobs": knobs,
+                         "port_dir": res["port_dir"], "level": "gerado", "tested_on_device": False}]}
+    with open(os.path.join(os.path.dirname(res["port_dir"].rstrip("/\\")), "apkport-run.json"), "w", encoding="utf-8") as f:
+        json.dump(run, f, indent=1, ensure_ascii=False)
+    res["candidates"] = cands
+    return res
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="apkport", description=__doc__)
     ap.add_argument("--version", action="version", version=__version__)
@@ -73,6 +110,16 @@ def main(argv=None):
     p.add_argument("--device", default="generic"); p.add_argument("--porter", default="apkport")
     p.add_argument("--runtime-dir", help="pasta com os binarios do runtime a copiar para <port>/runtime/")
     p.add_argument("--force", action="store_true")
+    p = cmd("backends", "backends que se aplicam a um APK, em ordem de tentativa, e se as ferramentas estao instaladas")
+    p.add_argument("apk", nargs="?"); p.add_argument("--tool", action="append", default=[], metavar="NOME=PASTA")
+    p = cmd("generate", "gera o port com o melhor backend disponivel (portgen, pmunity ou o scaffold do apkport)")
+    p.add_argument("apk"); p.add_argument("--out", required=True); p.add_argument("--name", help="pasta do port (slug)")
+    p.add_argument("--title", help="nome no menu"); p.add_argument("--backend", default="auto", help="auto ou backend[:variante]")
+    p.add_argument("--tool", action="append", default=[], metavar="NOME=PASTA", help="ex.: portgen=D:/Projetos/ports/portgen")
+    p.add_argument("--set", action="append", default=[], metavar="AJUSTE=VALOR",
+                   help="ajuste do backend (veja `apkport backends`): fps=60, zram=900, swap_ab=1, flag_files=lowmem+cursor")
+    p.add_argument("--targets", default="rg52", help="portgen: rg52, rg43, r36s"); p.add_argument("--device", default="generic")
+    p.add_argument("--runtime-dir"); p.add_argument("--dev", help="estudio (vai para o README/NOTICE)")
     p = cmd("config", "le/altera conf/apkport.ini de um port")
     p.add_argument("port_dir"); p.add_argument("set", nargs="*", metavar="secao.chave=valor")
     p = cmd("validate", "confere o port contra as regras do PortMaster e audita ELF/scripts")
@@ -99,6 +146,21 @@ def main(argv=None):
             _out(a, res, lambda o: "port criado em %s (rota %s)\nfalta no runtime: %s\nA fazer:\n%s" % (
                 o["port_dir"], o["route"], ", ".join(o["runtime_missing"]) or "nada",
                 "\n".join("  - [%s] %s" % (t["id"], t["do"]) for t in o["todo"])))
+        elif a.cmd == "backends":
+            tools = bk.load_tools(dict(x.split("=", 1) for x in a.tool))
+            obj = {"tools": tools, "knobs": bk.KNOBS}
+            if a.apk:
+                obj["candidates"] = bk.candidates(an.analyze(a.apk), tools)
+            _out(a, obj, lambda o: "\n".join(
+                ["ferramentas: " + (", ".join("%s=%s%s" % (k, v["path"], "" if v["ok"] else " (NAO ENCONTRADO)")
+                                              for k, v in o["tools"].items()) or "nenhuma configurada")] +
+                ["%d. %s:%s  %s%s" % (i, c["backend"], c["variant"], c["why"],
+                                      "" if c["available"] else "  [falta a ferramenta %s]" % c["tool"])
+                 for i, c in enumerate(o.get("candidates", []), 1)]))
+        elif a.cmd == "generate":
+            _out(a, _generate(a), lambda o: "port gerado por %s:%s em %s\n%s" % (
+                o["backend"], o["variant"], o["port_dir"],
+                "\n".join("  PROBLEMA: " + x for x in o.get("problems", [])) or "  sem problemas no check"))
         elif a.cmd == "config":
             pairs = dict(x.split("=", 1) for x in a.set)
             c = pt.config_set(a.port_dir, pairs) if pairs else pt.config_get(a.port_dir)
