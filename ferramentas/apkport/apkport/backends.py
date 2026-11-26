@@ -159,4 +159,6 @@ def generate_portgen(cand, report, src, out, title, slug, knobs, tools, targets=
     problems = re.findall(r"PROBLEMA: (.+)", p.stdout)
     return {"backend": cand["backend"], "variant": cand["variant"], "port_dir": port, "game_dir": game,
             "launcher": os.path.join(port, title + ".sh"), "problems": problems, "knobs": knobs,
-            "log_file": "launch.log", "stdout": p.stdout[-2000:]}
+            # run-console.sh para o frontend, roda o jogo e devolve o frontend (o mesmo caminho do menu)
+            "run_cmd": "bash ./run-console.sh 0", "data_dir": None, "log_file": "launch.log",
+            "stdout": p.stdout[-2000:]}

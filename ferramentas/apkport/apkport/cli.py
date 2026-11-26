@@ -4,6 +4,7 @@ import json
 import sys
 
 import os
+import time
 
 from . import __version__, analyze as an, backends as bk, doctor as doc, plan as pl, port as pt
 
@@ -54,6 +55,10 @@ def _t_plan(p):
     return "\n".join(L)
 
 
+def _q(s):
+    return "'" + s.replace("'", "'\\''") + "'"
+
+
 def _knob_value(k, v):
     if k == "flag_files":
         return [x for x in v.split("+") if x]
@@ -76,17 +81,58 @@ def _generate(a):
         p_ = pl.make_plan(r, a.device)
         s = pt.scaffold(r, p_, a.out, slug, title, "apkport", a.runtime_dir, False)
         res = {"backend": "apkport", "variant": cand["variant"], "port_dir": s["port_dir"], "problems": [],
-               "todo": s["todo"], "runtime_missing": s["runtime_missing"], "knobs": knobs}
+               "todo": s["todo"], "runtime_missing": s["runtime_missing"], "knobs": knobs,
+               "game_dir": os.path.join(s["port_dir"], slug), "run_cmd": "bash ../%s" % _q(title + ".sh"),
+               "data_dir": "gamedata", "log_file": "log.txt"}
     else:
         raise RuntimeError("backend %s ainda nao implementado no generate (fase 4 do PLANO-V2)" % cand["backend"])
-    run = {"tool": "apkport", "schema": 1, "apk": os.path.abspath(a.apk), "identity": r.get("identity"),
+    apks = [os.path.join(os.path.dirname(os.path.abspath(a.apk)) if os.path.isfile(a.apk) else a.apk, n)
+            for n in r["input"]["apks"] + r["input"]["obbs"]]
+    run = {"tool": "apkport", "schema": 1, "apk": os.path.abspath(a.apk), "apks": apks, "identity": r.get("identity"),
            "engine": r["engine"]["id"], "unity": r.get("unity"), "candidates": cands,
-           "attempts": [{"n": 1, "backend": res["backend"], "variant": res["variant"], "knobs": knobs,
-                         "port_dir": res["port_dir"], "level": "gerado", "tested_on_device": False}]}
-    with open(os.path.join(os.path.dirname(res["port_dir"].rstrip("/\\")), "apkport-run.json"), "w", encoding="utf-8") as f:
-        json.dump(run, f, indent=1, ensure_ascii=False)
+           "attempts": [dict({k: res.get(k) for k in ("backend", "variant", "port_dir", "game_dir", "run_cmd",
+                                                     "data_dir", "log_file")},
+                             n=1, knobs=knobs, level="gerado", tested_on_device=False)]}
+    res["run_file"] = os.path.join(os.path.dirname(res["port_dir"].rstrip("/\\")), "apkport-run.json")
+    _save_run(res["run_file"], run)
     res["candidates"] = cands
     return res
+
+
+def _save_run(path, run):
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(run, f, indent=1, ensure_ascii=False)
+
+
+def _load_run(path):
+    if os.path.isdir(path):
+        for cand in (os.path.join(path, "apkport-run.json"), os.path.join(os.path.dirname(path.rstrip("/\\")), "apkport-run.json")):
+            if os.path.isfile(cand):
+                path = cand
+                break
+    with open(path, encoding="utf-8") as f:
+        return path, json.load(f)
+
+
+def _device(a):
+    from . import remote
+    return remote.Device(a.device_ssh, password=a.password or os.environ.get("APKPORT_SSH_PASS"))
+
+
+def _try(a):
+    """Instala a ultima tentativa no console, abre, colhe evidencias e registra o nivel."""
+    from . import remote
+    path, run = _load_run(a.run)
+    att = run["attempts"][-1]
+    dev = _device(a)
+    gen = {"port_dir": att["port_dir"], "game_dir": att["game_dir"]}
+    d = remote.deploy(dev, gen, run["apks"], data_dir=att.get("data_dir"))
+    ev_dir = os.path.join(os.path.dirname(path), "evidencias", "tentativa-%d" % att["n"])
+    res = remote.run(dev, d["game_dir"], att["run_cmd"], ev_dir, timeout=a.timeout)
+    att.update({"level": res["level"], "tested_on_device": True, "device": d["probe"].get("model"),
+                "device_os": d["probe"].get("os"), "result": res, "when": time.strftime("%Y-%m-%d %H:%M:%S")})
+    _save_run(path, run)
+    return dict(res, attempt=att["n"], backend=att["backend"], variant=att["variant"], run_file=path)
 
 
 def main(argv=None):
@@ -120,6 +166,15 @@ def main(argv=None):
                    help="ajuste do backend (veja `apkport backends`): fps=60, zram=900, swap_ab=1, flag_files=lowmem+cursor")
     p.add_argument("--targets", default="rg52", help="portgen: rg52, rg43, r36s"); p.add_argument("--device", default="generic")
     p.add_argument("--runtime-dir"); p.add_argument("--dev", help="estudio (vai para o README/NOTICE)")
+    def ssh_args(p):
+        p.add_argument("--device-ssh", required=True, metavar="[USUARIO@]IP", help="console por SSH (usuario padrao: ark)")
+        p.add_argument("--password", help="senha SSH (ou APKPORT_SSH_PASS; precisa de sshpass)")
+
+    p = cmd("probe", "le o console por SSH: modelo, sistema, RAM, armhf, glibc, ffmpeg, pasta de ports")
+    ssh_args(p)
+    p = cmd("try", "instala a ultima tentativa no console, abre, captura a tela e registra o nivel")
+    p.add_argument("run", help="apkport-run.json ou a pasta gerada"); ssh_args(p)
+    p.add_argument("--timeout", type=int, default=180, help="segundos de execucao (o 1o preparo do APK pode demorar)")
     p = cmd("config", "le/altera conf/apkport.ini de um port")
     p.add_argument("port_dir"); p.add_argument("set", nargs="*", metavar="secao.chave=valor")
     p = cmd("validate", "confere o port contra as regras do PortMaster e audita ELF/scripts")
@@ -161,6 +216,16 @@ def main(argv=None):
             _out(a, _generate(a), lambda o: "port gerado por %s:%s em %s\n%s" % (
                 o["backend"], o["variant"], o["port_dir"],
                 "\n".join("  PROBLEMA: " + x for x in o.get("problems", [])) or "  sem problemas no check"))
+        elif a.cmd == "probe":
+            from . import remote
+            _out(a, remote.probe(_device(a)), lambda o: "\n".join("%s=%s" % kv for kv in o.items() if not kv[0].startswith("_")))
+        elif a.cmd == "try":
+            _out(a, _try(a), lambda o: "tentativa %d (%s:%s): nivel %s em %ss%s\n  pico RSS %s MB, memoria livre minima %s MB\n%s\n  log: %s" % (
+                o["attempt"], o["backend"], o["variant"], o["level"], o["elapsed"],
+                (", processo acabou em %ss (codigo %s)" % (o["died_at"], o["exit"])) if o["died_at"] is not None else "",
+                o["peak_rss_mb"], o["min_mem_avail_mb"],
+                "\n".join("  captura %ss: %s %s" % (s["t"], s.get("png") or s.get("result"), s.get("stats") or "")
+                          for s in o["shots"]) or "  sem capturas", o["log"]))
         elif a.cmd == "config":
             pairs = dict(x.split("=", 1) for x in a.set)
             c = pt.config_set(a.port_dir, pairs) if pairs else pt.config_get(a.port_dir)
