@@ -23,7 +23,7 @@
   "routes": {
     "unity": {
       "backend": "portmaster-unity",
-      "source": "https://github.com/ruslan-k/portmaster-unity",
+      "source": "https://github.com/wild1walker/portmaster-unity",
       "effort": "low",
       "summary": "O player Android do proprio jogo (libmain/libunity/libil2cpp ou Mono) carregado no Linux por ua_host/ua_host64. Nada e convertido.",
       "binaries": [
