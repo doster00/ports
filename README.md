@@ -24,15 +24,22 @@ onde vem o que falta. Código gerado a partir do binário de um jogo (recompila�
 | [God of War Collection (patch RG52)](ports/god-of-war-collection/) | funciona; dispensável na 1.8 | RG52 Mini |
 | [Graveyard Keeper](ports/graveyard-keeper/) | pausado | RG52 Mini |
 | [Hades](ports/hades/) | funciona | RG52 Mini, RG43H, R36S |
+| [Haiku, the Robot](ports/haiku-the-robot/) | funciona | R36S |
+| [Infinitevania](ports/infinitevania/) | jogável (30 fps cadenciados) | RG43H |
 | [Killer Instinct (correção para o ki-recomp)](ports/killer-instinct/) | funciona | RG52 Mini |
 | [Level Devil](ports/level-devil/) | funciona, falta teste final | RG52 Mini |
 | [Monster Hunter Tri (correção RG52)](ports/monster-hunter-3/) | funciona | RG52 Mini |
+| [Monster Sanctuary](ports/monster-sanctuary/) | funciona | R36S |
 | [Moonlighter](ports/moonlighter/) | não testado | RG43H |
 | [N-Gage no EKA2L1](ports/eka2l1-ngage/) | funciona (N-Gage clássico) | RG52 Mini |
 | [Need for Speed Underground 2 (tela larga)](ports/nfsu2/) | funciona | RG52 Mini |
+| [New Super Mario Bros. Wii (recompilação + VGX)](ports/nsmbw-recomp/) | funciona no RG43H; R36S lento, pausado | RG43H, R36S |
 | [Otherworld Legends](ports/otherworld-legends/) | não testado | RG52 Mini |
+| [Pokémon Anil (rotação no RG52)](ports/pokemon-anil-rg52/) | não confirmado no RG52 | RG52 Mini |
+| [Raider Kid and the Ruby Chest](ports/raider-kid/) | roda (som/controle não conferidos) | RG43H |
 | [Red Dead Redemption](ports/red-dead-redemption/) | sem imagem | RG52 Mini |
 | [Sea of Stars](ports/sea-of-stars/) | pausado | RG52 Mini |
+| [Skelethrone](ports/skelethrone/) | não testado | — |
 | [Skul: The Hero Slayer](ports/skul/) | funciona (rota Linux) | RG52 Mini, R36S |
 | [The Swords of Ditto](ports/swords-of-ditto/) | parado | RG43V (falta RAM); 2 GB previsto |
 | [UnderMine](ports/undermine/) | funciona, falta teste final | RG52 Mini |
@@ -45,6 +52,9 @@ onde vem o que falta. Código gerado a partir do binário de um jogo (recompila�
 
 - [`ferramentas/apkport`](ferramentas/apkport/): analisa um APK, escolhe a rota e gera o port.
 - [`ferramentas/portgen`](ferramentas/portgen/): gerador de ports Unity (loader NextOS) e GameMaker.
+- [`ferramentas/forceclose`](ferramentas/forceclose/): START + L3 fecha jogos e ports travados no dArkOS.
+
+Ports e ferramentas por doster00.
 
 ## Licenças
 

@@ -1,0 +1,14 @@
+[Unit]
+Description=Force Close: START+L3 fecha o que estiver aberto e volta ao EmulationStation
+After=emulationstation.service
+
+[Service]
+Type=simple
+Environment=FORCECLOSE_CONF=@CONF@
+ExecStart=/usr/bin/python3 /opt/forceclose/forceclose.py
+Restart=always
+RestartSec=3
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

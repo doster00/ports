@@ -1,0 +1,26 @@
+FORCE CLOSE - como instalar
+===========================
+
+Para que serve: fecha qualquer jogo ou port travado e volta para o menu.
+Basta apertar START + L3 (afundar o analogico esquerdo) juntos.
+
+INSTALAR
+1. Coloque o cartao no PC.
+2. Extraia o forceclose.zip dentro da pasta "tools" do cartao.
+3. Coloque o cartao de volta no console e ligue.
+4. No menu, va em Opcoes > Ferramentas > Force Close.
+5. Escolha "Ativar". Pronto!
+
+Ele liga sozinho toda vez que o console liga.
+
+USAR
+Jogo travou ou nao sai? Aperte START + L3 juntos.
+
+DESATIVAR
+Opcoes > Ferramentas > Force Close > "Desativar".
+O console volta a ser como era antes.
+
+ATENCAO
+Fechar assim e como tirar da tomada: o que nao foi salvo no jogo se perde.
+
+Funciona no dArkOS e no ArkOS.

@@ -1,0 +1,74 @@
+.. reading the game's settings and scenes
+.. reading the StreamingAssets bundles
+.. asmpatch --survey
+game: RubyChest
+  data: ~/gk/raiderkid/game/Ruby_Data (150 MB; the build: 198 MB)
+  build: windows, Ruby.exe (x86_64)
+  Unity 6000.0.67f1, mono, .NET 4.x (libmonobdwgc-2.0)
+  graphics APIs: Direct3D11 -> shaders from d3d11
+  scenes: 8; screen [480, 432]; colour space gamma; active input handling: Input System package
+  code: Assembly-CSharp, Coffee.UIParticle.R, Coffee.UIParticle, com.rlabrecque.steamworks.net
+  input: Rewired no; InControl no; Input System yes; legacy Input: none; OnMouse* 0; UI pointer handlers 0; UI selection calls 0
+  verdict: no input code found in the game's assemblies (UI built in scenes only? check the title screen)
+  textures (main data): RGBA32 178 (34 MB), DXT5 2 (3 MB), RGB24 29 (2 MB), DXT5Crunched 4 (0 MB), Alpha8 3 (0 MB)
+
+routes:
+  [yes] android: Unity's Android player (armv7, Mono) on the handheld's 32-bit userland: portmaster-unity's runtime
+        + Direct3D 11 shaders: `shaders.from = ["d3d11"]`, translated on the handheld by pmhlslcc (HLSLcc; the release ships it: `ARCH=arm64 tools/hlslcc/build.sh`)
+        + Windows-only class libraries (unityjit-win32, Unity 2021.2+): the setup takes the Unix ones from the port's Mono donor (`pmu winbcl --donor`): those its own build carries (mscorlib, System, System.Core, ...); the game's others stay the Windows ones (named in patchlog.txt)
+        + no netstandard.dll, which every Android engine module of Unity 6 references: the setup adds Unity's own facade of this version from the port's Mono donor (`pmu winbcl --donor`)
+        + the donor donor-6000.0.67f1-mono-armv7.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 6000.0.67f1 editor> MonoArmv7 <DONORS dir>`)
+  [yes] il2cpp-arm64: the game's code compiled with IL2CPP on the handheld, on Unity's arm64 IL2CPP Android player (for 64-bit-only systems)
+        + the setup compiles the game's code with Unity's IL2CPP on the handheld (`pmu il2cpp --on-device`): one to a few hours on a Cortex-A53, about 1.6 GB free, about 500 - 700 MB of memory, and Wi-Fi: Unity's IL2CPP tools and its arm64 IL2CPP player (with its static libraries), Debian's compilers and .NET, which no donor carries (the one route whose setup downloads)
+        + tested to the title in the arm64 rig with Unity 2017.4 - 2022.3
+        + Unity 2023.1+: its own il2cpp is a native program; Unity 2022.3's .NET il2cpp converts the game's code for this version's libil2cpp and player (docs/il2cpp.md, "Unity 2023.1+"; about 8 MB more downloads)
+  [yes] mono-arm64: the game's own assemblies on Unity's Mono for aarch64 Linux (shipped with the port), in Unity's arm64 Android player (for 64-bit systems; no IL2CPP compile)
+        + the release ships Unity's Mono for the game's Unity line, built for aarch64 Linux (`pmu port package` runs tools/mono64/build-mono.sh, Docker; docs/mono-arm64.md)
+        + tested to the title in the arm64 rig with Unity 2019.4, 2020.3, 2021.3 and 6000.0
+        + the donor donor-6000.0.67f1-il2cpp-arm64.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 6000.0.67f1 editor> Il2cppArm64 <DONORS dir>`)
+        + the donor donor-6000.0.67f1-mono-armv7.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 6000.0.67f1 editor> MonoArmv7 <DONORS dir>`)
+  [no ] box64: the game's own x86-64 Linux player under box64 (tools/box64, `pmu route`)
+        - needs the game's Linux build (this one is windows)
+
+recommended route: android
+donors the port ships (Unity's player; the handheld never downloads it): donor-6000.0.67f1-mono-armv7.apk
+  build each with tools/donor/build.sh <the Unity editor of that version> MonoArmv7|Il2cppArm64 <DONORS dir>
+  (tools/donor/get-editor.sh <version> <dir>: that editor with Android Build Support, unpacked on a Mac);
+  `port package` takes them from --donors DIR or $DONORS (docs/porting.md, "Donors")
+- Input System package (Input System package): its desktop build has no layout for the Android player's pads: asmpatch's inputsystem-android patch registers them (docs/input.md)
+- native plugins: steam_api64.dll: Steamworks: the runtime has a stub (Steam not running: SteamAPI_Init fails, most games go on)
+- P/Invoke into steam_api64 (com.rlabrecque.steamworks.net): each needs an ARM library or a stub
+- services: Steamworks
+- 4 crunched textures: as ASTC (the textures step) they take their full size on the card (several times the crunched size)
+
+port config (port new starts from these): {"android_data": {"asmpatch": "auto"}, "convert": {"shaders": {"from": ["d3d11"]}}}
+
+asmpatch --survey:
+  input survey of ~/gk/raiderkid/game/Ruby_Data/Managed
+  
+  Rewired: no
+  InControl: no
+  Input System package: Unity.InputSystem.dll, 56 call sites in game code (RubyInput.get_GamepadOn, RubyInput.GetKeyDisplayName, RubyInput.get_Keyboards, RubyInput.GetKey, ...)
+    -> asmpatch inputsystem-android (a desktop build has no layout for the Android player's pads; keyboard, mouse and touch need nothing)
+  legacy Input (UnityEngine.Input):
+    axes/buttons       0
+    keys               0
+    mouse              0
+    touch              0
+    joystick names     0
+  mouse messages (OnMouse*): 0
+  UI pointer handlers (IPointer*/IDrag*/IScroll*): 0
+  UI navigation: 0 handler types, 0 selection calls (SetSelectedGameObject/Select)
+  text entry (InputField, TMP_InputField, TouchScreenKeyboard): 0
+  pointer locked (Cursor.lockState = Locked): 1 (GameManager.Update)
+  UI hit tests of its own (Raycast, RaycastAll outside an input module, at no mouse or touch position): 0
+  
+  verdict: no input code found in the game's assemblies (UI built in scenes only? check the title screen)
+    the game locks the system pointer in places (mouse look, or a cursor of its own there): while it is locked the game
+    reads mouse motion, not the pointer's position
+  
+  file access (paths the code reads and where they reach):
+    persistentDataPath       3 reads, 3 reach System.IO/native (writes): File.Delete (write), File.Exists, File.Move (write), File.Open, File.Replace (write)
+        Assembly-CSharp.dll: SaveData..cctor
+        Assembly-CSharp.dll: SaveData..cctor
+        Assembly-CSharp.dll: SaveData..cctor

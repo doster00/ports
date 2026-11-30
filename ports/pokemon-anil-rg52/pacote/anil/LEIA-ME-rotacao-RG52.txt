@@ -1,0 +1,17 @@
+Pokemon Anil v4.14 (pacote R36SPORTSBR) - correcao da imagem deitada no RG52 Mini
+
+Como instalar: extraia este zip dentro da pasta ports, aceitando substituir os arquivos.
+Muda so anil/launch.sh e acrescenta anil/runtime/rg52rot.so.
+
+O que faz: o mkxp-z do port traz o SDL2 embutido, que nao gira a imagem no painel retrato
+(720x1280) do RG52 Mini. O rg52rot.so informa o painel como paisagem e desenha cada quadro
+girado. Em telas paisagem (R36S, RG43H) ele nao faz nada.
+
+Versao 2: o giro padrao agora e 270 graus (a versao 1 usava 90 e a imagem saia de cabeca para baixo).
+Se ainda sair de cabeca para baixo: no launch.sh troque RG52ROT_DIR:-270 por RG52ROT_DIR:-90.
+So valem 90 ou 270, sem sinal de menos.
+Para desligar: export RG52ROT=0
+
+Testado: no RG43H (tela paisagem) o jogo abre normalmente com a correcao.
+NAO testado no RG52 Mini (nao tenho mais o aparelho): falta confirmar la.
+Fonte: runtime/rg52rot.c

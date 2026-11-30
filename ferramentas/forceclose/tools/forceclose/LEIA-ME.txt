@@ -1,0 +1,58 @@
+Force Close - fechar a forca jogos e ports travados
+==================================================
+
+Aperte START + L3 (afunde o analogico esquerdo) juntos: tudo o que foi aberto depois de
+ligar o console e fechado, e o console volta ao EmulationStation como estava no boot. Serve para ports
+que nao saem com SELECT+START, que travam a tela ou que deixam o EmulationStation parado.
+
+Instalar
+  1. Copie "Force Close.sh" e a pasta "forceclose" para a pasta tools do cartao (no console:
+     /opt/system/Tools).
+  2. No EmulationStation: Opcoes -> Ferramentas -> Force Close -> Ativar o Force Close.
+     Uma vez basta: o servico sobe sozinho a cada vez que o console liga.
+
+Na ferramenta (Opcoes -> Ferramentas -> Force Close)
+  - Ativar: liga o START + L3 e o servico passa a subir sozinho a cada boot.
+  - Desativar: o console volta a ser como era antes (o servico para e nao sobe no boot).
+
+Opcoes avancadas (opcional): tools/forceclose/forceclose.conf, editavel tambem no PC; vale em ate
+  3 segundos, sem reiniciar.
+  SEGURAR=0         segundos que START + L3 precisam ficar apertados juntos (0 = na hora)
+  SELECT_START=0    1 liga a reserva de SELECT + START (abaixo)
+
+O que acontece ao apertar START + L3
+  1. Pede para fechar tudo o que o EmulationStation abriu (jogos, ports, gptokeyb...); depois de 2 s
+     fecha a forca o que sobrou.
+  2. Para os servicos temporarios criados depois do boot (ports que param o EmulationStation e rodam
+     por fora).
+  3. Fecha processos de ports que ficaram soltos (caminhos em /roms, /tmp, PortMaster). Sessoes de
+     login e SSH nao sao tocadas.
+  4. Desmonta runtimes do PortMaster que ficaram montadas (squashfs).
+  5. Fecha a janela de mensagens do PortMaster se ela tiver ficado presa.
+  6. Volta CPU e GPU ao modo normal (perfnorm) e repoe o brilho se ele ficou zerado.
+  7. Reinicia o EmulationStation.
+  Se nada estiver aberto, nao faz nada.
+
+SELECT + START em qualquer port (opcional, desligado por padrao: SELECT_START=1 no forceclose.conf)
+  Muitos ports saem com SELECT+START (pelo gptokeyb, pelo RetroArch ou por conta propria), mas nem
+  todos. Com essa opcao ligada, SELECT+START passa a funcionar em qualquer um, sem atrapalhar quem
+  ja sai sozinho:
+  - ao apertar, ele espera 4 s. Se o jogo comecou a fechar nesse tempo, so confere depois de 20 s e
+    completa a limpeza se o EmulationStation nao voltou ou se sobrou algo;
+  - se nada fechou em 4 s, ninguem tratou o combo: ele fecha tudo como no START+L3.
+
+Atencao
+  - E como tirar o jogo da tomada: o que nao foi salvo se perde. Use quando o jogo travar ou nao
+    sair do jeito normal.
+  - Com a opcao de SELECT+START ligada, um jogo que use SELECT+START juntos para outra coisa (raro)
+    fecha 4 s depois.
+  - Um jogo que use START+L3 juntos tambem fecha (se for o caso, aumente SEGURAR no forceclose.conf).
+
+Requisitos
+  EmulationStation rodando como servico do systemd ("emulationstation"), python3 e dialog: dArkOS e
+  ArkOS. Testado no RG52 Mini com dArkOS.
+
+Diagnostico (por SSH)
+  journalctl -u forceclose                                   o que o servico viu e fez
+  sudo python3 /opt/forceclose/forceclose.py --simular       mostra o que faria agora, sem fazer
+  sudo python3 /opt/forceclose/forceclose.py --agora         executa a acao uma vez

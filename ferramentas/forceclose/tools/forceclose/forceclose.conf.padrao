@@ -1,0 +1,12 @@
+# Opcoes do Force Close. Pode editar no PC ou no console: vale em ate 3 segundos, sem reiniciar.
+# 1 = ligado, 0 = desligado.
+
+# Apertar START + L3 (apertar o analogico esquerdo) juntos fecha tudo e volta ao EmulationStation.
+START_L3=1
+
+# Opcional, desligado por padrao: SELECT + START tambem fecha o port que nao sai sozinho
+# (espera 4 s para ver se ele mesmo sai). 1 liga.
+SELECT_START=0
+
+# Tempo, em segundos, que START + L3 precisam ficar apertados juntos (0 = na hora; ate 10).
+SEGURAR=0

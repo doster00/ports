@@ -1,0 +1,97 @@
+.. reading the game's settings and scenes
+.. reading the StreamingAssets bundles
+.. asmpatch --survey
+game: Infinitevania
+  data: ~/gk/infinitevania/game/Infinitevania_Data (2667 MB; the build: 2708 MB)
+  build: windows, Infinitevania.exe (x86_64)
+  Unity 2022.3.62f3, mono, .NET 4.x (libmonobdwgc-2.0)
+  graphics APIs: Direct3D11 -> shaders from d3d11
+  scenes: 12; screen [3840, 2160]; colour space linear; active input handling: both
+  code: AllIn1SpriteShaderAssembly, Assembly-CSharp-firstpass, Assembly-CSharp, Cinemachine, DOTween, FMODUnity, FMODUnityResonance, Newtonsoft.Json, ...
+  input: Rewired no; InControl no; Input System yes; legacy Input: axes/buttons 4, mouse 1, touch 2; OnMouse* 4; UI pointer handlers 2; UI selection calls 2
+  UI input modules in scenes: Unity UI, Input System package
+  verdict: needs a mouse: the Input System's Mouse.current is used with no null check (AllIn1SpriteShader.AllIn1InputSystem.GetMouseXAxis, AllIn1SpriteShader.AllIn1InputSystem.GetMouseYAxis, AllIn1SpriteShader.AllIn1InputSystem.GetMouseScroll): UA_POINTER=1
+  textures (main data): RGBA32 1443 (2070 MB), RGB24 240 (156 MB), Alpha8 126 (41 MB), DXT5 19 (23 MB), DXT1 18 (12 MB)
+  StreamingAssets: 17 bundles (18 MB)
+    shaders: 17 with Direct3D 11
+    textures: RGBA32 574 (557 MB), Alpha8 7 (50 MB), DXT5 2 (0 MB), DXT1 2 (0 MB)
+
+routes:
+  [yes] android: Unity's Android player (armv7, Mono) on the handheld's 32-bit userland: portmaster-unity's runtime
+        + Direct3D 11 shaders: `shaders.from = ["d3d11"]`, translated on the handheld by pmhlslcc (HLSLcc; the release ships it: `ARCH=arm64 tools/hlslcc/build.sh`)
+        + Windows-only class libraries (unityjit-win32, Unity 2021.2+): the setup takes the Unix ones from the port's Mono donor (`pmu winbcl --donor`): those its own build carries (mscorlib, System, System.Core, ...); the game's others stay the Windows ones (named in patchlog.txt)
+        + the donor donor-2022.3.62f3-mono-armv7.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 2022.3.62f3 editor> MonoArmv7 <DONORS dir>`)
+  [yes] il2cpp-arm64: the game's code compiled with IL2CPP on the handheld, on Unity's arm64 IL2CPP Android player (for 64-bit-only systems)
+        + the setup compiles the game's code with Unity's IL2CPP on the handheld (`pmu il2cpp --on-device`): one to a few hours on a Cortex-A53, about 1.6 GB free, about 500 - 700 MB of memory, and Wi-Fi: Unity's IL2CPP tools and its arm64 IL2CPP player (with its static libraries), Debian's compilers and .NET, which no donor carries (the one route whose setup downloads)
+        + tested to the title in the arm64 rig with Unity 2017.4 - 2022.3
+  [yes] mono-arm64: the game's own assemblies on Unity's Mono for aarch64 Linux (shipped with the port), in Unity's arm64 Android player (for 64-bit systems; no IL2CPP compile)
+        + the release ships Unity's Mono for the game's Unity line, built for aarch64 Linux (`pmu port package` runs tools/mono64/build-mono.sh, Docker; docs/mono-arm64.md)
+        + tested to the title in the arm64 rig with Unity 2019.4, 2020.3, 2021.3 and 6000.0
+        + the donor donor-2022.3.62f3-il2cpp-arm64.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 2022.3.62f3 editor> Il2cppArm64 <DONORS dir>`)
+        + the donor donor-2022.3.62f3-mono-armv7.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 2022.3.62f3 editor> MonoArmv7 <DONORS dir>`)
+  [no ] box64: the game's own x86-64 Linux player under box64 (tools/box64, `pmu route`)
+        - needs the game's Linux build (this one is windows)
+
+recommended route: android
+donors the port ships (Unity's player; the handheld never downloads it): donor-2022.3.62f3-mono-armv7.apk
+  build each with tools/donor/build.sh <the Unity editor of that version> MonoArmv7|Il2cppArm64 <DONORS dir>
+  (tools/donor/get-editor.sh <version> <dir>: that editor with Android Build Support, unpacked on a Mac);
+  `port package` takes them from --donors DIR or $DONORS (docs/porting.md, "Donors")
+warning: 2783 MB of uncompressed textures (RGBA32 2017, RGB24 240; main data and StreamingAssets bundles): on a handheld with 1 GB of RAM the game, the system and these share it, and the scenes that load many of them may not fit. The textures step (convert.steps += "textures"; docs/porting.md, "Small handhelds (1 GB)") re-encodes them as ASTC 4x4, a quarter of RGBA32's memory (slightly different pixels, a longer setup); try the port on a 1 GB handheld first, watching log.txt's memory
+- StreamingAssets read as files (asmpatch: reads of Application.streamingAssetsPath reach System.IO): android_data.streaming_assets = "both" puts them beside the APK (Game_Data/StreamingAssets/, 112.7 MB, also in the OBB) and asmpatch's streaming-assets patch gives those reads that folder
+- the code uses the Input System's Mouse.current with no null check (AllIn1SpriteShader.AllIn1InputSystem.GetMouseXAxis, AllIn1SpriteShader.AllIn1InputSystem.GetMouseYAxis, AllIn1SpriteShader.AllIn1InputSystem.GetMouseScroll): a handheld has no mouse unless pointer mode presents one, else those throw NullReferenceException (every frame from an Update): UA_POINTER=1; if the game draws its own cursor, also UA_POINTER_CURSOR=0
+- Input System package (both): its desktop build has no layout for the Android player's pads: asmpatch's inputsystem-android patch registers them (docs/input.md)
+- text input (TextMeshPro InputField, TMPro.TMP_InputField in scenes): Unity's soft keyboard opens ua_host's on-screen keyboard (the pad types); UA_OSK = "done" in runtime answers it at once where text does not matter (docs/input.md)
+- linear colour space: with the SDL display, UA_DISPLAY_SRGB=1 (docs/runtime.md)
+- video: 5 VideoPlayers in the main data, clips {'vp8': 4}: android-data adds Hidden/VideoDecodeAndroid (keep android_data.video_shader on); VP8/VP9 and H.264 decode built in, AAC/HEVC/MP3 only with the system's libavcodec (else silent)
+- native plugins: fmodstudio.dll: FMOD: needs an ARM (armhf) build of FMOD; without it the game is silent or stops; lib_burst_generated.dll: Burst: falls back to the managed code (slower, same results); resonanceaudio.dll: not shipped: a game that calls it needs an ARM build; steam_api64.dll: Steamworks: the runtime has a stub (Steam not running: SteamAPI_Init fails, most games go on)
+- P/Invoke into fmodstudio (FMODUnity), sdkencryptedappticket64 (com.rlabrecque.steamworks.net), steam_api64 (com.rlabrecque.steamworks.net): each needs an ARM library or a stub
+- services: FMOD Studio, Steamworks, Unity Ads / IAP / Analytics
+- BC/DXT textures decode to about 191 MB of RGBA on the handheld (its GPU cannot sample them): more than a 1 GB device can hold next to the game. The textures step is suggested (convert.steps), re-encoding them as ASTC at the GPU's own size; remove it only for a device with the memory to spare
+- 2708 MB: the handheld's setup needs about 2-3 times that free while it runs
+
+port config (port new starts from these): {"android_data": {"asmpatch": "auto", "streaming_assets": "both"}, "convert": {"shaders": {"from": ["d3d11"]}, "steps": ["shaders", "settings", "audio", "quality", "textures"]}, "runtime": {"UA_POINTER": "1"}}
+
+asmpatch --survey:
+  input survey of ~/gk/infinitevania/game/Infinitevania_Data/Managed
+  
+  Rewired: no
+  InControl: no
+  Input System package: Unity.InputSystem.dll, 577 call sites in game code (AllIn1SpriteShader.AllIn1InputSystem.GetKeyDown, AllIn1SpriteShader.AllIn1InputSystem.GetKey, AllIn1SpriteShader.AllIn1InputSystem.GetMouseXAxis, AllIn1SpriteShader.AllIn1InputSystem.GetMouseYAxis, ...)
+    -> asmpatch inputsystem-android (a desktop build has no layout for the Android player's pads; keyboard, mouse and touch need nothing)
+    Mouse.current / Pointer.current: 9 reads (AllIn1SpriteShader.AllIn1InputSystem.GetMouseXAxis, AllIn1SpriteShader.AllIn1InputSystem.GetMouseYAxis, AllIn1SpriteShader.AllIn1InputSystem.GetMouseScroll, CreditsMenuScrollController.GetMouseWheelDelta, ...)
+    used with no null check in 3 methods (AllIn1SpriteShader.AllIn1InputSystem.GetMouseXAxis, AllIn1SpriteShader.AllIn1InputSystem.GetMouseYAxis, AllIn1SpriteShader.AllIn1InputSystem.GetMouseScroll): a handheld has no mouse unless pointer
+    mode presents one (UA_POINTER=1); without it these throw NullReferenceException (every frame from an Update)
+  legacy Input (UnityEngine.Input):
+    axes/buttons       8 (FirstPersonController.GetLookInput, FirstPersonController.GetMovementInput, JumpHeight.Update, CinemachineTouchInputMapper.GetInputAxis, ...)
+    keys               0
+    mouse              1 (DialogueController.Update)
+    touch              3 (CinemachineTouchInputMapper.GetInputAxis)
+    joystick names     0
+  mouse messages (OnMouse*): 4 (FMODUnity.EventHandler.OnMouseEnter, FMODUnity.EventHandler.OnMouseExit, FMODUnity.EventHandler.OnMouseDown, FMODUnity.EventHandler.OnMouseUp)
+  UI pointer handlers (IPointer*/IDrag*/IScroll*): 1 (CreditsMenuScrollController)
+  UI navigation: 7 handler types, 45 selection calls (SetSelectedGameObject/Select) (DialogueControl.Update, DialogueControl.Pause, Checkpoint.Save, DiarySettings.SelectButtonByCollectibleId, ...)
+  text entry (InputField, TMP_InputField, TouchScreenKeyboard): 9 (PlayerRankingUI.OnEnable, PlayerRankingUI.ConfirmPlayerName, VirtualKeyboardKey.OnPress) -> the soft keyboard opens ua_host's on-screen keyboard
+  pointer locked (Cursor.lockState = Locked): 1 (FirstPersonController.Start)
+  UI hit tests of its own (Raycast, RaycastAll outside an input module, at no mouse or touch position): 0
+  
+  verdict: needs a mouse: the Input System's Mouse.current is used with no null check (AllIn1SpriteShader.AllIn1InputSystem.GetMouseXAxis, AllIn1SpriteShader.AllIn1InputSystem.GetMouseYAxis, AllIn1SpriteShader.AllIn1InputSystem.GetMouseScroll): UA_POINTER=1
+    (pointer mode's Android mouse); if the game draws its own cursor, also UA_POINTER_CURSOR=0
+    the game locks the system pointer in places (mouse look, or a cursor of its own there): while it is locked the game
+    reads mouse motion, not the pointer's position
+  
+  file access (paths the code reads and where they reach):
+    streamingAssetsPath      7 reads, 2 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.Exists, File.Delete (write), File.Exists, File.ReadAllBytes, File.ReadAllText, File.WriteAllText (write), XDocument.get_Declaration, ...; Unity APIs: AssetBundle.LoadFromFileAsync, UnityWebRequest.GetResponseHeader, UnityWebRequest.ctor, UnityWebRequestAssetBundle.GetAssetBundle
+        Unity.Addressables.dll: UnityEngine.AddressableAssets.AddressablesImpl.get_PlayerBuildDataPath
+        Unity.Services.Core.Configuration.dll: Unity.Services.Core.Configuration.StreamingAssetsUtils.GetFileTextFromStreamingAssetsAsync
+    dataPath                 5 reads, 0 reach System.IO/native
+    persistentDataPath      15 reads, 10 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.Delete (write), Directory.Exists, Directory.GetFiles, File.Copy (write), File.Delete (write), File.Exists, File.Move (write), ...
+        Assembly-CSharp.dll: GameSavePaths.get_SaveDirectory
+        Assembly-CSharp.dll: GameSavePaths.get_SaveDirectory
+        Assembly-CSharp.dll: GameSavePaths.CopyLegacyFiles
+        Assembly-CSharp.dll: GameSavePaths.CopyLegacyFiles
+        Assembly-CSharp.dll: GameSavePaths.CopyLegacyFile
+        Unity.Services.Analytics.dll: Unity.Services.Analytics.Internal.DiskCache..ctor
+        ... 4 more
+    working directory        1 reads, 0 reach System.IO/native
+    -> StreamingAssets read with System.IO: android-data --streaming-assets both (asmpatch streaming-assets), or loose (streaming-assets-all)
