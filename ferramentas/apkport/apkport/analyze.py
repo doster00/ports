@@ -26,9 +26,24 @@ DEX_MARKERS = [
     (b"com/google/firebase", "firebase"),
     (b"com/google/android/play/core", "play-core/asset-delivery"),
     (b"com/pairip/licensecheck", "pairip-licensecheck"),
+    (b"com/pairip", "pairip"),
     (b"com/unity3d/ads", "unity-ads"),
     (b"com/google/android/vending/licensing", "play-licensing(LVL)"),
+    (b"AntiPiracy", "anti-piracy"),
 ]
+# Indicadores de repack de terceiros (do portgen): sao so avisos, para saber a origem durante o teste.
+REPACK_LIBS = {
+    "libAPKVISION.so": "repack de terceiros (APKVISION)",
+    "libstub.so": "possivel repack de terceiros (libstub)",
+}
+REPACK_NAME = re.compile(r"(?i)(^|[-_.])(mod|mods|modded|cracked|apkvision)([-_.]|$)")
+# Familias de runtime (trilhas do NextOS): o que o jogo precisa para rodar, alem do nome da engine.
+RUNTIME_FAMILY = {
+    "unity": "unity", "gamemaker": "gamemaker", "godot": "godot", "love": "love",
+    "xamarin-monogame": "mono-android", "renpy": "renpy", "haxe-lime": "haxe-lime",
+    "cocos2dx": "cocos2d-x", "native-activity": "native-android", "native-jni": "native-android",
+    "sdl": "native-android", "unreal": "native-android", "defold": "native-android", "solar2d": "native-android",
+}
 
 
 class ApkSet:
@@ -56,6 +71,7 @@ class ApkSet:
             raise ValueError("entrada nao suportada (use .apk, .xapk, .apks, .zip ou pasta): " + path)
         if not self.apks:
             raise ValueError("nenhum .apk encontrado em " + path)
+        self._keep_one_package()
         self.zips = [zipfile.ZipFile(a) for a in self.apks]
         self.index = {}
         for zi, z in enumerate(self.zips):
@@ -64,6 +80,31 @@ class ApkSet:
         self.base = next((z for z in self.zips if "AndroidManifest.xml" in z.namelist()
                           and any(n.startswith("classes") or n.startswith("assets/") for n in z.namelist())),
                          self.zips[0])
+
+    def _keep_one_package(self):
+        """Numa pasta com APKs de jogos diferentes, fica com o pacote do APK base (sem split)."""
+        info = []
+        for a in self.apks:
+            try:
+                with zipfile.ZipFile(a) as z:
+                    m = binfmt.manifest_summary(z.read("AndroidManifest.xml"))
+            except (OSError, KeyError, zipfile.BadZipFile, ValueError, IndexError) as e:
+                self.notes.append("%s ignorado (%s)" % (os.path.basename(a), e.__class__.__name__))
+                continue
+            info.append((a, m.get("package"), m.get("split")))
+        bases = [p for _a, p, sp in info if p and not sp]
+        pkgs = [p for _a, p, _sp in info if p]
+        if not pkgs:
+            self.apks = [a for a, _p, _sp in info] or self.apks
+            return
+        main = bases[0] if bases else max(set(pkgs), key=pkgs.count)
+        keep = []
+        for a, p, _sp in info:
+            if p == main:
+                keep.append(a)
+            else:
+                self.notes.append("%s ignorado (pacote %s, nao %s)" % (os.path.basename(a), p, main))
+        self.apks = keep or self.apks
 
     def _scan_dir(self, d):
         for root, _dirs, files in os.walk(d):
@@ -105,20 +146,61 @@ def _sha256(path):
     return h.hexdigest()
 
 
+IDENTITY_LIBS = ("libil2cpp.so", "libunity.so", "libmain.so", "libyoyo.so", "libgodot_android.so",
+                 "liblove.so", "libmonosgen-2.0.so", "libmono.so")
+
+
+def _identity(s, manifest, libs):
+    """Identidade do jogo pelo conteudo (ideia do NXExtract): pacote, versao e hash das libs e dados
+    principais. Nao depende do nome do arquivo nem da assinatura do APK."""
+    def sha(name):
+        h = hashlib.sha256()
+        with s.open(name) as f:
+            for b in iter(lambda: f.read(1 << 20), b""):
+                h.update(b)
+        return h.hexdigest()
+
+    key = {}
+    for l in libs:
+        if os.path.basename(l) in IDENTITY_LIBS:
+            key[l] = sha(l)
+    for n in ("assets/bin/Data/Managed/Metadata/global-metadata.dat", "assets/game.droid", "assets/game.love"):
+        if n in s.index:
+            key[n] = sha(n)
+    return {"package": manifest.get("package"), "version_code": manifest.get("version_code"),
+            "version_name": manifest.get("version_name"), "files": key}
+
+
+def _unity_version_from_lib(blob):
+    """Versao do Unity gravada no libunity.so (do portgen): a maior versao final (f) encontrada."""
+    found = [m.decode() for m in re.findall(rb"(?<![0-9.])((?:20[12]\d|6000)\.\d+\.\d+[abfp]\d+)", blob)]
+    pool = [v for v in found if re.search(r"f\d+$", v)] or found
+    return max(pool, key=lambda v: [int(x) for x in re.findall(r"\d+", v)]) if pool else None
+
+
 def _unity_info(s, libs):
-    u = {"backend": None, "version": None, "il2cpp_metadata": None, "metadata_version": None}
+    u = {"backend": None, "version": None, "version_source": None, "il2cpp_metadata": None,
+         "metadata_version": None, "load_libs": []}
     names = set(os.path.basename(l) for l in libs)
+    all_libs = set(os.path.basename(n) for n in s.names() if n.startswith("lib/") and n.endswith(".so"))
     if "libil2cpp.so" in names:
         u["backend"] = "il2cpp"
-    elif names & {"libmono.so", "libmonobdwgc-2.0.so"}:
+    elif all_libs & {"libmono.so", "libmonobdwgc-2.0.so", "libmonosgen-2.0.so"}:
         u["backend"] = "mono"
     for cand in ("assets/bin/Data/globalgamemanagers", "assets/bin/Data/data.unity3d",
                  "assets/bin/Data/mainData", "assets/bin/Data/unity default resources"):
         if cand in s.index:
             m = binfmt.UNITY_VER.search(s.read(cand, 4096))
             if m:
-                u["version"] = m.group(1).decode()
+                u["version"], u["version_source"] = m.group(1).decode(), cand
                 break
+    if not u["version"]:
+        lib = next((l for l in libs if l.endswith("/libunity.so")), None)
+        if lib:
+            u["version"] = _unity_version_from_lib(s.read(lib))
+            u["version_source"] = lib if u["version"] else None
+    if "lib_burst_generated.so" in names:
+        u["load_libs"].append("lib_burst_generated.so")
     md = "assets/bin/Data/Managed/Metadata/global-metadata.dat"
     if u["backend"] == "il2cpp":
         u["il2cpp_metadata"] = md in s.index
@@ -133,18 +215,33 @@ def _unity_info(s, libs):
 
 
 def _gamemaker_info(s):
-    g = {"data_file": None, "yyc": None, "extensions": [], "chunks": {}}
+    g = {"data_file": None, "data_in": None, "yyc": None, "extensions": [], "chunks": {}}
+
+    def read_chunks(f):
+        ch = binfmt.gamemaker_chunks(f)
+        g["chunks"] = {k: v for k, v in ch.items() if not k.startswith("_")}
+        g["yyc"] = ch.get("CODE", 0) == 0
+        ext = ch.get("_EXTN", b"")
+        g["extensions"] = sorted(set(m.decode("latin-1") for m in
+                                     re.findall(rb"[A-Za-z][A-Za-z0-9_]{3,40}(?=\x00)", ext)))[:40]
+
     for cand in ("assets/game.droid", "assets/game.unx", "assets/data.win"):
         if cand in s.index:
-            g["data_file"] = cand
+            g["data_file"], g["data_in"] = cand, "apk"
             with s.open(cand) as f:
-                ch = binfmt.gamemaker_chunks(f)
-            g["chunks"] = {k: v for k, v in ch.items() if not k.startswith("_")}
-            g["yyc"] = ch.get("CODE", 0) == 0
-            ext = ch.get("_EXTN", b"")
-            g["extensions"] = sorted(set(m.decode("latin-1") for m in
-                                         re.findall(rb"[A-Za-z][A-Za-z0-9_]{3,40}(?=\x00)", ext)))[:40]
-            break
+                read_chunks(f)
+            return g
+    # jogos grandes trazem o game.droid dentro do OBB (portgen)
+    for o in s.obbs:
+        try:
+            with zipfile.ZipFile(o) as z:
+                if "assets/game.droid" in z.namelist():
+                    g["data_file"], g["data_in"] = "assets/game.droid", os.path.basename(o)
+                    with z.open("assets/game.droid") as f:
+                        read_chunks(f)
+                    return g
+        except (OSError, zipfile.BadZipFile):
+            s.notes.append("%s: OBB invalido" % os.path.basename(o))
     return g
 
 
@@ -183,6 +280,8 @@ def detect_engine(s, libs, lib_names, elfs, manifest):
         return "html5", ["assets/www/index.html (Cordova/WebView)"]
     if has("libCore.so") and any(x.startswith("assets/META-INF/AIR") for x in names):
         return "adobe-air", ["Adobe AIR"]
+    if has("liblime.so") and has("libApplicationMain.so"):
+        return "haxe-lime", ["lib liblime.so + libApplicationMain.so (Haxe/Lime; confirmar hxcpp)"]
     if "assets/game.projectc" in names or "assets/game.arcd" in names:
         return "defold", ["assets/game.projectc"]
     if has("libSDL2.so", "libSDL3.so"):
@@ -239,16 +338,24 @@ def analyze(path, deep=True):
             ext_count[e] = ext_count.get(e, 0) + 1
         top_ext = dict(sorted(ext_count.items(), key=lambda kv: -kv[1])[:12])
 
+        all_lib_names = set(os.path.basename(n) for n in names if n.startswith("lib/") and n.endswith(".so"))
+        repack = [why for lib, why in REPACK_LIBS.items() if lib in all_lib_names]
+        repack += ["nome de arquivo indica APK modificado (%s)" % os.path.basename(a)
+                   for a in s.apks if REPACK_NAME.search(os.path.basename(a))]
         r = {
-            "tool": "apkport", "schema": 1,
+            "tool": "apkport", "schema": 2,
             "input": {"path": s.path, "apks": [os.path.basename(a) for a in s.apks],
                       "obbs": [os.path.basename(o) for o in s.obbs],
                       "sha256": _sha256(s.apks[0]) if deep else None,
-                      "size_mb": round(sum(os.path.getsize(a) for a in s.apks) / 1e6, 1)},
+                      "size_mb": round(sum(os.path.getsize(a) for a in s.apks) / 1e6, 1),
+                      "notes": list(s.notes)},
+            "identity": _identity(s, manifest, libs) if deep else None,
             "manifest": manifest,
             "abis": {a: len(v) for a, v in abis.items()},
             "abi_selected": arm_abi,
             "engine": {"id": engine, "evidence": evidence},
+            "runtime_family": RUNTIME_FAMILY.get(engine, "none"),
+            "repack": repack,
             "native_libs": [{"name": os.path.basename(l), "size_kb": s.size(l) // 1024,
                              "needed": elfs.get(l, {}).get("needed", []),
                              "undefined_count": len(elfs.get(l, {}).get("undefined", [])),
@@ -294,7 +401,13 @@ def _flags(r):
     if r["abi_selected"] in ("armeabi-v7a", "armeabi"):
         add("warn", "armhf-only", "Somente 32 bits (armeabi-v7a): exige userland armhf no firmware (ld-linux-armhf.so.3).")
     ids = {m["id"] for m in r["middleware"]}
-    if "pairip" in ids or "pairip-licensecheck" in r["java_dependencies"]:
+    for why in r.get("repack", []):
+        add("warn", "repack", why + ": confirme a reproducao com uma copia original")
+    if "anti-piracy" in r["java_dependencies"]:
+        add("warn", "anti-piracy", "Classe AntiPiracy no dex: se o jogo parar numa verificacao, pare o port (nao contornar).")
+    if "com.android.vending.CHECK_LICENSE" in r["manifest"].get("permissions", []):
+        add("warn", "check-license", "O manifest pede CHECK_LICENSE: se o jogo parar em verificacao de licenca, pare o port (nao contornar).")
+    if "pairip" in ids or "pairip-licensecheck" in r["java_dependencies"] or "pairip" in r["java_dependencies"]:
         add("warn", "pairip", "Protecao pairip detectada: o lado Java/dex nao roda no port e um loader da .so pode falhar; "
                                "rotas que usam so os dados do jogo com um motor proprio nao dependem dela.")
     if "play-core/asset-delivery" in r["java_dependencies"] and not r["input"]["obbs"] and len(r["input"]["apks"]) == 1:
@@ -318,6 +431,12 @@ def _flags(r):
             add("blocker", "no-unity-data", "Dados Unity (assets/bin/Data) ausentes e nenhum OBB fornecido.")
         if u["backend"] == "mono" and r["abi_selected"] == "arm64-v8a":
             add("info", "mono64", "Mono em arm64 e raro; confira os players.")
+        if not u["version"]:
+            add("warn", "unity-version", "Versao do Unity nao encontrada nos dados nem no libunity.so.")
+        if r["input"]["obbs"] and u["data_in_apk"]:
+            add("info", "unity-obb", "Unity com OBB: confira se o backend escolhido le os dados do OBB.")
+    if r["engine"]["id"] == "gamemaker" and not (r.get("gamemaker") or {}).get("data_file"):
+        add("blocker", "no-game-droid", "GameMaker sem assets/game.droid no APK nem nos OBBs: falta o OBB do jogo?")
     g = r.get("gamemaker")
     if g:
         if g["yyc"]:

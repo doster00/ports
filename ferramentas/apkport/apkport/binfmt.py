@@ -85,7 +85,7 @@ def manifest_summary(buf):
     m = {"package": None, "version_code": None, "version_name": None,
          "min_sdk": None, "target_sdk": None, "label": None,
          "orientation": None, "gles_version": None, "native_activity": False,
-         "meta_data": {}, "features_required": [], "parsed": False}
+         "meta_data": {}, "features_required": [], "permissions": [], "split": None, "parsed": False}
     elems = parse_axml(buf)
     if not elems:
         return m
@@ -95,6 +95,10 @@ def manifest_summary(buf):
             m["package"] = a.get("package")
             m["version_code"] = a.get("versionCode")
             m["version_name"] = a.get("versionName")
+            if isinstance(a.get("split"), str):
+                m["split"] = a["split"]
+        elif tag == "uses-permission" and isinstance(a.get("name"), str):
+            m["permissions"].append(a["name"])
         elif tag == "uses-sdk":
             m["min_sdk"] = a.get("minSdkVersion")
             m["target_sdk"] = a.get("targetSdkVersion")

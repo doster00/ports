@@ -8,7 +8,33 @@ loader: quem roda o jogo é o backend da rota (tabela abaixo).
 Todo comando aceita `--json` e devolve um único objeto em stdout. Erro: `{"error": "...", "type": "..."}`
 e código de saída diferente de 0. Só precisa de Python 3.8+ (sem dependências).
 
-## Fluxo
+## Fluxo automático (v2)
+
+O apkport chama os geradores que já existem (portgen, pmunity) como backends, instala no console por
+SSH, abre, captura a tela e aplica as correções de `data/fixes.json`. Plano e limites em
+[docs/PLANO-V2.md](docs/PLANO-V2.md). Rode no Linux/WSL: precisa de `ssh`, `scp` e, com senha, `sshpass`.
+
+```sh
+python -m apkport backends <jogo.apk> --tool portgen=<pasta> --tool pmunity=<pasta>   # quem gera, em ordem
+python -m apkport probe --device-ssh ark@<ip> --password ark                      # o que o console tem
+python -m apkport auto <jogo.apk> --out work/<jogo> --device-ssh ark@<ip> --password ark \
+       --tool portgen=<pasta> --title "Nome" --name <slug> --json                   # o ciclo inteiro
+python -m apkport generate <jogo.apk> --out work/<jogo> --backend portgen-unity --set zram=900   # uma geração
+python -m apkport try work/<jogo> --device-ssh ark@<ip> --password ark            # instala e abre a última
+```
+
+- `auto` para no nível `imagem`. **Abra os PNGs de `evidencias/`**: a imagem pode ser a tela de preparo do
+  APK, não o jogo. Menu e gameplay só o usuário confirma; sem isso, diga "abre e desenha", não "funciona".
+- `sem-imagem` e `nao-abriu` com o processo vivo ou o áudio tocando não provam vídeo.
+- As `suggestions` são decisões humanas (neutralizar método, `bool_safe`, patch do jogo): mostre ao usuário,
+  não aplique sozinho.
+- `deploy` recusa uma pasta do console que o apkport não criou (marca `.apkport`). Não use `--force`
+  sem o usuário confirmar que a pasta pode ser apagada.
+- Teste sem aparelho: `--device-ssh local` com `APKPORT_PORTS_DIR=/tmp/fake-ports`.
+- Correção nova provada num jogo: acrescente a `data/fixes.json` com `source`, e `auto: true` só se for
+  segura e reversível.
+
+## Fluxo manual
 
 ```sh
 python -m apkport analyze <jogo.apk|.xapk|pasta> --json        # 1. inventário (somente leitura)
@@ -113,7 +139,7 @@ Depois do `scaffold`, percorra `todo` do JSON de saída até esvaziar, rode `val
 
 ## Onde obter os backends
 
-- portmaster-unity: https://github.com/ruslan-k/portmaster-unity (`runtime/build.sh`, `ARCH=arm64`).
+- portmaster-unity: https://github.com/wild1walker/portmaster-unity (`runtime/build.sh`, `ARCH=arm64`).
   Para Unity prefira gerar o port com `pmunity port new <nome> --data <apk>` e use o `apkport` para
   análise, validação e diagnóstico; ou copie `ua_host64` para `runtime/` e use o launcher do `apkport`.
 - gmloader-next: https://github.com/JohnnyonFlame/gmloader-next
