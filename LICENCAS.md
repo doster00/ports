@@ -11,3 +11,6 @@ Cada pasta diz a sua no README. Resumo:
 - **Restante** (scripts, patches, recompilador do DKCR, ferramentas): código nosso; licença ainda não escolhida.
 
 Os jogos e os binários de terceiros pertencem aos seus donos e não estão neste repositório.
+- **aggelos, crypt-custodian** (`src/agg`, `src/cc`, `src/tools`): GPL-3.0, sobre o runtime NextOS/PortCompat (não copiado).
+- **animal-well** (`src/dmlinux`): derivado do DroidPlay Core (MIT).
+- **rush-rally-origins** (`src/`): derivado do nextos_ports_android e de projetos de mtojek (Apache 2.0; `src/NOTICE`).

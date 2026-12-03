@@ -1,0 +1,55 @@
+NPDM: Application 010020D01AD24000 64 bits=True espaço de endereços=3 pilha principal=16384 KiB prio=44 núcleo=0
+  serviços (49): acc:u0 aoc:u apm appletOE audin:u audout:u audren:u banana bcat:u bsd:u bsdcfg caps:su caps:u csrng ectx:aw friend:u fsp-srv hid htc htc:tenv htcs hwopus irs ldn:u ldr:ro lm mii:u mm:u mnpp:app nfc:mf:u nfc:user nfp:user ngc:u ngct:u nifm:u nim:eca notif:a nsd:u ntc nvdrv pcm pctl pl:u prepo:u set sfdnsres ssl time:u vi:u
+gamedata\switch\v655360\ExeFS\rtld  build-id b676db0a1a453423b10ec129d2a1896a950da2c6
+  módulo: P
+  .text mem 0x00000000     0.01 MiB  (lz4, hash ok)
+  .ro   mem 0x00003000     0.00 MiB  (lz4, hash ok)
+  .data mem 0x00004000     0.00 MiB  (lz4, hash ok)
+  .bss                0.00 MiB   imagem total 0.0 MiB
+  MOD0 em 0x301c: dynamic 0x4008, bss 0x5010-0x5118
+  símbolos: 2 importados, 0 exportados
+    imp     1  nn::init
+    imp     1  nn::os
+gamedata\switch\v655360\ExeFS\main  build-id 6a6ec42ffb98642a11f17a0d5e23c7023f45088e
+  módulo: �
+  .text mem 0x00000000     0.97 MiB  (lz4, hash ok)
+  .ro   mem 0x000f8000    32.06 MiB  (lz4, hash ok)
+  .data mem 0x02108000     0.06 MiB  (lz4, hash ok)
+  .bss              536.60 MiB   imagem total 569.7 MiB
+  MOD0 em 0xf8058: dynamic 0x2108280, bss 0x2117000-0x239b06d8
+  símbolos: 199 importados, 14 exportados
+    imp    46  nn::audio
+    imp    39  (C/libc)
+    imp    26  nn::hid
+    imp    12  nn::os
+    imp    10  (C++)
+    imp    10  nn::fs
+    imp     8  nn::mem
+    imp     8  gl
+    imp     7  nn::codec
+    imp     7  nn::vi
+    imp     6  nn::util
+    imp     3  (C++ global)
+    imp     3  nn::diag
+    imp     3  nn::account
+    imp     3  nn::time
+    imp     2  nn::oe
+    imp     1  nn::ro
+    imp     1  nn::pl
+    imp     1  nv::SetGraphicsAllocator
+    imp     1  nv::InitializeGraphics
+    imp     1  nn::detail
+    imp     1  nvn
+gamedata\switch\v655360\ExeFS\sdk  build-id 112ea664a8df622911758ef8abc948026f74cc8a
+  módulo: P
+  .text mem 0x00000000     6.38 MiB  (lz4, hash ok)
+  .ro   mem 0x00663000     4.79 MiB  (lz4, hash ok)
+  .data mem 0x00b2e000     0.33 MiB  (lz4, hash ok)
+  .bss                0.81 MiB   imagem total 12.3 MiB
+  MOD0 em 0x66301c: dynamic 0xb67328, bss 0xb84000-0xc52528
+  símbolos: 8 importados, 23030 exportados
+    imp     6  (C/libc)
+    imp     2  nn
+Imagem de todos os módulos (text+ro+data+bss): 582.0 MiB
+  main: 8 imports sem dono nos módulos (o host precisa fornecer)
+        8  gl

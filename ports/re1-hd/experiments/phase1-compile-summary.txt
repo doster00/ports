@@ -1,0 +1,43 @@
+GAME ok=78 errors=0 elapsed_s=694 libgame_bytes=48453658
+RUNTIME ok=15 errors=23
+
+=== UNSUPPORTED markers in generated C ===
+
+=== generator unsupported handling ===
+27:class Unsupported(Exception):
+167:                    if len(seen) > self.MAX_INSNS: raise Unsupported("function too large")
+282:            if not b or b[1] != 4: raise Unsupported("base " + self.rn(m.base))
+286:            if not ix or ix[1] != 4: raise Unsupported("index " + self.rn(m.index))
+291:        elif m.segment == X.X86_REG_GS: raise Unsupported("gs")
+299:            if n not in REG: raise Unsupported("reg " + n)
+312:            if n not in REG: raise Unsupported("wreg " + n)
+327:        if not n.startswith("xmm"): raise Unsupported("not xmm " + n)
+404:            except Unsupported as ex:
+406:                self.tr.unsupported[i.mnemonic] += 1
+440:                if o.type == X.X86_OP_REG and self.rn(o.reg) not in REG: raise Unsupported("mov special " + self.rn(o.reg))
+457:            if o.type == X.X86_OP_REG and self.rn(o.reg) not in REG: raise Unsupported("push " + self.rn(o.reg))
+464:            if o.type == X.X86_OP_REG and self.rn(o.reg) not in REG: raise Unsupported("pop " + self.rn(o.reg))
+485:            if lvl: raise Unsupported("enter level")
+514:            if cc is None: raise Unsupported(m)
+533:        raise Unsupported(m)
+600:            if n != 4: raise Unsupported(m + "16")
+727:            raise Unsupported(m)
+756:        raise Unsupported(m)
+923:        if not self.ismm(d): raise Unsupported("mmx dest " + m)
+960:        raise Unsupported("mmx " + m)
+977:            raise Unsupported("src " + m)
+1177:        raise Unsupported(m)
+1186:        self.unsupported = collections.Counter()
+1309:    TR.unsupported = collections.Counter(); TR.imports_used = set()
+1327:            TR.unsupported["<error: %s>" % str(ex)[:40]] += 1
+1328:    return out, TR.unsupported, TR.imports_used
+1396:    print("UNSUPPORTED:", dict(unsup.most_common(60)))
+
+=== functions adjacent to unsupported diagnostics (generation log) ===
+14-  41/77 files
+15-  61/77 files
+16-translated 30621 functions (0 native), 247 of 258 imports referenced
+17:UNSUPPORTED: {'mov': 19, 'palignr': 18, 'pcmpistri': 6, 'enter': 4, 'insb': 2, 'retf': 2, 'out': 2, 'aad': 1, 'pop': 1, 'sti': 1, 'aas': 1, 'arpl': 1, 'pinsrb': 1, 'fnsave': 1, 'frstor': 1}
+18-	Command being timed: "python -I /home/usuario/re1-hd-work/RE1-Remake-Recomp/framework/win32/tools/recomp_w32.py /home/usuario/re1-hd-gog/bhd.exe gen"
+19-	User time (seconds): 488.49
+20-	System time (seconds): 4.74

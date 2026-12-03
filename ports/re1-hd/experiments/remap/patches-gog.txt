@@ -1,0 +1,104 @@
+# GOG bhd.exe (sha256 eaa30a27...): sites @call remapeados do patches.txt do Steam. Formato: ADDR @call N_nome   # steam ADDR [A=achado B=ambíguo] detalhe
+# Gerado por tools/remap/final.py; evidência por linha em tabela-steam-gog.md
+76276c @call N_s_set_depth_ignored   # steam 7b9654 [A] Device9::SetDepthStencilSurface (shutdown, found by the trap)
+762815 @call N_s_release   # steam 7b972c [A] Device9::Release (shutdown, found by the trap)
+76282f @call N_s_release   # steam 7b9746 [A] Direct3D9::Release (shutdown, found by the trap)
+762d50 @call N_s_gamma   # steam 7b9c0d [A] F_7b9b80 Device9::SetGammaRamp
+76358f @call N_s_adapter_identifier   # steam 7ba41e [A] F_7ba3b0 9::GetAdapterIdentifier
+7635d7 @call N_s_device_caps   # steam 7ba462 [A] F_7ba3b0 9::GetDeviceCaps
+76364d @call N_s_check_format   # steam 7ba4d4 [A] F_7ba3b0 9::CheckDeviceFormat
+763671 @call N_s_check_format   # steam 7ba4f8 [A] F_7ba3b0 9::CheckDeviceFormat
+763717 @call N_s_check_msaa   # steam 7ba577 [A] F_7ba3b0 9::CheckDeviceMultiSampleType
+76373c @call N_s_check_msaa   # steam 7ba59c [A] F_7ba3b0 9::CheckDeviceMultiSampleType
+763764 @call N_s_check_msaa   # steam 7ba5ce [A] F_7ba3b0 9::CheckDeviceMultiSampleType
+76378b @call N_s_check_msaa   # steam 7ba600 [A] F_7ba3b0 9::CheckDeviceMultiSampleType
+7639a9 @call N_s_check_format   # steam 7ba81e [A] F_7ba3b0 9::CheckDeviceFormat
+7639cd @call N_s_check_format   # steam 7ba842 [A] F_7ba3b0 9::CheckDeviceFormat
+7639f1 @call N_s_check_format   # steam 7ba866 [A] F_7ba3b0 9::CheckDeviceFormat
+763a15 @call N_s_check_format   # steam 7ba88a [A] F_7ba3b0 9::CheckDeviceFormat
+763a36 @call N_s_check_format   # steam 7ba8ab [A] F_7ba3b0 9::CheckDeviceFormat
+763a53 @call N_s_check_format   # steam 7ba8c8 [A] F_7ba3b0 9::CheckDeviceFormat
+763a74 @call N_s_check_format   # steam 7ba8e9 [A] F_7ba3b0 9::CheckDeviceFormat
+763a91 @call N_s_check_format   # steam 7ba906 [A] F_7ba3b0 9::CheckDeviceFormat
+763ab2 @call N_s_check_format   # steam 7ba927 [A] F_7ba3b0 9::CheckDeviceFormat
+763acf @call N_s_check_format   # steam 7ba944 [A] F_7ba3b0 9::CheckDeviceFormat
+763b1f @call N_s_mode_count   # steam 7ba98f [A] F_7ba960 9::GetAdapterModeCount
+763b51 @call N_s_enum_mode   # steam 7ba9e1 [A] F_7ba960 9::EnumAdapterModes
+763b7f ;   # steam 7baa0f [A] F_7ba960: the engine drops display modes whose width is not a multiple
+765848 @call N_s_present   # steam 7bc5a9 [A] F_7bc4b0 Device9::Present
+766935 @call N_s_create_query   # steam 7bd664 [A] F_7bd640 Device9::CreateQuery
+766950 @call N_s_query_issue   # steam 7bd67f [A] F_7bd640 Query9::Issue
+766960 @call N_s_query_data   # steam 7bd68f [A] F_7bd640 Query9::GetData
+766981 @call N_s_query_data   # steam 7bd6b1 [A] F_7bd640 Query9::GetData
+766990 @call N_s_release   # steam 7bd6c0 [A] F_7bd640 Query9::Release
+766d8b @call N_s_perf_set_options   # steam 7bdb5b [A] F_7bdb50 D3DPERF_SetOptions
+766d90 @call N_s_perf_zero   # steam 7bdb60 [A] F_7bdb50 D3DPERF_GetStatus
+766f2c @call N_s_create_d3d   # steam 7bdce8 [A] F_7bdb50 Direct3DCreate9
+766f8b @call N_s_display_mode   # steam 7bdd40 [A] F_7bdb50 9::GetAdapterDisplayMode
+7671b7 @call N_s_texture_mem   # steam 7bdf5d [A] F_7bdb50 Device9::GetAvailableTextureMem
+768a0f @call N_s_back_buffer   # steam 7bf438 [A] F_7bf2f0 Device9::GetBackBuffer
+768a63 @call N_s_release   # steam 7bf48c [A] F_7bf2f0 Surface9::Release
+76b644 @call N_s_set_rt   # steam 7c1824 [A] F_7c17d0 Device9::SetRenderTarget
+76b665 @call N_s_clear   # steam 7c1845 [A] F_7c17d0 Device9::Clear
+76b67c @call N_s_present   # steam 7c185c [A] F_7c17d0 Device9::Present
+76b6fc @call N_s_release   # steam 7c18f9 [A] F_7c17d0 Surface9::Release
+76b7e1 @call N_s_present   # steam 7c19f1 [A] F_7c17d0 Device9::Present
+85ae31 @call N_msgloop_idle   # steam 891164 [A] F_891100 message loop: Steam callbacks, then sleep 1 ms (src/game.c)
+85c530 @call N_s_create_device   # steam 892949 [A] F_8927b0 9::CreateDevice
+85c558 @call N_s_reset   # steam 892971 [A] F_8927b0 Device9::Reset
+85c56e @call N_s_test_coop   # steam 892987 [A] F_8927b0 Device9::TestCooperativeLevel
+87058d @call N_s_create_decl   # steam 8a61bf [A] F_8a60e0 Device9::CreateVertexDeclaration
+870f5c @call N_s_create_ps   # steam 8a6bfc [A] F_8a6bd0 Device9::CreatePixelShader
+871acc @call N_s_create_vs   # steam 8a792c [A] F_8a7900 Device9::CreateVertexShader
+9c2e8b @call N_s_create_depth   # steam 9de07c [A] F_9ddf90 Device9::CreateDepthStencilSurface
+9c2ec8 @call N_s_addref   # steam 9de0b8 [A] F_9de0a0 Surface9::AddRef
+9c3031 @call N_s_cube_surface   # steam 9de20b [A] F_9de120 CubeTexture9::GetCubeMapSurface
+9c3045 @call N_s_surface_level   # steam 9de21f [A] F_9de120 Texture9::GetSurfaceLevel
+9c30d5 @call N_s_create_rt   # steam 9de2aa [A] F_9de120 Device9::CreateRenderTarget
+9c34d3 @call N_s_release   # steam 9de5d3 [B] F_9de5?? Surface9::Release
+9c3523 @call N_s_release   # steam 9de633 [B] F_9de620 Surface9::Release
+9c344b @call N_s_release   # steam 9de745 [A] F_9de680 Texture9::Release
+9c3a3f @call N_s_create_texture   # steam 9ded82 [A] F_9dea80 Device9::CreateTexture
+9c3aaf @call N_s_create_texture   # steam 9dedde [A] F_9dea80 Device9::CreateTexture
+9c3b0b @call N_s_lock   # steam 9dee3b [A] F_9dea80 Texture9::LockRect
+9c3b44 @call N_s_unlock   # steam 9dee78 [A] F_9dea80 Texture9::UnlockRect
+9c3b97 @call N_s_create_cube   # steam 9deed5 [A] F_9dea80 Device9::CreateCubeTexture
+9c3c07 @call N_s_lock_cube   # steam 9def47 [A] F_9dea80 CubeTexture9::LockRect
+9c3c49 @call N_s_unlock_cube   # steam 9def8d [A] F_9dea80 CubeTexture9::UnlockRect
+9c3cc5 @call N_s_create_volume   # steam 9df012 [A] F_9dea80 Device9::CreateVolumeTexture
+9c3d29 @call N_s_lock_box   # steam 9df079 [A] F_9dea80 VolumeTexture9::LockBox
+9c3dba @call N_s_unlock   # steam 9df100 [A] F_9dea80 VolumeTexture9::UnlockBox
+9c47ff @call N_s_surface_desc   # steam 9dfbdd [A] F_9dfb50 Surface9::GetDesc
+9c4831 @call N_s_create_texture   # steam 9dfc0f [A] F_9dfb50 Device9::CreateTexture (readback copy)
+9c484a @call N_s_surface_level   # steam 9dfc28 [A] F_9dfb50 Texture9::GetSurfaceLevel
+9c4860 @call N_s_rt_data   # steam 9dfc3e [A] F_9dfb50 Device9::GetRenderTargetData
+9c488e @call N_s_lock   # steam 9dfc6c [A] F_9dfb50 Texture9::LockRect (readback copy)
+9c48cd @call N_s_unlock   # steam 9dfcab [A] F_9dfb50 Texture9::UnlockRect (readback copy)
+9c4930 @call N_s_lock   # steam 9dfcf0 [A] F_9dfb50 Texture9::LockRect
+9c497d @call N_s_lock_cube   # steam 9dfd3a [A] F_9dfb50 CubeTexture9::LockRect (rect)
+9c49ab @call N_s_lock_cube   # steam 9dfd4b [A] F_9dfb50 CubeTexture9::LockRect
+9c49dc @call N_s_lock_box   # steam 9dfd79 [A] F_9dfb50 VolumeTexture9::LockBox
+9c4e84 @call N_s_release   # steam 9e0104 [A] Release (found by the trap)
+9c4eec @call N_s_unlock_cube   # steam 9e0172 [A] F_9e0120 CubeTexture9::UnlockRect
+9c4efe @call N_s_unlock   # steam 9e0180 [A] F_9e0120 Texture9::UnlockRect
+9eb733 @call N_s_release   # steam a057c3 [A] F_a057?? VertexBuffer9::Release
+9eb7c9 @call N_s_create_vb   # steam a0586b [A] F_a05810 Device9::CreateVertexBuffer
+9eb80e @call N_s_buf_lock   # steam a058b0 [A] F_a05810 VertexBuffer9::Lock
+9eb83e @call N_s_buf_unlock   # steam a058e0 [A] F_a05810 VertexBuffer9::Unlock
+9eb8bc @call N_s_buf_lock   # steam a05960 [A] F_a05910 VertexBuffer9::Lock
+9eb9d2 @call N_s_create_vb   # steam a059d4 [A] F_a05980 Device9::CreateVertexBuffer
+9ebd4d @call N_s_release   # steam a059fd [B] F_a059f0 IndexBuffer9::Release
+9eba02 @call N_s_buf_unlock   # steam a05a22 [A] F_a05a10 VertexBuffer9::Unlock
+9eba83 @call N_s_release   # steam a05b53 [A] IndexBuffer9::Release (found by the trap)
+9ebb1b @call N_s_create_ib   # steam a05bfd [A] F_a05ba0 Device9::CreateIndexBuffer
+9ebb63 @call N_s_buf_lock   # steam a05c45 [A] F_a05ba0 IndexBuffer9::Lock (initial data)
+9ebb93 @call N_s_buf_unlock   # steam a05c75 [A] F_a05ba0 IndexBuffer9::Unlock
+9ebc0c @call N_s_buf_lock   # steam a05cf0 [A] F_a05ca0 IndexBuffer9::Lock
+9ebd28 @call N_s_create_ib   # steam a05d6a [A] F_a05d10 Device9::CreateIndexBuffer
+9ebd72 @call N_s_buf_unlock   # steam a05d92 [A] F_a05d80 IndexBuffer9::Unlock
+b596c4 @call N_s_release   # steam b778e8 [A] Release (found by the trap)
+b596f4 @call N_s_release   # steam b77917 [A] Release (found by the trap)
+b59724 @call N_s_release   # steam b77947 [A] PixelShader9::Release (shutdown, found by the trap)
+# --- extras (o Steam não os patcheou; ver tabela) ---
+9eb963 @call N_s_create_vb   # EXTRA [B] CreateVertexBuffer na função 'construtor' F_9eb8e0 (sem par 
+9ebcba @call N_s_create_ib   # EXTRA [B] CreateIndexBuffer na função 'construtor' F_9ebc30 (sem par p

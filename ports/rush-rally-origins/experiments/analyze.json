@@ -1,0 +1,195 @@
+{
+  "tool": "apkport",
+  "schema": 1,
+  "input": {
+    "path": "C:\\Users\\usuario\\Downloads\\rush-rally-origins-mod_1.121-apkvision.apk",
+    "apks": [
+      "rush-rally-origins-mod_1.121-apkvision.apk"
+    ],
+    "obbs": [],
+    "sha256": "401ac5b4ceeabda9e84345741a002ed484c8e7ab390b921e16500ef4fabffbce",
+    "size_mb": 131.7
+  },
+  "manifest": {
+    "package": "brownmonster.app.game.rushrallyremastered",
+    "version_code": 121,
+    "version_name": "1.121",
+    "min_sdk": 23,
+    "target_sdk": 36,
+    "label": null,
+    "orientation": "sensorLandscape",
+    "gles_version": "2.0",
+    "native_activity": false,
+    "meta_data": {
+      "android.app.lib_name": "RushRallyRemastered",
+      "com.facebook.sdk.ApplicationId": 2131427361,
+      "com.google.android.gms.games.APP_ID": 2131427362,
+      "com.google.android.gms.version": 2131165184,
+      "com.google.android.play.core.assetpacks.versionCode": 20300,
+      "com.google.android.gms.games.version": 2131427385,
+      "com.google.android.play.billingclient.version": "8.0.0",
+      "androidx.work.WorkManagerInitializer": "androidx.startup",
+      "backend:com.google.android.datatransport.cct.CctBackendFactory": "cct",
+      "com.android.dynamic.apk.fused.modules": "base",
+      "com.android.stamp.source": "https://play.google.com/store",
+      "com.android.stamp.type": "STAMP_TYPE_STANDALONE_APK",
+      "com.android.vending.splits": null,
+      "com.android.vending.derived.apk.id": 2
+    },
+    "features_required": [
+      "android.hardware.screen.landscape"
+    ],
+    "parsed": true
+  },
+  "abis": {
+    "arm64-v8a": 2
+  },
+  "abi_selected": "arm64-v8a",
+  "engine": {
+    "id": "native-activity",
+    "evidence": [
+      "libRushRallyRemastered.so exporta android_main/ANativeActivity_onCreate"
+    ]
+  },
+  "native_libs": [
+    {
+      "name": "libRushRallyRemastered.so",
+      "size_kb": 19934,
+      "needed": [
+        "libz.so",
+        "libm.so",
+        "libdl.so",
+        "libEGL.so",
+        "libGLESv2.so",
+        "libOpenSLES.so",
+        "liblog.so",
+        "libandroid.so",
+        "libc.so"
+      ],
+      "undefined_count": 448,
+      "jni_exports": 14,
+      "entry_points": [
+        "android_main",
+        "ANativeActivity_onCreate"
+      ]
+    },
+    {
+      "name": "libaaaaaaaa.so",
+      "size_kb": 60,
+      "needed": [
+        "liblog.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "undefined_count": 7,
+      "jni_exports": 2,
+      "entry_points": []
+    }
+  ],
+  "middleware": [],
+  "java_dependencies": [
+    "play-services",
+    "play-billing",
+    "firebase",
+    "play-core/asset-delivery"
+  ],
+  "assets": {
+    "files": 121,
+    "size_mb": 412.3,
+    "top_extensions": {
+      ".cpu": 59,
+      ".gpu": 59,
+      ".prof": 1,
+      ".profm": 1,
+      ".json": 1
+    }
+  },
+  "main_lib": {
+    "name": "libRushRallyRemastered.so",
+    "imports_total": 448,
+    "imports_android": [
+      "AAssetDir_close",
+      "AAssetDir_getNextFileName",
+      "AAssetManager_open",
+      "AAssetManager_openDir",
+      "AAsset_close",
+      "AAsset_getLength",
+      "AAsset_getRemainingLength",
+      "AAsset_read",
+      "AAsset_seek",
+      "AConfiguration_delete",
+      "AConfiguration_fromAssetManager",
+      "AConfiguration_getCountry",
+      "AConfiguration_getDensity",
+      "AConfiguration_getKeyboard",
+      "AConfiguration_getKeysHidden",
+      "AConfiguration_getLanguage",
+      "AConfiguration_getMcc",
+      "AConfiguration_getMnc",
+      "AConfiguration_getNavHidden",
+      "AConfiguration_getNavigation",
+      "AConfiguration_getOrientation",
+      "AConfiguration_getScreenLong",
+      "AConfiguration_getScreenSize",
+      "AConfiguration_getSdkVersion",
+      "AConfiguration_getTouchscreen",
+      "AConfiguration_getUiModeNight",
+      "AConfiguration_getUiModeType",
+      "AConfiguration_new",
+      "AInputEvent_getDeviceId",
+      "AInputEvent_getSource",
+      "AInputEvent_getType",
+      "AInputQueue_attachLooper",
+      "AInputQueue_detachLooper",
+      "AInputQueue_finishEvent",
+      "AInputQueue_getEvent",
+      "AInputQueue_preDispatchEvent",
+      "AKeyEvent_getAction",
+      "AKeyEvent_getFlags",
+      "AKeyEvent_getKeyCode",
+      "ALooper_addFd",
+      "ALooper_forThread",
+      "ALooper_pollOnce",
+      "ALooper_prepare",
+      "AMotionEvent_getAction",
+      "AMotionEvent_getAxisValue",
+      "AMotionEvent_getButtonState",
+      "AMotionEvent_getPointerCount",
+      "AMotionEvent_getPointerId",
+      "AMotionEvent_getPressure",
+      "AMotionEvent_getRawX",
+      "AMotionEvent_getRawY",
+      "AMotionEvent_getX",
+      "AMotionEvent_getY",
+      "ANativeActivity_finish",
+      "ANativeActivity_setWindowFlags",
+      "ANativeWindow_getHeight",
+      "ANativeWindow_getWidth",
+      "ANativeWindow_setBuffersGeometry",
+      "ASensorEventQueue_disableSensor",
+      "ASensorEventQueue_enableSensor",
+      "ASensorEventQueue_getEvents",
+      "ASensorEventQueue_setEventRate",
+      "ASensorManager_createEventQueue",
+      "ASensorManager_destroyEventQueue",
+      "ASensorManager_getDefaultSensor",
+      "ASensorManager_getInstance",
+      "ASensorManager_getSensorList",
+      "ASensor_getMinDelay",
+      "ASensor_getName",
+      "ASensor_getType",
+      "__android_log_print",
+      "__system_property_get",
+      "android_set_abort_message",
+      "slCreateEngine"
+    ]
+  },
+  "flags": [
+    {
+      "level": "warn",
+      "code": "asset-delivery",
+      "message": "Usa Play Asset Delivery: os dados podem estar em splits/asset packs nao fornecidos (use .xapk/.apks completo)."
+    }
+  ]
+}

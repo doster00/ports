@@ -1,0 +1,102 @@
+{
+  "components": {
+    "apkcompat": {
+      "commit": "73dd18e928c22d540425924c6adecb24dcb046bb",
+      "tree_sha256": "44f14da579bcb0a540fb58b7be1da59f9a6c2a24ae45d9441f65ee109e3fddbd",
+      "version": "1.1.0"
+    },
+    "nxabi": {
+      "commit": "73dd18e928c22d540425924c6adecb24dcb046bb",
+      "tree_sha256": "33fa56f7cb7a24635f23126a35f8dcfbc0e5e128bccdf20c3d6506fdaf64a9a4",
+      "version": "0.2.7"
+    },
+    "nxandroid": {
+      "commit": "73dd18e928c22d540425924c6adecb24dcb046bb",
+      "tree_sha256": "b94615116fd1ccd09bf694f84c74ab83190460d5405f852ba8154ff0abf1ce8c",
+      "version": "0.5.0"
+    },
+    "nxaudio": {
+      "commit": "73dd18e928c22d540425924c6adecb24dcb046bb",
+      "tree_sha256": "635c026981d22291a8569e6024091cbea136290d9c2942a59ca21b94607169fa",
+      "version": "0.4.1"
+    },
+    "nxbootstrap": {
+      "commit": "73dd18e928c22d540425924c6adecb24dcb046bb",
+      "tree_sha256": "02bc6cb2f60bdb934df550e66d91b8658212b0320d77c17ba6b7bcbeed4add5b",
+      "version": "0.8.20"
+    },
+    "nxcompat": {
+      "commit": "73dd18e928c22d540425924c6adecb24dcb046bb",
+      "tree_sha256": "57c6ddd22b5d12a0068aee01944c40e28b2da4c7ef5f468f096bd1168550b8ef",
+      "version": "0.5.3"
+    },
+    "nxdoctor": {
+      "commit": "73dd18e928c22d540425924c6adecb24dcb046bb",
+      "tree_sha256": "b2c7b25bb30e5029198b5e6bbe0cd3d4ca5c1f636935fc78e1e71cc783572d5c",
+      "version": "0.3.0"
+    },
+    "nxextract": {
+      "commit": "73dd18e928c22d540425924c6adecb24dcb046bb",
+      "tree_sha256": "0ddc553690ded207e381a37e17670429101ac5d48cce9fa03194f716d2204a95",
+      "version": "1.4.6"
+    },
+    "nxgenerator": {
+      "commit": "73dd18e928c22d540425924c6adecb24dcb046bb",
+      "tree_sha256": "9ab7f1c6eaa51d04131d8d341938de7ff4375e01b547436dd20f2244721cda0a",
+      "version": "0.4.21"
+    },
+    "nxgl": {
+      "commit": "73dd18e928c22d540425924c6adecb24dcb046bb",
+      "tree_sha256": "2e05ed1471119be41ba2d02c651afb68d6fd4519e5eaa7ba256742dbbe928cbb",
+      "version": "0.3.9"
+    },
+    "nxidentity": {
+      "commit": "73dd18e928c22d540425924c6adecb24dcb046bb",
+      "tree_sha256": "a6488597b9bd4fceed503ecfc0edd67000193b35163e1f603a73601ead5cdc46",
+      "version": "0.1.0"
+    },
+    "nxinput": {
+      "commit": "73dd18e928c22d540425924c6adecb24dcb046bb",
+      "tree_sha256": "04ff6aae60861161b7406bcec01afa8b645fba9dcf62cc741568b7cf77f33300",
+      "version": "0.12.3"
+    },
+    "nxledger": {
+      "commit": "73dd18e928c22d540425924c6adecb24dcb046bb",
+      "tree_sha256": "032eaaaa25bbc5b321864d908bfc536dd0d1a1e5760e21cd929da60cb41e6faf",
+      "version": "0.2.4"
+    },
+    "nxloader": {
+      "commit": "73dd18e928c22d540425924c6adecb24dcb046bb",
+      "tree_sha256": "8e5384da86df045271016d4ffdf2ae8612c9e7ef9f74294cfcfd659d1da6dfe1",
+      "version": "0.9.0"
+    },
+    "nxobs": {
+      "commit": "73dd18e928c22d540425924c6adecb24dcb046bb",
+      "tree_sha256": "53a9c1c8617276bb9a838c557dc2b9cbc7e62fb57a08b75e8db609566a0c194c",
+      "version": "0.4.6"
+    },
+    "nxrelease": {
+      "commit": "73dd18e928c22d540425924c6adecb24dcb046bb",
+      "tree_sha256": "02a674c6902498851fa418f12efc3816e2489b2c54f88488136b21eeb59d2c43",
+      "version": "0.4.46"
+    },
+    "nxsplash": {
+      "commit": "73dd18e928c22d540425924c6adecb24dcb046bb",
+      "tree_sha256": "e2629104a03c371d64e6758f30adf5a6d5c6afa89e07e7d5d43eb94a9df28510",
+      "version": "0.2.0"
+    },
+    "portmaster": {
+      "commit": "73dd18e928c22d540425924c6adecb24dcb046bb",
+      "tree_sha256": "992e1f0a2700b612d16a77a9cd7eb629fc10531370bdae766b9758de059cb087",
+      "version": "2.1.3"
+    },
+    "tests": {
+      "commit": "73dd18e928c22d540425924c6adecb24dcb046bb",
+      "tree_sha256": "a25b1f0980b780654fcbfcec2026ae60cd65aee919c22fe7c0ff0ace3579ff64",
+      "version": "1.1.17"
+    }
+  },
+  "schema": "nextos-framework-build-pin-v1",
+  "schema_version": 1,
+  "tree_digest": "nxgenerator-component-tree-sha256-v1"
+}

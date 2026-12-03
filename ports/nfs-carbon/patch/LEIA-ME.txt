@@ -1,0 +1,53 @@
+Need for Speed: Carbon (Xbox recomp) - correção para RG43H / RG43V / RG52 (dArkOS)
+===================================================================================
+
+Este pacote NÃO contém o jogo. Ele só corrige o port que você já tem instalado.
+
+O que ele corrige
+-----------------
+1. O jogo fechava logo ao abrir, com "O jogo nao conseguiu iniciar (codigo 1)"
+   (no log: "EGL init failed (0x3000)"). O port foi feito para o R36S, e o driver
+   de vídeo dos consoles com Mali-G52 precisa de um ajuste. A correção só é usada
+   quando o console tem Mali-G52; no R36S nada muda.
+2. Aviso "Menu grafico indisponivel neste firmware": faltava um arquivo do menu
+   (carbon_glyphs.py). Agora o menu de gráficos abre antes do jogo.
+3. SELECT + START não fechava o jogo. Agora fecha com:
+   SELECT segurado + START apertado 2 vezes.
+4. No RG52 Mini, o jogo usa 1280x720 em paisagem e gira a imagem 270° na
+   apresentação ao painel interno de 720x1280. O launcher só ativa a rotação
+   quando esse painel é a única saída conectada.
+
+Como instalar
+-------------
+Feche o jogo e guarde uma cópia do launcher atual. Copie o conteúdo deste zip
+para a pasta "ports" do cartão (partição EASYROMS), substituindo os arquivos
+quando o Windows perguntar. Deve ficar assim:
+
+  ports/
+    Need for Speed Carbon.sh        <- substituído
+    nfsc-carbon/
+      carbon_glyphs.py              <- novo
+      libs/libEGL.so.1              <- novo
+      libs/exitwatch.py             <- novo
+      libs/rg52rot.so               <- novo
+      NFSC, assets/, hdd/ ...       (o que você já tinha, não mexa)
+
+Atenção: o "Need for Speed Carbon.sh" e a pasta "nfsc-carbon" ficam DIRETO dentro
+de "ports". Não deixe dentro de outra pasta (por exemplo "ports/Need for Speed Carbon/"),
+senão o jogo não aparece ou não abre.
+
+Gráficos recomendados (no menu que abre antes do jogo)
+-------------------------------------------------------
+- Resolução: Automática. No RG52 Mini, esse modo segue a saída lógica de
+  1280x720. Nos RG43 com tela 4:3, forçar 1280x720 põe faixas pretas na imagem.
+- Escala de renderizacao: 100% deixa os textos legíveis (o padrão, 55%, foi pensado
+  para o R36S e fica muito borrado na tela 1024x768).
+  Se a corrida ficar lenta, use o perfil "Qualidade" (75%).
+- Limite de FPS: 30.
+
+As correções anteriores foram testadas no RG43H Pro (dArkOS). Para a rotação,
+foram validados o launcher com modos simulados e o quadro girado em OpenGL ES.
+A imagem no painel físico do RG52 Mini ainda precisa ser confirmada.
+
+Para voltar ao launcher anterior, restaure a cópia guardada. Para desativar
+só a rotação ao iniciar por terminal, use NFSC_SKIP_ROTATION=1.

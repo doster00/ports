@@ -1,0 +1,4 @@
+// dmlinux: substituto do cabeçalho do bionic. Não há Android: nível de API 0 desliga os caminhos que dependem dele.
+#pragma once
+static inline int android_get_device_api_level(void) { return 0; }
+#define __ANDROID_API__ 0

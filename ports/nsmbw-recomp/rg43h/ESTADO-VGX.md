@@ -1,4 +1,4 @@
-# NSMBW no RG43H/R36S com o renderizador vgx — estado em 29/11/2026 (ver 0.15, sessão pausada)
+# NSMBW no RG43H/R36S com o renderizador vgx — estado em 30/11/2026 (ver 0.15 e 0.18)
 
 Documento de continuidade para o próximo agente (Codex) ou pessoa. Leia a seção 0 inteira antes de
 mexer em qualquer coisa. O plano inicial está em `VGX-PLANO.md`; as seções 6 a 9 são o histórico
@@ -37,12 +37,12 @@ com o battery saver) dentro das fases. No **R36S** roda, mas a ~55% da velocidad
 
 Caminhos relativos a `D:\Projetos\ports\nsmbw-recomp\rg43h\`.
 
-Aparelhos (SSH por chave; o SSH demora ~1 min depois de ligar):
+Aparelhos (usuário/senha `ark/ark`, SSH; o SSH demora ~1 min depois de ligar):
 
 | aparelho | IP | sistema | o que tem |
 |---|---|---|---|
-| RG43H Pro (RK3562, Mali-G52, 1024x768, 2 GB) | <IP do console> | dArkOS 1.13 (Debian trixie) | `/roms/ports/nsmbw/WiiCompiled.vgx` + Dawn; launcher novo; **ainda sem o binário md5 378519ae** (estava desligado; ver 0.4 item 2) |
-| R36S (RK3326, Mali-G31, 640x480, 895 MB) | <IP do console> (Wi-Fi USB; só quando o doster00 liga) | dArkOS trixie, glibc 2.41 | `/roms/ports/nsmbw/` só com a vgx (sem Dawn); **29/11: `WiiCompiled.vgx` = `114ed702` (página fixa + PGO novo, ver 0.13)**; contadores e launcher térmico instalados; `6b67cd5c`, `9084acf0` e `378519ae` em backup; `linux-perf` instalado |
+| RG43H Pro (RK3562, Mali-G52, 1024x768, 2 GB) | $CONSOLE_IP (30/11; antes .x.x) | dArkOS 1.13 (Debian trixie), PAGESIZE 4096 | **30/11: `WiiCompiled.vgx` = `f33d67c1`** (= `8cf9aeeb` do R36S: página fixa + PGO + cópias agrupadas, mais a cronometragem do `RunCopies` em 3 partes e `GXV_COPYRUN=2`/`GXV_CMDDUMP` desligados; build `~/nsmbw/build-a64-pgouse-fpg`), `port.env` novo só com `GXV_COPYRUN=1`, launcher `70281361` (= `port/`). Backups: `WiiCompiled.vgx.db239d91` (27/11) e `../New Super Mario Bros. Wii.sh.2601bf67`. ldd sem falta; **doster00 jogou (30/11 noite): "não vi nenhum problema, rodou muito bem"** (log não lido: SSH caiu; taxa e memória não medidas). Dawn (`WiiCompiled`) intacto |
+| R36S (RK3326, Mali-G31, 640x480, 895 MB) | $CONSOLE_IP (Wi-Fi USB; só quando o doster00 liga) | dArkOS trixie, glibc 2.41 | `/roms/ports/nsmbw/` só com a vgx (sem Dawn); **29/11: `WiiCompiled.vgx` = `114ed702` (página fixa + PGO novo, ver 0.13)**; contadores e launcher térmico instalados; `6b67cd5c`, `9084acf0` e `378519ae` em backup; `linux-perf` instalado |
 
 No RG43H também há `linux-perf` e `gdb` instalados por apt. Backups do `Config.toml` do RG43H em
 `~/.local/share/WiiCompiled/Config.toml.antes-ab/-snes/-fill`; launcher antigo em
@@ -420,6 +420,10 @@ trabalho e precisa caber em 33 para o degrau de 30. `GXV_INFLIGHT=3` reduziu a e
 4. Juntar os 7 blits no atlas 87 num passe só.
 5. Depois o lado da lógica: P9 (float no tradutor), P6 (medir o custo restante de `InvokeIndirectCpu`; já há tabela
    hash), com retradução e PGO novo.
+6. **Aurora ES2 / GX nativo (hipótese 1 da 0.16, incluída a pedido do doster00 em 30/11):** medir numa fase do R36S a fatia
+   da thread do jogo que vai para o GX (funções GX traduzidas + `vgx::ProcessStream`; só o `ProcessStream` já dá 16,3% no
+   título). Se for grande, avaliar a Aurora ES2 (`bmdhacks/aurora`, `gles-backend`) ou passar o GX do SDK para nativo.
+7. Itens do guia Xbox da NextOS (0.17): frequência da GPU em toda medida e tarefas visuais só nos passos desenhados.
 
 ### 0.16 O que o guia da NextOS diz do NSMBW (29/11/2026, leitura apenas, nada testado)
 
@@ -468,6 +472,58 @@ passe; funções de matriz nativas bit a bit em recomp (Super Paper Mario sem ga
 
 **Regras de medida deles:** temperatura e frequência em toda medida; falha intermitente só com ≥10 execuções;
 ganho de FPS só vale com captura e contagem de erros de shader no log.
+
+### 0.17 O que o guia Xbox da NextOS acrescenta (30/11/2026, leitura apenas, nada testado)
+
+Cópia em `D:/Projetos/claude/port-knowledge/ref/nextos-guia-xbox.md`. As lições gerais foram para a base
+(`entries/achar-o-teto-e-medir.md`, `mali-tiler-alvos-copias.md`, `recomp-cadencia-threads.md`). Para o NSMBW:
+
+1. **Teto no G31 = render, como o nosso.** No Black deles (TV box com G31 MP1), o render levava 30 ms e o jogo 18 ms.
+   Eles também acham que a ordem de ataque se inverte no G31: primeiro o render, depois a lógica.
+2. **Frequência da GPU nunca foi registrada nas nossas medidas.** No G31 deles, o clock ficou preso em 400 MHz ou caiu
+   de 800 para 400 com calor, e o FPS caiu pela metade. Acrescentar ao `cmpbin2.sh` a leitura do devfreq da GPU do RK3326
+   (caminho a confirmar no aparelho) no início e no fim de cada rodada.
+3. **Tarefas visuais só nos passos desenhados** (USF4: 11–14 → 24–26 fps) e **passe de render fora do quadro só de
+   lógica** (HP2: 7,4 → 12,5). Conferir o que o NSMBW faz nos passos sem desenho do battery saver. O passo sem desenho
+   cabe em 1 retrace, mas qualquer corte nele aproxima o par dos 33 ms.
+4. Regra deles de nunca medir abaixo de 640 de largura. O nosso teste de 544/480 é uma escolha de qualidade de imagem
+   que o doster00 julga; não é régua de comparação.
+5. Fable num R36T (RK3326): o cache de binário de programa não funcionou (22,7 s de shaders a cada abertura). O nosso
+   `vgx_shaders.bin` é uma lista de shaders, não um binário do driver; não foi afetado.
+
+### 0.18 Aurora GLES: tamanho da junção (Claude, 30/11/2026, sem aparelho; R36S desligado)
+
+O doster00 pediu para ir direto ao item 6 da 0.15. Nada medido no aparelho nesta sessão.
+
+- **Preparado e não rodado:** `cmpbin2.sh` e `out/r36s-copyrun-8cf9aeeb/cmp3.sh` gravam temperatura, todos os
+  `/sys/class/devfreq/*` e as frequências da cpu0/cpu3 antes, aos 8, 55 e 93 s e depois de cada rodada
+  (originais `*.antes-freq`). O caminho exato da GPU ainda precisa ser conferido no aparelho. `res4.sh` faz as 4
+  resoluções com captura. O binário `f33d67c1` (`out/r36s-tripart/WiiCompiled.tp`) = `29f1dae4` + `RunCopies`
+  cronometrado em 3 partes (cópias / blits / limpezas); fonte original em `vgx_backend_gl.cpp.antes-tripart` (WSL).
+- **Fonte:** `bmdhacks/aurora`, ramo `gles-backend` = `415ba8d` (MIT, Brian Degenhardt). É **GLES 3** (a NextOS
+  fez só um caminho ES 2 para Mali-450 por cima). Começa em "Mali/RG43H port: native vertex fetch, SDL2-shim GLES
+  present, render-thread split" e termina em "fix the two GPU-object leaks behind the 1 GB G31 OOM": é mirado em
+  portáteis RK3562/G31. Clone em WSL `~/nsmbw/src/aurora-bmd` (remoto `enc` = encounter/aurora).
+- **A nossa `aurora-main` não é a Aurora pura:** é o upstream `d10368e` (15/05/2026) + ~17 mil linhas do projeto
+  NSMBW (113 arquivos: `sdl_gamepad`, `efb_ram_copy`/`efb_ram_encoder` em WebGPU, `AuroraGxSync`,
+  `AuroraAsyncCopies`, `GXApplyBPReg`, agenda de apresentação, MetalFX...). O `gles-backend` parte de `0a5a5d9`
+  (07/07, 108 commits depois) + 34 commits GLES (85 arquivos, +8,7 mil/−7,1 mil).
+- **Teste 1, a Aurora GLES pura sob o runtime do NSMBW** (WSL `~/nsmbw/base-gles` = cópia de `~/nsmbw/base`, a
+  variante Dawn com o GX nativo, com `aurora-main` trocada; a original fica em `aurora-main.nsmbw`; build
+  `~/nsmbw/build-a64-gles`, configurado com `vgx-tools/cfgg.sh`): as bibliotecas da Aurora compilam para aarch64,
+  mas os 10 objetos do runtime falham por falta das APIs acima (`out/aurora-gles/build-gles-runtime.log`, parcial
+  por limite de erros).
+- **Teste 2, merge de 3 vias** (base `d10368e`, lado NSMBW, lado gles): **45 arquivos e 254 blocos em conflito**
+  (`shader.cpp` 33, `gfx/common.cpp` 32, `gx.cpp` 28, `pipeline_cache.cpp` 19, `command_processor.cpp` 14...),
+  mais 11 apagados de um lado e modificados do outro (`webgpu/gpu.cpp`, `rmlui`, Dawn) e o `efb_ram_copy` do NSMBW,
+  que é WebGPU e teria de ser reescrito em GL. Lista: `out/aurora-gles/merge-conflitos.txt`. Merge desfeito.
+- **Leitura:** é trabalho de vários dias, e o ganho é incerto. Na Aurora, o GX do SDK fica nativo e o
+  `ProcessStream` sai da thread do jogo. Isso alivia a lógica. O limite atual, porém, é a thread de render (0.15):
+  as cópias de tile pagam o mesmo custo fixo da Mali em qualquer renderizador. A variante `base-gles` também não
+  tem nada do trabalho do vgx (PGO, áudio, página fixa, cópias agrupadas). O NSMBW da NextOS sobre a Aurora ES2
+  fazia 14–24 imagens/s no Mali-450, desenhando 1 de cada 4 passos.
+- **Próximo passo barato, com o aparelho:** medir a fatia do GX na thread do jogo numa fase (`r36perf.sh`, inclusivo
+  de `801c4xxx`/GX + `vgx::ProcessStream`). Esse número é o teto do que a Aurora pode render no lado da lógica.
 
 ## 1. Como compilar, instalar e testar
 

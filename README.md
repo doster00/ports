@@ -10,7 +10,7 @@ onde vem o que falta. Código gerado a partir do binário de um jogo (recompila�
 
 | Port | Estado | Aparelhos |
 |---|---|---|
-| [9 Kings](ports/9kings/) | não testado | RG52 Mini |
+| [9 Kings](ports/9kings/) | cai ao abrir (SIGSEGV na libunity) | R36S, RG43H |
 | [BioShock (correção do port do PortMaster)](ports/bioshock/) | parcial | RG52 Mini (RG43V previsto) |
 | [Blasphemous Delta](ports/blasphemous/) | funciona (cutscenes: parcial) | RG52 Mini |
 | [Burnout 3: Takedown (Xbox, recompilação)](ports/burnout3/) | encerrado | RG52 Mini |
@@ -32,7 +32,7 @@ onde vem o que falta. Código gerado a partir do binário de um jogo (recompila�
 | [Monster Sanctuary](ports/monster-sanctuary/) | funciona | R36S |
 | [Moonlighter](ports/moonlighter/) | não testado | RG43H |
 | [N-Gage no EKA2L1](ports/eka2l1-ngage/) | funciona (N-Gage clássico) | RG52 Mini |
-| [Need for Speed Underground 2 (tela larga)](ports/nfsu2/) | funciona | RG52 Mini |
+| [Need for Speed Underground 2 (tela larga)](ports/nfsu2/) | funciona; relato de carregamento infinito em outro RG52 | RG52 Mini |
 | [New Super Mario Bros. Wii (recompilação + VGX)](ports/nsmbw-recomp/) | funciona no RG43H; R36S lento, pausado | RG43H, R36S |
 | [Otherworld Legends](ports/otherworld-legends/) | não testado | RG52 Mini |
 | [Pokémon Anil (rotação no RG52)](ports/pokemon-anil-rg52/) | não confirmado no RG52 | RG52 Mini |
@@ -47,6 +47,16 @@ onde vem o que falta. Código gerado a partir do binário de um jogo (recompila�
 | [Wario Land: Shake It! (rotação no RG52)](ports/wario-land-rg52rot/) | funciona | RG52 Mini |
 | [Well Dweller](ports/well-dweller/) | parcial | RG52 Mini |
 | [Winter Burrow](ports/winter-burrow/) | bloqueado | RG52 Mini |
+| [Aggelos](ports/aggelos/) | jogável (30 fps, ritmo do jogo) | RG43H (R36S em teste) |
+| [Crypt Custodian](ports/crypt-custodian/) | jogável | RG43H, R36S |
+| [Animal Well (rota Switch)](ports/animal-well/) | encerrado (já há port no PortMaster) | RG43H ~20 fps, R36S ~9 q/s |
+| [DREDGE](ports/dredge/) | pausado (Continue abre o mundo) | RG43H |
+| [Resident Evil HD Remaster](ports/re1-hd/) | pausado (shaders convertidos; nada executado) | RG43H (alvo) |
+| [Rush Rally Origins](ports/rush-rally-origins/) | jogável (~27 fps); falta pacote | R36S |
+| [Need for Speed Carbon (correções num port de terceiros)](ports/nfs-carbon/) | menu ok, abertura 30 fps | RG43H (RG52 Mini sem confirmação) |
+| [Nine Sols](ports/nine-sols/) | só analisado, parado | — |
+| [Core Keeper](ports/core-keeper/) | só analisado, inviável no R36S | — |
+| [GRIME](ports/grime/) | só analisado, parado | — |
 
 ## Ferramentas
 
@@ -54,7 +64,12 @@ onde vem o que falta. Código gerado a partir do binário de um jogo (recompila�
 - [`ferramentas/portgen`](ferramentas/portgen/): gerador de ports Unity (loader NextOS) e GameMaker.
 - [`ferramentas/forceclose`](ferramentas/forceclose/): START + L3 fecha jogos e ports travados no dArkOS.
 
+A base de conhecimento (rotas, lições, ferramentas de Switch, dArkOS) fica no repositório privado
+[doster00/handheld-utils](https://github.com/doster00/handheld-utils).
+
 Ports e ferramentas por doster00.
+
+Estado atualizado em 03/12/2026.
 
 ## Licenças
 

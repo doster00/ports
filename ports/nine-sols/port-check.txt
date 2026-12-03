@@ -1,0 +1,173 @@
+﻿.. reading the game's settings and scenes
+.. asmpatch --survey
+game: NineSols_Data
+  data: /mnt/c/Users/usuario/Downloads/Nine Sols (2024)/Nine Sols/NineSols_Data (6230 MB; the build: 6270 MB)
+  build: windows, NineSols.exe (x86_64), compressed (data.unity3d)
+  Unity 2022.3.62f3, mono, .NET 4.x (libmonobdwgc-2.0)
+  code: 2dFX, AK.Wwise.Unity.API.WwiseTypes, AK.Wwise.Unity.API, AK.Wwise.Unity.MonoBehaviour, AK.Wwise.Unity.Timeline, Ak.Wwise.Api.WAAPI, AllIn1SpriteShaderAssembly, AmplifyColor, ...
+  input: Rewired no; InControl yes; Input System no; legacy Input: axes/buttons 9, keys 16, mouse 19, touch 4; OnMouse* 7; UI pointer handlers 33; UI selection calls 9
+  verdict: reads the mouse, but also selects UI elements (pad navigation may work; UA_POINTER=1 where it does not)
+
+routes:
+  [no ] android: Unity's armv7 Mono player on a 32-bit userland: removed with armhf (tag last-armhf)
+        - the android route (Unity's armv7 Mono player on a 32-bit userland) was removed with armhf (tag last-armhf): mono-arm64 runs such games on Unity's arm64 player
+        + Direct3D 11 shaders: `shaders.from = ["d3d11"]`, translated on the handheld by pmhlslcc (HLSLcc; the release ships it: `ARCH=arm64 tools/hlslcc/build.sh`)
+        + Windows-only class libraries (unityjit-win32, Unity 2021.2+): the setup takes the Unix ones from the port's Mono donor (`pmu winbcl --donor`): those its own build carries (mscorlib, System, System.Core, ...); the game's others stay the Windows ones (named in patchlog.txt)
+        + a compressed build: the setup unpacks it first (pmu unpack)
+        + the donor donor-2022.3.62f3-mono-armv7.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 2022.3.62f3 editor> MonoArmv7 <DONORS dir>`)
+  [yes] mono-arm64: the game's own assemblies on Unity's Mono for aarch64 Linux (shipped with the port), in Unity's arm64 Android player (for 64-bit systems; no IL2CPP compile)
+        + the release ships Unity's Mono for the game's Unity line, built for aarch64 Linux (`pmu port package` runs tools/mono64/build-mono.sh, Docker; docs/mono-arm64.md)
+        + tested to the title in the arm64 rig with Unity 2019.4, 2020.3, 2021.3 and 6000.0
+        + the donor donor-2022.3.62f3-il2cpp-arm64.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 2022.3.62f3 editor> Il2cppArm64 <DONORS dir>`)
+        + the donor donor-2022.3.62f3-mono-armv7.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 2022.3.62f3 editor> MonoArmv7 <DONORS dir>`)
+  [yes] il2cpp-arm64: the game's code compiled with IL2CPP on the handheld, on Unity's arm64 IL2CPP Android player
+        + the setup compiles the game's code with Unity's IL2CPP on the handheld (`pmu il2cpp --on-device`): one to a few hours on a Cortex-A53, about 1.6 GB free, about 500 - 700 MB of memory, and Wi-Fi: Unity's IL2CPP tools and its arm64 IL2CPP player (with its static libraries), Debian's compilers and .NET, which no donor carries (the one route whose setup downloads)
+        + tested to the title in the arm64 rig with Unity 2017.4 - 2022.3
+  [no ] box64: the game's own x86-64 Linux player under box64 (tools/box64, `pmu route`)
+        - needs the game's Linux build (this one is windows)
+
+recommended route: mono-arm64
+donors the port ships (Unity's player; the handheld never downloads it): donor-2022.3.62f3-il2cpp-arm64.apk, donor-2022.3.62f3-mono-armv7.apk
+  build each with tools/donor/build.sh <the Unity editor of that version> MonoArmv7|Il2cppArm64 <DONORS dir>
+  (tools/donor/get-editor.sh <version> <dir>: that editor with Android Build Support, unpacked on a Mac);
+  `port package` takes them from --donors DIR or $DONORS (docs/porting.md, "Donors")
+- globalgamemanagers: not read (no class database for an object without a type tree)
+- a compressed build: its settings read from data.unity3d; scenes, textures and video are read after `pmu unpack`
+- Wwise 2021.1 or later (203 soundbanks in StreamingAssets/Audio/GeneratedSoundBanks/Windows: version 145 (Wwise 2021.1 or later)): the port gives the game ua_host's built-in Wwise, made of the integration's own entry points (every call succeeds, banks load, the bank-loaded and end-of-event callbacks reach the game); silent: ua_host's Wwise player reads soundbank version 128 only (these are 145). Sound needs Wwise's sound engine for ARM of the same version in the port's lib/ (Wwise's Android SDK: libAkSoundEngine.so, an Audiokinetic account) or a sound backend (UA_WWISE_BACKEND, docs/plugins.md)
+- reads of Application.dataPath reach System.IO (asmpatch --survey says where; on Android dataPath is the APK or OBB file): when the game needs files there or writes there, android_data.data_path = true gives those reads Game_Data/ beside the APK, with the data folder's own files
+- StreamingAssets read as files (asmpatch: reads of Application.streamingAssetsPath reach System.IO): android_data.streaming_assets = "loose" puts them beside the APK (Game_Data/StreamingAssets/, 3255.4 MB) and asmpatch's streaming-assets-all patch gives those reads that folder
+- InControl: it picks its Android profiles at run time by the pad's name; UA_PAD_NAME names the pad as one of them knows (asmpatch --survey lists them), else the pad is an unknown controller (docs/input.md)
+- pad bindings: PlayerGamePlayActionSet.CancelMouse, UIControlActionSet.FocusPlayer only on the left stick, which a handheld without sticks lacks: UA_DPAD_STICK = "auto" (the d-pad drives the left stick on pads without one; docs/input.md); the d-pad's own bindings (PlayerGamePlayActionSet.Heal, PlayerGamePlayActionSet.NextItem, PlayerGamePlayActionSet.PreviousItem, UIControlActionSet.PickUpPhone) then need UA_DPAD_SWAP = "<button>", a button that gives the d-pad back: UA_DPAD_SWAP = "select" (Select: the game binds every button a handheld without sticks has; Select only PlayerBaseActionSet.Map, the fewest. The swap button no longer reaches the game: choose another if those matter more); not suggested, as it loses those: choose the button yourself
+- pad bindings: PlayerGamePlayActionSet.CameraUp, PlayerGamePlayActionSet.CameraDown, PlayerGamePlayActionSet.CameraRight, PlayerGamePlayActionSet.CameraLeft, UIControlActionSet.MapMoveLeft, UIControlActionSet.MapMoveRight, UIControlActionSet.MapMoveDown, UIControlActionSet.MapMoveUp, UIControlActionSet.DescriptionNextPage, UIControlActionSet.DescriptionPreviousPage only on the right stick: a handheld without one (the RG34XX-SP and other d-pad-only ones) cannot do those (Camera, Map move, Description next page, Description previous page needs a right stick; nothing in the port stands in for it). Check the game's own options on such a handheld (aim assist, aiming where it moves, another control scheme), or pointer mode where it aims at the mouse; the [controls] draft says so
+- reads the mouse and also selects UI elements: try the pad first; UA_POINTER=1 (with UA_POINTER_TOGGLE) where menus need the mouse
+- reads keyboard keys (Input.GetKey, 16 references): map pad buttons with UA_KEYMAP (e.g. start:escape) where the pad has no binding
+- text input (UI InputField, TextMeshPro InputField, Input.inputString, TouchScreenKeyboard): Unity's soft keyboard opens ua_host's on-screen keyboard (the pad types); UA_OSK = "done" in runtime answers it at once where text does not matter (docs/input.md)
+- the code uses VideoPlayer, but the main data has no clips or players (videos from bundles or URLs, or none at all): keep android_data.video_shader on
+- native plugins: AkSoundEngine.dll: Wwise: ua_host's built-in Wwise; its own player plays the banks the setup converts (bank version 128, pmu wwise), else silent; an ARM build of the game's Wwise version also gives sound; InControlNative.dll: not shipped: a game that calls it needs an ARM build; Microsoft_Xbox_Services_141_GDK_C_Thunks.dll: not shipped: a game that calls it needs an ARM build; XGamingRuntimeThunks.dll: not shipped: a game that calls it needs an ARM build; XInputInterface64.dll: not shipped: a game that calls it needs an ARM build; libOni.dll: not shipped: a game that calls it needs an ARM build; lib_burst_generated.dll: Burst: falls back to the managed code (slower, same results); steam_api64.dll: Steamworks: the runtime has a stub (Steam not running: SteamAPI_Init fails, most games go on)
+- P/Invoke into AkSoundEngine (AK.Wwise.Unity.API), InControlNative (InControl), Microsoft_Xbox_Services_141_GDK_C_Thunks (XGamingRuntime), XGamingRuntimeThunks (XGamingRuntime), XInputInterface32 (InControl), XInputInterface64 (InControl), fusion (mcs), libOni (Obi), sdkencryptedappticket64 (com.rlabrecque.steamworks.net), steam_api64 (com.rlabrecque.steamworks.net): each needs an ARM library or a stub
+- services: Steamworks, Wwise
+- 6270 MB: the handheld's setup needs about 2-3 times that free while it runs
+
+port config (port new starts from these): {"android_data": {"asmpatch": "off", "streaming_assets": "loose"}, "controls": {"A": "Right, Cut scene continue, Hack QTE, Hack, Cancel, Confirm, Submit, Next dialogue, Pick up phone", "B": "Down, Cut scene continue, Jump, Cancel, Confirm, Submit, Next dialogue, Pick up phone", "D-Pad": "the left stick on handhelds without sticks: Move, Heal (up), Pick up phone (down), Previous item (left), Next item (right)", "L1": "A, Enter, Parry, Previous tab", "L2": "Exit, Drone, Zoom out map, Child previous tab", "L3": "Debug skip", "Left Stick": "Move, Cancel mouse, Focus player (down)", "R1": "B, Foo attack QTE, Foo attack, Next tab", "R2": "Dodge, Zoom in map, Child next tab", "R3": "Debug boost", "Right Stick": "Move, Camera, Map move, Description previous page (up), Description next page (down); handhelds without a right stick cannot", "Select": "Map", "Start": "ESC", "X": "Up, Cut scene continue, Weapon attack, Map detail, Submit special, Next dialogue", "Y": "Left, Cut scene continue, Attack, Map back home, Next dialogue, Pick up phone"}, "convert": {"shaders": {"from": ["d3d11"]}}, "runtime": {"UA_DPAD_STICK": "auto", "UA_PAD_NAME": "Xbox Wireless Controller"}}
+
+asmpatch --survey:
+  input survey of /mnt/c/Users/usuario/Downloads/Nine Sols (2024)/Nine Sols/NineSols_Data/Managed
+  
+  Rewired: no
+  InControl: yes (725 call sites); picks its device profiles at run time, by the running platform and the pad's name
+    Android profiles (57; a pad whose name none of them matches is an unknown controller):
+      XboxOneBluetoothAndroidUnityProfile (Xbox One Controller): "Xbox Wireless Controller"
+      DroidBoxXboxAndroidUnityProfile (DroidBOX GPD XD PlayON - Xbox Mode): "XBOX"
+      Xbox360AndroidUnityProfile (XBox 360 Controller): "Microsoft X-Box 360 pad", /360/
+      Xbox360RockCandyAndroidUnityProfile (XBox 360 Rock Candy Controller): "Generic X-Box pad", /360/
+      BetopBTPGenericAndroidUnityProfile (BETOP BTP Controller): "BETOP BFM GAMEPAD", /betop /
+      EightBitdoGenericAndroidUnityProfile (8Bitdo Controller): /8bitdo/
+      GenericAndroidUnityProfile (Generic Controller): "Broadcom Bluetooth HID"
+      AmazonFireTVUnityProfile (Amazon Fire Controller): "Amazon Fire Game Controller"
+      AndroidTVMiBoxRemoteUnityProfile (Xiaomi Remote): "Xiaomi Remote"
+      AndroidTVRemoteUnityProfile (Android TV Remote): "", "touch-input", "navigation-input"
+      AndroidTVUnityProfile (Android TV Controller): "Gamepad"
+      BTC938AndroidUnityProfile (BTC-938): "BTC-938"
+      BeboncoolDA015CAAndroidUnityProfile (BEBONCOOL DA015-CA Controller): "BBC-GAME"
+      BetopBTPAX1TAndroidUnityProfile (BETOP BTP-AX1T Controller): "BETOP AX1 BFM"
+      DroidBoxPS3AndroidUnityProfile (DroidBOX GPD XD PlayON - PS3 Mode): "PLAYSTATION(R)3"
+      EasySmxEsm9101AndroidUnityProfile (EasySMX ESM-9101): "USB GAMEPAD"
+      ...
+    -> UA_PAD_NAME="Xbox Wireless Controller" (or another name above) for a pad InControl maps as on Android
+    pad bindings (InControl's default bindings, 95 in 56 actions):
+      every binding, by control:
+        DPadUp: DrawFooGameControlAction.Up, PlayerGamePlayActionSet.Heal, PlayerBaseActionSet.MoveUp
+        DPadDown: DrawFooGameControlAction.Down, PlayerBaseActionSet.MoveDown, UIControlActionSet.PickUpPhone
+        DPadLeft: DrawFooGameControlAction.Left, PlayerGamePlayActionSet.PreviousItem, PlayerBaseActionSet.MoveLeft
+        DPadRight: DrawFooGameControlAction.Right, PlayerGamePlayActionSet.NextItem, PlayerBaseActionSet.MoveRight
+        LeftStickUp: DrawFooGameControlAction.Up, PlayerBaseActionSet.MoveUp, PlayerGamePlayActionSet.CancelMouse
+        LeftStickDown: DrawFooGameControlAction.Down, PlayerBaseActionSet.MoveDown, PlayerGamePlayActionSet.CancelMouse, UIControlActionSet.FocusPlayer
+        LeftStickLeft: DrawFooGameControlAction.Left, PlayerBaseActionSet.MoveLeft, PlayerGamePlayActionSet.CancelMouse
+        LeftStickRight: DrawFooGameControlAction.Right, PlayerBaseActionSet.MoveRight, PlayerGamePlayActionSet.CancelMouse
+        RightStickUp: DrawFooGameControlAction.Up, PlayerGamePlayActionSet.CameraUp, UIControlActionSet.MapMoveUp, UIControlActionSet.DescriptionPreviousPage
+        RightStickDown: DrawFooGameControlAction.Down, PlayerGamePlayActionSet.CameraDown, UIControlActionSet.MapMoveDown, UIControlActionSet.DescriptionNextPage
+        RightStickLeft: DrawFooGameControlAction.Left, PlayerGamePlayActionSet.CameraLeft, UIControlActionSet.MapMoveLeft
+        RightStickRight: DrawFooGameControlAction.Right, PlayerGamePlayActionSet.CameraRight, UIControlActionSet.MapMoveRight
+        Action1: DrawFooGameControlAction.Down, CutSceneControlAction.CutSceneContinue, PlayerGamePlayActionSet.Jump, UIControlActionSet.Cancel, UIControlActionSet.Confirm, UIControlActionSet.Submit, UIControlActionSet.NextDialogue, UIControlActionSet.PickUpPhone
+        Action2: DrawFooGameControlAction.Right, CutSceneControlAction.CutSceneContinue, CutSceneControlAction.HackQTE, PlayerGamePlayActionSet.Hack, UIControlActionSet.Cancel, UIControlActionSet.Confirm, UIControlActionSet.Submit, UIControlActionSet.NextDialogue, UIControlActionSet.PickUpPhone
+        Action3: DrawFooGameControlAction.Left, CutSceneControlAction.CutSceneContinue, PlayerGamePlayActionSet.Attack, UIControlActionSet.MapBackHome, UIControlActionSet.NextDialogue, UIControlActionSet.PickUpPhone
+        Action4: DrawFooGameControlAction.Up, CutSceneControlAction.CutSceneContinue, PlayerGamePlayActionSet.WeaponAttack, UIControlActionSet.MapDetail, UIControlActionSet.SubmitSpecial, UIControlActionSet.NextDialogue
+        LeftBumper: DrawFooGameControlAction.A, DrawFooGameControlAction.Enter, PlayerGamePlayActionSet.Parry, UIControlActionSet.PreviousTab
+        RightBumper: DrawFooGameControlAction.B, CutSceneControlAction.FooAttackQTE, PlayerGamePlayActionSet.FooAttack, UIControlActionSet.NextTab
+        LeftTrigger: DrawFooGameControlAction.Exit, PlayerGamePlayActionSet.Drone, UIControlActionSet.ZoomOutMap, UIControlActionSet.ChildPreviousTab
+        RightTrigger: PlayerGamePlayActionSet.Dodge, UIControlActionSet.ZoomInMap, UIControlActionSet.ChildNextTab
+        LeftStickButton: PlayerBaseActionSet.DebugSkip
+        RightStickButton: PlayerBaseActionSet.DebugBoost
+        View: PlayerBaseActionSet.Map
+        Share: PlayerBaseActionSet.Map
+        Minus: PlayerBaseActionSet.Map
+        Create: PlayerBaseActionSet.Map
+        Menu: PlayerBaseActionSet.ESC
+        Options: PlayerBaseActionSet.ESC
+        Plus: PlayerBaseActionSet.ESC
+        LeftCommand: PlayerBaseActionSet.Map
+        RightCommand: PlayerBaseActionSet.ESC
+        TouchPadButton: PlayerBaseActionSet.Map
+      left stick: DrawFooGameControlAction.Up, DrawFooGameControlAction.Down, DrawFooGameControlAction.Left, DrawFooGameControlAction.Right, PlayerBaseActionSet.MoveLeft, PlayerBaseActionSet.MoveRight, PlayerBaseActionSet.MoveUp, PlayerBaseActionSet.MoveDown, PlayerGamePlayActionSet.CancelMouse, UIControlActionSet.FocusPlayer
+      d-pad: DrawFooGameControlAction.Up, DrawFooGameControlAction.Down, DrawFooGameControlAction.Left, DrawFooGameControlAction.Right, PlayerBaseActionSet.MoveLeft, PlayerBaseActionSet.MoveRight, PlayerBaseActionSet.MoveUp, PlayerBaseActionSet.MoveDown, PlayerGamePlayActionSet.Heal, PlayerGamePlayActionSet.NextItem, ... (12)
+      right stick: DrawFooGameControlAction.Up, DrawFooGameControlAction.Down, DrawFooGameControlAction.Left, DrawFooGameControlAction.Right, PlayerGamePlayActionSet.CameraUp, PlayerGamePlayActionSet.CameraDown, PlayerGamePlayActionSet.CameraRight, PlayerGamePlayActionSet.CameraLeft, UIControlActionSet.MapMoveLeft, UIControlActionSet.MapMoveRight, ... (14)
+      the right stick alone (no other binding): PlayerGamePlayActionSet.CameraUp, PlayerGamePlayActionSet.CameraDown, PlayerGamePlayActionSet.CameraRight, PlayerGamePlayActionSet.CameraLeft, UIControlActionSet.MapMoveLeft, UIControlActionSet.MapMoveRight, UIControlActionSet.MapMoveDown, UIControlActionSet.MapMoveUp, UIControlActionSet.DescriptionNextPage, UIControlActionSet.DescriptionPreviousPage
+    -> a handheld without a right stick cannot do those (no stand-in: look for the game's own options, aim assist,
+       aiming where it moves, a mouse; UA_POINTER with a game that aims at the mouse)
+      the left stick alone (no d-pad binding): PlayerGamePlayActionSet.CancelMouse, UIControlActionSet.FocusPlayer
+    -> UA_DPAD_STICK=auto (a handheld without sticks cannot play those with its d-pad: the d-pad then drives
+       the left stick; its own bindings PlayerGamePlayActionSet.Heal, PlayerGamePlayActionSet.NextItem, PlayerGamePlayActionSet.PreviousItem, UIControlActionSet.PickUpPhone need a UA_DPAD_SWAP=<button> that gives the d-pad back)
+    -> UA_DPAD_SWAP=select (Select: the game binds every button a handheld without sticks has; Select only PlayerBaseActionSet.Map, the fewest.
+       The swap button no longer reaches the game: choose another if those matter more)
+  Input System package: no
+  legacy Input (UnityEngine.Input):
+    axes/buttons      38 (LogoLogic.Update, PlayerControl.Update, PlayerControl.FixedUpdate, RopeControl.LateUpdate, ...)
+    keys             160 (AllIn1SpriteShader.All1ShaderDemoController.GetInput, Boss_SpearHorse_Logic_Demo.Update, Player.GlobalInputCheck, LogoLogic.Update, ...)
+    mouse            174 (LogoLogic.Update, CheatManager.DropPlayerAtMousePosition, Drag.Update, RopeCutter.Update, ...)
+    touch             34 (Drag.Update, Restart.Update, RopeCutter.Update, Com.LuisPedroFonseca.ProCamera2D.ProCamera2DPanAndZoom.Awake, ...)
+    joystick names     3 (InputTypeManager.CheckJoystickName, InControl.UnityInputDeviceManager.QueryJoystickInfo, InControl.TestInputManager.DrawUnityInputDebugger)
+  mouse messages (OnMouse*): 19 (AkTriggerMouseDown.OnMouseDown, AkTriggerMouseEnter.OnMouseEnter, AkTriggerMouseExit.OnMouseExit, AkTriggerMouseUp.OnMouseUp, ...)
+  UI pointer handlers (IPointer*/IDrag*/IScroll*): 55 (RotateSelector`1, UIControlButton, UITabsItem, FormLinkButton, ...)
+  UI navigation: 22 handler types, 30 selection calls (SetSelectedGameObject/Select) (AutoReselector.DeSelect, AutoReselector.OnDestroy, AutoReselector.Update, UIScrollTableView`2.UpdateCollectionView, ...)
+  text entry (InputField, TMP_InputField, TouchScreenKeyboard): 271 (Battlehub.RTEditor.DragField.UnityEngine.EventSystems.IDragHandler.OnDrag, Battlehub.RTEditor.TransformComponent.OnEnable, Battlehub.RTEditor.TransformComponent.OnDisable, Battlehub.RTEditor.TransformComponent.HandlePositionChanged, ...) -> the soft keyboard opens ua_host's on-screen keyboard
+  pointer locked (Cursor.lockState = Locked): 0
+  UI hit tests of its own (Raycast, RaycastAll outside an input module, at no mouse or touch position): 1 (UnityEngine.UI.Extensions.ReorderableListElement.OnDrag)
+  not counted above: 6 input call sites in library code compiled into the game (Rewired's own, asset demos/examples) (SoftBody2D.Demo.Demo.Update)
+  
+  verdict: reads the mouse, but also selects UI elements (pad navigation may work; UA_POINTER=1 where it does not)
+  
+  file access (paths the code reads and where they reach):
+    streamingAssetsPath      6 reads, 5 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.Exists, DirectoryInfo.Delete (write), DirectoryInfo.EnumerateDirectories, DirectoryInfo.EnumerateFiles, DirectoryInfo.ctor, File.Copy (write), File.Delete (write), ...; Unity APIs: UnityWebRequest.Get, AssetBundle.LoadFromFileAsync, UnityWebRequest..ctor, UnityWebRequest.GetResponseHeader
+        AK.Wwise.Unity.API.dll: AkBasePathGetter.GetPlatformBasePath
+        Assembly-CSharp.dll: ConfigManager.get_ConfigFilePath
+        I2.dll: I2.Loc.I2BasePersistentStorage.UpdateFilename
+        Unity.Addressables.dll: UnityEngine.AddressableAssets.AddressablesImpl.get_PlayerBuildDataPath
+        Unity.Services.Core.Configuration.dll: Unity.Services.Core.Configuration.StreamingAssetsUtils.GetFileTextFromStreamingAssetsAsync
+    dataPath                15 reads, 10 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.Exists, File.Exists, File.WriteAllBytes (write), P/Invoke AkSoundEngine:CSharp_AkInitSettings_szPluginDLLPath_set, ProcessStartInfo.set_WorkingDirectory
+        AK.Wwise.Unity.API.dll: AkCommonUserSettings.GetPluginPath
+        Assembly-CSharp.dll: SceneCaptureHelper.ScreenShotName
+        Assembly-CSharp.dll: SceneCaptureHelper.ScreenShotNameB
+        Assembly-CSharp.dll: SceneCaptureHelper.CaptureAll
+        Assembly-CSharp.dll: SceneCaptureHelper.CaptureAll
+        Assembly-CSharp.dll: SceneCaptureHelper.CaptureSelfDefine
+        ... 4 more
+    persistentDataPath      23 reads, 18 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.Delete (write), Directory.Exists, Directory.GetDirectories, Directory.GetFiles, Directory.GetParent, Directory.SetLastWriteTime, DirectoryInfo.Delete (write), ...; Unity APIs: UnityWebRequest.Get, AssetBundle.LoadFromFileAsync, UnityWebRequest..ctor, UnityWebRequest.GetResponseHeader
+        AK.Wwise.Unity.API.dll: AkBasePathGetter.EvaluateGamePaths
+        Assembly-CSharp.dll: PlayTestManager/<CaptureAndShowReportForm>d__9.MoveNext
+        Assembly-CSharp.dll: PlayTestManager/<CaptureAndShowReportForm>d__9.MoveNext
+        Assembly-CSharp.dll: PlayTestManager/<CaptureAndShowReportForm>d__9.MoveNext
+        Assembly-CSharp.dll: HiResScreenShots.ScreenShotName
+        Assembly-CSharp.dll: SaveManager.ZipUpSaveSlotFolder
+        ... 12 more
+    temporaryCachePath       2 reads, 2 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.Exists, DirectoryInfo.Delete (write), DirectoryInfo.EnumerateDirectories, DirectoryInfo.EnumerateFiles, DirectoryInfo.ctor, File.Copy (write), File.Delete (write), ...; Unity APIs: AssetBundle.LoadFromFileAsync, UnityWebRequest..ctor, UnityWebRequest.Get, UnityWebRequest.GetResponseHeader
+        I2.dll: I2.Loc.I2BasePersistentStorage.UpdateFilename
+        Proxima.dll: Proxima.ProximaLogCommands.GetLogFile
+    working directory        4 reads, 1 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.Exists, DirectoryInfo.Delete (write), DirectoryInfo.EnumerateDirectories, DirectoryInfo.EnumerateFiles, DirectoryInfo.ctor, File.Copy (write), File.Delete (write), ...; Unity APIs: AssetBundle.LoadFromFileAsync, UnityWebRequest..ctor, UnityWebRequest.Get, UnityWebRequest.GetResponseHeader
+        mcs.dll: Mono.CSharp.AssemblyReferencesLoader`1..ctor
+    Assembly.Location       12 reads, 4 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.Exists, DirectoryInfo.Delete (write), DirectoryInfo.EnumerateDirectories, DirectoryInfo.EnumerateFiles, DirectoryInfo.ctor, File.Copy (write), File.Delete (write), ...; Unity APIs: AssetBundle.LoadFromFileAsync, UnityWebRequest..ctor, UnityWebRequest.Get, UnityWebRequest.GetResponseHeader
+        mcs.dll: IKVM.Reflection.Universe.DefaultResolver
+        mcs.dll: IKVM.Reflection.Universe.DefaultResolver
+        mcs.dll: Mono.CSharp.DynamicLoader.GetSystemDir
+        mcs.dll: Mono.CompilerServices.SymbolWriter.MonoSymbolFile.ReadSymbolFile
+    -> StreamingAssets read with System.IO: android-data --streaming-assets both (asmpatch streaming-assets), or loose (streaming-assets-all)
+    -> files read or written at Application.dataPath: on Android that is the APK/OBB file; android-data --data-path (asmpatch data-path) gives those reads Game_Data/ beside the APK, with the data folder's own files

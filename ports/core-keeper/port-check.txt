@@ -1,0 +1,125 @@
+rc=0
+.. reading the game's settings and scenes
+.. reading the StreamingAssets bundles
+.. asmpatch --survey
+game: CoreKeeper_Data
+  data: /home/usuario/gk/corekeeper/game/CoreKeeper_Data (727 MB; the build: 787 MB)
+  build: windows, CoreKeeper.exe (x86_64)
+  Unity 6000.0.59f2, mono, .NET 4.x (libmonobdwgc-2.0)
+  code: 0Harmony, Accessibility, Affixes.Authoring, Affixes.Components, Affixes.Converters, Affixes, AmbientAudioCue.Authoring, AmbientAudioCue.Components, ...
+  input: Rewired Rewired.dll (DLL edition); InControl no; Input System no; legacy Input: axes/buttons 6, keys 16, mouse 11, touch 5; OnMouse* 0; UI pointer handlers 20; UI selection calls 10
+  verdict: reads the mouse, but also selects UI elements (pad navigation may work; UA_POINTER=1 where it does not)
+  StreamingAssets: 284 bundles (440 MB)
+
+routes:
+  [yes] android: Unity's Android player (armv7, Mono) on the handheld's 32-bit userland: portmaster-unity's runtime
+        + Direct3D 11 shaders: `shaders.from = ["d3d11"]`, translated on the handheld by pmhlslcc (HLSLcc; the release ships it: `ARCH=arm64 tools/hlslcc/build.sh`)
+        + Windows-only class libraries (unityjit-win32, Unity 2021.2+): the setup takes the Unix ones from the port's Mono donor (`pmu winbcl --donor`): those its own build carries (mscorlib, System, System.Core, ...); the game's others stay the Windows ones (named in patchlog.txt)
+        + the donor donor-6000.0.59f2-mono-armv7.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 6000.0.59f2 editor> MonoArmv7 <DONORS dir>`)
+  [yes] il2cpp-arm64: the game's code compiled with IL2CPP on the handheld, on Unity's arm64 IL2CPP Android player (for 64-bit-only systems)
+        + the setup compiles the game's code with Unity's IL2CPP on the handheld (`pmu il2cpp --on-device`): one to a few hours on a Cortex-A53, about 1.6 GB free, about 500 - 700 MB of memory, and Wi-Fi: Unity's IL2CPP tools and its arm64 IL2CPP player (with its static libraries), Debian's compilers and .NET, which no donor carries (the one route whose setup downloads)
+        + tested to the title in the arm64 rig with Unity 2017.4 - 2022.3
+        + Unity 2023.1+: its own il2cpp is a native program; Unity 2022.3's .NET il2cpp converts the game's code for this version's libil2cpp and player (docs/il2cpp.md, "Unity 2023.1+"; about 8 MB more downloads)
+  [yes] mono-arm64: the game's own assemblies on Unity's Mono for aarch64 Linux (shipped with the port), in Unity's arm64 Android player (for 64-bit systems; no IL2CPP compile)
+        + the release ships Unity's Mono for the game's Unity line, built for aarch64 Linux (`pmu port package` runs tools/mono64/build-mono.sh, Docker; docs/mono-arm64.md)
+        + tested to the title in the arm64 rig with Unity 2019.4, 2020.3, 2021.3 and 6000.0
+        + the donor donor-6000.0.59f2-il2cpp-arm64.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 6000.0.59f2 editor> Il2cppArm64 <DONORS dir>`)
+        + the donor donor-6000.0.59f2-mono-armv7.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 6000.0.59f2 editor> MonoArmv7 <DONORS dir>`)
+  [no ] box64: the game's own x86-64 Linux player under box64 (tools/box64, `pmu route`)
+        - needs the game's Linux build (this one is windows)
+
+recommended route: android
+donors the port ships (Unity's player; the handheld never downloads it): donor-6000.0.59f2-mono-armv7.apk
+  build each with tools/donor/build.sh <the Unity editor of that version> MonoArmv7|Il2cppArm64 <DONORS dir>
+  (tools/donor/get-editor.sh <version> <dir>: that editor with Android Build Support, unpacked on a Mac);
+  `port package` takes them from --donors DIR or $DONORS (docs/porting.md, "Donors")
+warning: graphics APIs not read: assuming d3d11
+warning: 284 StreamingAssets bundle(s) UnityPy cannot open (StreamingAssets/aa/StandaloneWindows64/3ca16212c0e0429a8485eb4a0034e07b_monoscripts.bundle, StreamingAssets/aa/StandaloneWindows64/3ca16212c0e0429a8485eb4a0034e07b_unitybuiltinassets.bundle, StreamingAssets/aa/StandaloneWindows64/ambience_assets_ambience,designed,forest,magic,abstract,eerie,creaturesindistance01snd398603.bundle, StreamingAssets/aa/StandaloneWindows64/ambience_assets_ambience,tropical,crickets,birds,earlymorning,calm,lakelangano,ethiopia05snd40571.bundle and 280 more): the converter cannot either, they stay as they are
+- globalgamemanagers: not read (no class database for an object without a type tree)
+- reads of Application.dataPath reach System.IO (asmpatch --survey says where; on Android dataPath is the APK or OBB file): when the game needs files there or writes there, android_data.data_path = true gives those reads Game_Data/ beside the APK, with the data folder's own files
+- StreamingAssets read as files (asmpatch: reads of Application.streamingAssetsPath reach System.IO): android_data.streaming_assets = "loose" puts them beside the APK (Game_Data/StreamingAssets/, 444.8 MB) and asmpatch's streaming-assets-all patch gives those reads that folder
+- Rewired (Rewired.dll (DLL edition)): asmpatch's rewired-android patch (Rewired then reads the pad through Unity's Android input); UA_PAD_NAME names the pad as one Rewired's Android definitions know
+- reads the mouse and also selects UI elements: try the pad first; UA_POINTER=1 (with UA_POINTER_TOGGLE) where menus need the mouse
+- reads keyboard keys (Input.GetKey, 16 references): map pad buttons with UA_KEYMAP (e.g. start:escape) where the pad has no binding
+- text input (TextMeshPro InputField, Input.inputString): Unity's soft keyboard opens ua_host's on-screen keyboard (the pad types); UA_OSK = "done" in runtime answers it at once where text does not matter (docs/input.md)
+- native plugins: Rewired_DirectInput.dll: not shipped: a game that calls it needs an ARM build; Rewired_WindowsGamingInput.dll: not shipped: a game that calls it needs an ARM build; CgSDK.x64_2019.dll: not shipped: a game that calls it needs an ARM build; Galaxy64.dll: GOG Galaxy: not on the handheld (the game must go on without it); GalaxyCSharpGlue.dll: GOG Galaxy: not on the handheld (the game must go on without it); GameNetworkingSockets.dll: not shipped: a game that calls it needs an ARM build; Microsoft.Xbox.Services.GDK.C.Thunks.dll: not shipped: a game that calls it needs an ARM build; PartyWin.dll: not shipped: a game that calls it needs an ARM build; PartyWin32.dll: not shipped: a game that calls it needs an ARM build; PlayFabMultiplayerWin.dll: not shipped: a game that calls it needs an ARM build; XGameRuntime.Thunks.dll: not shipped: a game that calls it needs an ARM build; crashpad_wer.dll: not shipped: a game that calls it needs an ARM build; discord_game_sdk.dll: Discord: not on the handheld (calls fail); libHttpClient.GDK.dll: not shipped: a game that calls it needs an ARM build; lib_burst_generated.dll: Burst: falls back to the managed code (slower, same results); libcrypto-3-x64.dll: not shipped: a game that calls it needs an ARM build; libprotobuf.dll: not shipped: a game that calls it needs an ARM build; sentry.dll: not shipped: a game that calls it needs an ARM build
+- P/Invoke into CgSDK.x64_2019.dll (CgSDK), GalaxyCSharpGlue (GalaxyCSharp), GameNetworkingSockets (GameNetworkingSockets.Win64), PartyWin32 (PlayFabParty), PartyXboxLiveWin32 (PlayFabParty), PlayFabMultiplayerWin.dll (PlayFabMultiplayerSDK), Rewired_DirectInput (Rewired_Windows), Rewired_WindowsGamingInput (Rewired_Windows), bthprops.cpl (Rewired_Windows), discord_game_sdk (Discord.SDK), dl (MonoMod.Utils), fusion (mcs), hid.dll (Rewired_Windows), sentry (Sentry.Unity, Sentry.Unity.Native), setupapi.dll (Rewired_Windows), steam_api (Rewired_Windows), steam_api64 (Rewired_Windows), xinput1_1.dll (Rewired_Windows), xinput1_2.dll (Rewired_Windows), xinput1_3.dll (Rewired_Windows), xinput1_4.dll (Rewired_Windows), xinput9_1_0.dll (Rewired_Windows): each needs an ARM library or a stub
+- services: Discord, GOG Galaxy, Steamworks
+- 787 MB: the handheld's setup needs about 2-3 times that free while it runs
+
+port config (port new starts from these): {"android_data": {"asmpatch": "auto", "streaming_assets": "loose"}, "convert": {"shaders": {"from": ["d3d11"]}}, "runtime": {"UA_PAD_NAME": "Xbox Wireless Controller"}}
+
+asmpatch --survey:
+  input survey of /home/usuario/gk/corekeeper/game/CoreKeeper_Data/Managed
+  
+  Rewired: 
+    Rewired.dll: Rewired.InputManager (DLL edition), DetectPlatform sets Windows
+    -> asmpatch rewired-android (Rewired then reads pads through Unity input; android-data adds its Joy<j>Axis<a> axes)
+    Rewired's UI input module (RewiredStandaloneInputModule) is in the build: it takes Unity's mouse and touches as Unity's
+    StandaloneInputModule does, so pointer mode reaches the uGUI elements it serves (with its "Allow Mouse Input If Touch
+    Supported" off it takes only touches on Android, where Input.touchSupported is true: UA_POINTER=touch)
+  InControl: no
+  Input System package: no
+  legacy Input (UnityEngine.Input):
+    axes/buttons       6 (biVSrAHcVRQItzRAZoqLcvJKFnAc/mmwEnFNhnFtmJhEFyapxzkFUyBuo/vWQlnYIdeykKIdOLvqkfJLkLSACJ.qKOvnDiuhujOUPlBfkwDCZFOJIZO, ExampleInputCapture.HandleControllerInput, ExampleInputCapture/<>c.<HandleControllerInput>b__12_0, ExampleInputCapture/<>c.<HandleControllerInput>b__12_1, ...)
+    keys              40 (SendClientInputSystem.OnUpdate, CameraManager.UpdateGameAndUICameras, MenuManager.HandleTypingInput, MenuManager.IsKeyDown, ...)
+    mouse              3 (UIMouse.GetMouseViewPosition, QFSW.QC.InputHelper.GetMousePosition, ModIOBrowser.Implementation.ModioContextMenu.Update)
+    touch              0
+    joystick names     4 (eDyLCbhEucQsDiFFyDBPIJmhqdCQA.uMBbQxbbSmfzUqmuQEuSKwlIdojvA, eDyLCbhEucQsDiFFyDBPIJmhqdCQA.eJwnetMwhlsKqQnKFEjTWqPXcrODA, kOgVqfOcjKNquuTyxQzAGtlWqeGB.Start, kOgVqfOcjKNquuTyxQzAGtlWqeGB.Update)
+  mouse messages (OnMouse*): 0
+  UI pointer handlers (IPointer*/IDrag*/IScroll*): 9 (FocusConsoleInputField, QFSW.QC.SuggestionDisplay, QFSW.QC.UI.DraggableUI, QFSW.QC.UI.ResizableUI, ...)
+  UI navigation: 10 handler types, 11 selection calls (SetSelectedGameObject/Select) (FocusConsoleInputField.OnPointerDown, QFSW.QC.QuantumConsole.FocusConsoleInput, ModIOBrowser.InputNavigation.DeselectUiGameObject, ModIOBrowser.InputNavigation.SelectGameObject, ...)
+  text entry (InputField, TMP_InputField, TouchScreenKeyboard): 42 (FocusConsoleInputField.OnPointerDown, QFSW.QC.QuantumConsole.get_IsFocused, QFSW.QC.QuantumConsole.Update, QFSW.QC.QuantumConsole.OverrideConsoleInput, ...) -> the soft keyboard opens ua_host's on-screen keyboard
+  pointer locked (Cursor.lockState = Locked): 1 (ModIOBrowser.InputNavigation.SetToController)
+  UI hit tests of its own (Raycast, RaycastAll outside an input module, at no mouse or touch position): 0
+  not counted above: 68 input call sites in library code compiled into the game (Rewired's own, asset demos/examples) (Rewired.Integration.UnityUI.RewiredPointerInputModule.ClearSelection, Rewired.Integration.UnityUI.RewiredPointerInputModule.DeselectIfSelectionChanged, Rewired.Integration.UnityUI.RewiredPointerInputModule/UnityInputSource.Rewired.UI.IMouseInputSource.get_enabled, Rewired.Integration.UnityUI.RewiredPointerInputModule/UnityInputSource.Rewired.UI.IMouseInputSource.GetButtonDown, ...)
+  
+  verdict: reads the mouse, but also selects UI elements (pad navigation may work; UA_POINTER=1 where it does not)
+    the game locks the system pointer in places (mouse look, or a cursor of its own there): while it is locked the game
+    reads mouse motion, not the pointer's position
+  
+  file access (paths the code reads and where they reach):
+    streamingAssetsPath     19 reads, 13 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.Delete (write), Directory.EnumerateFiles, Directory.Exists, Directory.GetDirectories, Directory.GetParent, Directory.Move (write), DirectoryInfo.Create (write), ...; Unity APIs: AssetBundle.LoadFromFileAsync, UnityWebRequest.Get, UnityWebRequest.GetResponseHeader, UnityWebRequest.SetRequestHeader
+        I2.dll: I2.Loc.I2BasePersistentStorage.UpdateFilename
+        Pug.Mods.dll: PugMods.Config..cctor
+        Pug.Mods.dll: PugMods.Config..cctor
+        Pug.Other.dll: ModManager.get_LocalModsFolderPath
+        Pug.Other.dll: ModManager.Init
+        Pug.Other.dll: SceneHandler/<>c.<Awake>b__37_0
+        ... 7 more
+    dataPath                10 reads, 7 reach System.IO/native (writes): Directory.GetFiles, Directory.GetParent, DirectoryInfo.Create (write), File.Exists, File.Open, File.ReadAllText, File.WriteAllBytes (write), FileInfo.ctor, ...
+        Pug.Mods.dll: PugMods.Localization..cctor
+        Pug.Other.dll: MapUpdateSystem.DumpMapLight
+        Pug.Other.dll: SteamPlatform.SetAppID
+        Pug.Other.dll: StandalonePlatform.Restart
+        Pug.Other.dll: PrefsManager.CreateGameInfoFile
+        Pug.Other.dll: PrefsManager.CreateGameIDFile
+        ... 1 more
+    persistentDataPath      15 reads, 10 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.Delete (write), Directory.EnumerateFiles, Directory.Exists, Directory.GetParent, DirectoryInfo.Create (write), DirectoryInfo.GetDirectories, DirectoryInfo.GetFiles, ...; Unity APIs: AssetBundle.LoadFromFileAsync, UnityWebRequest.Get, UnityWebRequest.GetResponseHeader, UnityWebRequest.SetRequestHeader
+        I2.dll: I2.Loc.I2BasePersistentStorage.UpdateFilename
+        Pug.Other.dll: ModWarningTooltip.RevealPlayerLogInFileExplorer
+        Pug.Other.dll: ModWarningTooltip.RevealPlayerLogInFileExplorer
+        Pug.Other.dll: Pug.Platform.StandaloneFilesystem..ctor
+        Pug.Other.dll: Pug.Platform.StandaloneFilesystem..ctor
+        Rewired.dll: Rewired.Data.UserDataStore_File.get_directory
+        ... 4 more
+    temporaryCachePath       3 reads, 3 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.Delete (write), Directory.EnumerateFiles, Directory.Exists, Directory.GetParent, Directory.Move (write), DirectoryInfo.Create (write), File.Copy (write), ...; Unity APIs: AssetBundle.LoadFromFileAsync, UnityWebRequest.Get, UnityWebRequest.GetResponseHeader, UnityWebRequest.SetRequestHeader
+        I2.dll: I2.Loc.I2BasePersistentStorage.UpdateFilename
+        PugMod.Loader.dll: PugMod.Loader.Load
+        modio.UnityPlugin.dll: ModIO.Implementation.Platform.SystemIODataService..cctor
+    working directory        6 reads, 3 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.Delete (write), Directory.EnumerateFiles, Directory.Exists, Directory.GetParent, DirectoryInfo.Create (write), File.Copy (write), File.Delete (write), ...; Unity APIs: AssetBundle.LoadFromFileAsync, UnityWebRequest.Get, UnityWebRequest.GetResponseHeader, UnityWebRequest.SetRequestHeader
+        PlayFab.dll: PlayFab.Internal.PlayFabUtil.GetLocalSettingsFileProperty
+        Sentry.Unity.Native.dll: Sentry.Unity.Native.SentryNativeBridge.GetCacheDirectory
+        mcs.dll: Mono.CSharp.AssemblyReferencesLoader`1..ctor
+    Assembly.Location       26 reads, 13 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.Delete (write), Directory.EnumerateFiles, Directory.Exists, Directory.GetParent, DirectoryInfo.Create (write), File.Copy (write), File.Delete (write), ...; Unity APIs: AssetBundle.LoadFromFileAsync, UnityWebRequest.Get, UnityWebRequest.GetResponseHeader, UnityWebRequest.SetRequestHeader
+        MonoMod.Utils.dll: MonoMod.Utils.DynamicMethodDefinition/<>c__DisplayClass3_0.<_CopyMethodToDefinition>g__ResolveTokenAs|1
+        PugMod.Loader.dll: PugMod.Loader.LoadScripts
+        RoslynCSharp.dll: RoslynCSharp.ScriptDomain.RegisterAssembly
+        RoslynCSharp.dll: RoslynCSharp.Implementation.ScriptAssemblyImpl.ConstructInstance
+        RoslynCSharp.dll: RoslynCSharp.Implementation.ScriptAssemblyImpl.ConstructInstance
+        RoslynCSharp.dll: RoslynCSharp.Implementation.ScriptCompiledAssemblyImpl.CreateSecurityEngine
+        ... 7 more
+    -> StreamingAssets read with System.IO: android-data --streaming-assets both (asmpatch streaming-assets), or loose (streaming-assets-all)
+    -> files read or written at Application.dataPath: on Android that is the APK/OBB file; android-data --data-path (asmpatch data-path) gives those reads Game_Data/ beside the APK, with the data folder's own files
+
+[exited with code 0]

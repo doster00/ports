@@ -1,0 +1,16 @@
+[dm] [prof] frame 152: 49 records (0 not closed, 0 not read), 49 timed, 126189 us in them (0 dispatches 0 us; 4 passes continued after a cut, 7158 us in them), first start to last end 130486 us
+[dm] [prof] whole pass from #48:   38104 us  1280x720  1 pieces  draws 1  vertices 6
+[dm] [prof] whole pass from #48:   38104 us  1280x720  1 pieces  draws 1  vertices 6
+[dm] [prof] whole pass from #34:   17861 us  320x180  4 pieces  draws 5  vertices 30
+[dm] [prof] whole pass from #33:   15998 us  320x180  1 pieces  draws 1  vertices 6
+[dm] [prof] whole pass from #10:    7815 us  320x180  1 pieces  draws 2  vertices 948
+[dm] [prof] whole pass from #8:    6856 us  320x180  2 pieces  draws 2  vertices 12
+[dm] [prof] whole pass from #7:    2659 us  1280x720  1 pieces  draws 11  vertices 1584
+[dm] [prof] whole pass from #47:    2004 us  320x180  1 pieces  draws 2  vertices 12
+[dm] [prof] whole pass from #32:    1806 us  320x180  1 pieces  draws 1  vertices 6
+[dm] [prof] whole pass from #43:    1526 us  320x180  1 pieces  draws 1  vertices 6
+[dm] [prof] whole pass from #44:    1480 us  320x180  1 pieces  draws 1  vertices 6
+[dm] [prof] whole pass from #45:    1478 us  320x180  1 pieces  draws 1  vertices 6
+[dm] [prof] whole pass from #42:    1430 us  320x180  1 pieces  draws 1  vertices 6
+94563 bash -c cd ~/aw-switch; sed -n "/\[prof\] frame 152/,/\[prof\]/p" run.log | head -3; grep "\[prof\] whole pass" run.log | head -12; pgrep -af dmhost || echo "nada rodando"; systemctl is-active emulationstation
+active

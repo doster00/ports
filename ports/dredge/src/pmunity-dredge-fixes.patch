@@ -1,0 +1,152 @@
+diff --git a/runtime/jni/fakejni.c b/runtime/jni/fakejni.c
+index 3c2cda57..d0d97349 100644
+--- a/runtime/jni/fakejni.c
++++ b/runtime/jni/fakejni.c
+@@ -1779,13 +1779,23 @@ static int type_is_sub(const char *sub, const char *sup)
+     char a[256], b[256];
+     snprintf(a, sizeof a, "%.*s", (int)strlen(sub) - 2, sub + 1);
+     snprintf(b, sizeof b, "%.*s", (int)strlen(sup) - 2, sup + 1);
++    /* Unity's AndroidJNIHelper.GetSignature names an AndroidJavaObject argument by getClass().getName():
++     * dots ("Lcom.unity3d.player.UnityPlayerActivity;"), which Java's ReflectionHelper accepts (dredge fix) */
++    for (char *x = a; *x; x++) if (*x == '.') *x = '/';
++    for (char *x = b; *x; x++) if (*x == '.') *x = '/';
+     fj_class *c = class_lookup_raw(a), *t = class_lookup_raw(b);
+     return c && t && class_is_sub(c, t, 0);
+ }
+ /* 2 the same, 1 compatible, 0 not; param: the member's type m takes a value of the requested type r */
++static int same_type(const char *m, const char *r)
++{
++    for (; *m && *r; m++, r++)
++        if (*m != *r && !((*m == '.' || *m == '/') && (*r == '.' || *r == '/'))) return 0;
++    return *m == *r;
++}
+ static int type_fit(const char *m, const char *r, int param)
+ {
+-    if (!strcmp(m, r)) return 2;
++    if (same_type(m, r)) return 2;
+     int mo = m[0] == 'L' || m[0] == '[', ro = r[0] == 'L' || r[0] == '[';
+     if (!mo || !ro) return 0;
+     if (!strcmp(r, "Ljava/lang/Object;") || !strcmp(m, "Ljava/lang/Object;")) return 1;
+diff --git a/runtime/jni/up_services.c b/runtime/jni/up_services.c
+index bd600d49..131b4489 100644
+--- a/runtime/jni/up_services.c
++++ b/runtime/jni/up_services.c
+@@ -125,13 +125,26 @@ static jobject failed_task(const char *cls)
+ }
+ H(rv_create)  { up_log("Play In-App Review: a manager made: its flows fail"); return fj_l(fj_new_by_name(RV "/ReviewManager", NULL, NULL)); }
+ H(rv_flow)    { return fj_l(failed_task((const char *)ud)); }
+-H(task_ex)    { return fj_get_field(self, "ex", "Ljava/lang/Exception;"); }
+-/* addOnCompleteListener(listener) / addOnFailureListener(listener): called at once (the task is done);
+-   addOnSuccessListener: never. Each returns the task. */
++/* a task already done well: no exception, its result in "res" */
++static jobject done_task(const char *cls, jobject res)
++{
++    jobject t = fj_new_by_name(cls, NULL, NULL);
++    fj_set_obj(t, "res", "Ljava/lang/Object;", res);
++    return t;
++}
++static jobject task_exception(jobject self) { return fj_get_field(self, "ex", "Ljava/lang/Exception;").l; }
++H(task_ex)    { return fj_l(task_exception(self)); }
++H(task_ok)    { return fj_z(task_exception(self) ? JNI_FALSE : JNI_TRUE); }
++H(task_res)   { return task_exception(self) ? fj_l(NULL) : fj_get_field(self, "res", "Ljava/lang/Object;"); }
++/* addOnCompleteListener(listener): called at once (the task is done); addOnFailureListener(listener): at once
++   when the task failed, addOnSuccessListener(listener): at once with the result when it did not.
++   Each returns the task. */
+ H(task_complete) { fj_call(a[0].l, "onComplete", (const char *)ud, self); return fj_l(self); }
+-H(task_failure)  { fj_call(a[0].l, "onFailure", "(Ljava/lang/Exception;)V", fj_get_field(self, "ex", "Ljava/lang/Exception;").l); return fj_l(self); }
++H(task_failure)  { jobject ex = task_exception(self); if (ex) fj_call(a[0].l, "onFailure", "(Ljava/lang/Exception;)V", ex); return fj_l(self); }
++H(task_success)  { if (!task_exception(self)) fj_call(a[0].l, "onSuccess", "(Ljava/lang/Object;)V", fj_get_field(self, "res", "Ljava/lang/Object;").l); return fj_l(self); }
+ H(task_complete2) { fj_call(a[1].l, "onComplete", (const char *)ud, self); return fj_l(self); }
+-H(task_failure2)  { fj_call(a[1].l, "onFailure", "(Ljava/lang/Exception;)V", fj_get_field(self, "ex", "Ljava/lang/Exception;").l); return fj_l(self); }
++H(task_failure2)  { jobject ex = task_exception(self); if (ex) fj_call(a[1].l, "onFailure", "(Ljava/lang/Exception;)V", ex); return fj_l(self); }
++H(task_success2)  { if (!task_exception(self)) fj_call(a[1].l, "onSuccess", "(Ljava/lang/Object;)V", fj_get_field(self, "res", "Ljava/lang/Object;").l); return fj_l(self); }
+ 
+ /* ---- Unity's Mobile Notifications --------------------------------------------------------------- */
+ #define UNM "com/unity/androidnotifications/UnityNotificationManager"
+@@ -160,7 +173,11 @@ H(nb_extras)    { return fj_get_field(self, "extras", "Landroid/os/Bundle;"); }
+ 
+ /* ---- Google Play Games v2 ---------------------------------------------------------------------------- */
+ #define PG "com/google/android/gms/games"
+-H(pg_client) { up_log("Play Games: a sign-in client made: its sign-in fails"); return fj_l(fj_new_by_name(PG "/GamesSignInClient", NULL, NULL)); }
++H(pg_client) { up_log("Play Games: a sign-in client made: no player is signed in"); return fj_l(fj_new_by_name(PG "/GamesSignInClient", NULL, NULL)); }
++/* isAuthenticated / signIn: a task done well whose AuthenticationResult says no player is signed in, as on a
++   phone with Play Games and no account in it (the plugin reports SignInStatus.Canceled). A failed task gave
++   InternalError, which some games turn into an exception that stops their loading (DREDGE). */
++H(pg_auth)   { return fj_l(done_task(GTASK, fj_new_by_name(PG "/AuthenticationResult", NULL, NULL))); }
+ 
+ /* ---- hashes: MD5, SHA-1, SHA-256 ---------------------------------------------------------------- */
+ enum { H_MD5, H_SHA1, H_SHA256 };
+@@ -665,8 +682,8 @@ void up_services_register(void)
+         char sig[256];
+         CLS(T, NULL);
+         M(T, "isComplete", "()Z", h_true);
+-        M(T, "isSuccessful", "()Z", h_false);
+-        M(T, "getResult", "()Ljava/lang/Object;", h_null);
++        M(T, "isSuccessful", "()Z", task_ok);
++        M(T, "getResult", "()Ljava/lang/Object;", task_res);
+         M(T, "getException", "()Ljava/lang/Exception;", task_ex);
+         snprintf(ocs[i], sizeof ocs[i], "(L%s;)V", T);
+         snprintf(sig, sizeof sig, "(L%s/OnCompleteListener;)L%s;", P, T);
+@@ -678,9 +695,9 @@ void up_services_register(void)
+         snprintf(sig, sizeof sig, "(Landroid/app/Activity;L%s/OnFailureListener;)L%s;", P, T);
+         M(T, "addOnFailureListener", sig, task_failure2);
+         snprintf(sig, sizeof sig, "(L%s/OnSuccessListener;)L%s;", P, T);
+-        M(T, "addOnSuccessListener", sig, h_self);
++        M(T, "addOnSuccessListener", sig, task_success);
+         snprintf(sig, sizeof sig, "(Landroid/app/Activity;L%s/OnSuccessListener;)L%s;", P, T);
+-        M(T, "addOnSuccessListener", sig, h_self);
++        M(T, "addOnSuccessListener", sig, task_success2);
+     }
+ 
+     /* Play Games v2 */
+@@ -689,8 +706,10 @@ void up_services_register(void)
+     CLS(PG "/PlayGames", NULL);
+     CLS(PG "/GamesSignInClient", NULL);
+     SM(PG "/PlayGames", "getGamesSignInClient", "(Landroid/app/Activity;)L" PG "/GamesSignInClient;", pg_client);
+-    MU(PG "/GamesSignInClient", "isAuthenticated", "()L" GTASK ";", rv_flow, GTASK);
+-    MU(PG "/GamesSignInClient", "signIn", "()L" GTASK ";", rv_flow, GTASK);
++    CLS(PG "/AuthenticationResult", NULL);
++    M(PG "/AuthenticationResult", "isAuthenticated", "()Z", h_false);
++    M(PG "/GamesSignInClient", "isAuthenticated", "()L" GTASK ";", pg_auth);
++    M(PG "/GamesSignInClient", "signIn", "()L" GTASK ";", pg_auth);
+     MU(PG "/GamesSignInClient", "requestServerSideAccess", "(Ljava/lang/String;Z)L" GTASK ";", rv_flow, GTASK);
+ 
+     /* Mobile Notifications (the package's Java side, 2.x) */
+diff --git a/runtime/loader/so_loader.c b/runtime/loader/so_loader.c
+index 63ef3574..9c9be0d6 100644
+--- a/runtime/loader/so_loader.c
++++ b/runtime/loader/so_loader.c
+@@ -1099,6 +1099,7 @@ static int map_segments(so_module *m, int fd, const ElfW(Ehdr) *eh, const ElfW(P
+     m->map_size = hi - lo;
+     m->bias = (uintptr_t)res - lo;
+ 
++    uintptr_t mapped_end = 0;   /* end of the pages mapped so far (segments are in address order) */
+     for (int i = 0; i < eh->e_phnum; i++) {
+         const ElfW(Phdr) *p = &ph[i];
+         if (p->p_type != PT_LOAD || p->p_memsz == 0) continue;
+@@ -1128,15 +1129,20 @@ static int map_segments(so_module *m, int fd, const ElfW(Ehdr) *eh, const ElfW(P
+             }
+         }
+         if (p->p_memsz > p->p_filesz) {
+-            if (file_end & (PAGE_SZ - 1)) memset((void *)file_end, 0, file_page_end - file_end);
+-            if (seg_end > file_page_end) {
+-                void *r = mmap((void *)file_page_end, seg_end - file_page_end, PROT_READ | PROT_WRITE,
++            /* a segment with no file bytes (lld's own .bss PT_LOAD, filesz 0): its first page is
++             * mapped only when an earlier segment shares it; otherwise it is still the PROT_NONE
++             * reservation and gets fresh anonymous pages, as Android's linker does (dredge fix) */
++            uintptr_t anon_from = file_page_end;
++            if (!p->p_filesz && seg_page >= mapped_end) anon_from = seg_page;
++            if ((file_end & (PAGE_SZ - 1)) && file_end < anon_from)
++                memset((void *)file_end, 0, file_page_end - file_end);
++            if (seg_end > anon_from) {
++                void *r = mmap((void *)anon_from, seg_end - anon_from, PROT_READ | PROT_WRITE,
+                                MAP_PRIVATE | MAP_FIXED | MAP_ANONYMOUS, -1, 0);
+                 if (r == MAP_FAILED) { set_err("%s: map bss: %s", m->path, strerror(errno)); return -1; }
+             }
+-        } else if (!p->p_filesz) {
+-            /* nothing */
+         }
++        if (seg_end > mapped_end) mapped_end = seg_end;
+         if (m->nsegs < 16) {
+             m->segs[m->nsegs].start = seg_page;
+             m->segs[m->nsegs].len = seg_end - seg_page;

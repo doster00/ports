@@ -1,0 +1,3 @@
+# GOG bhd.exe (sha256 eaa30a27...): funções nativas remapeadas do native.txt do Steam. Formato: ADDR N_nome   # steam ADDR [A/B] evidência
+765ac0 N_replay   # steam 7bc8a0 [A] sRender::replay: thiscall, `ret` sem argumento (como N_replay, que não faz NATIVE_POP); BeginScene(+0xa4)/EndScene(+0xa8)/Draw*; lê [this+0x98]=device e chama F_767260 (prepara a lista [this+0x33df0]/[this+0x25]/[this+0x433e08|10]); único com 21 chamadas vt desse tipo na região prevista
+b59af0 N_pkg_load   # steam b77d30 [A] carga do pacote de shaders: thiscall + 1 arg (`ret 4`), lê header de 0x24 bytes (magic 0x4b5053 "SPK"), pkg em [this+0x8c], programas em pkg+0x401c com passo 0x24; único chamador de F_8704b0 (decl), F_870f30 (ps) e F_871aa0 (vs) juntos
