@@ -1,0 +1,25 @@
+== A (clocks=0 gpu=520 cpu=0 env=GB_BLOOM_Q=8 GB_FOG_LITE=1) temp0=62500
+fps_med_ult120s=21.9
+0
+rss	  503424 kB  t=110 temp=79230 gpu=520000000
+rss	  502048 kB  t=130 temp=79615 gpu=520000000
+rss	  504152 kB  t=150 temp=80000 gpu=520000000
+rss	  502536 kB  t=170 temp=80000 gpu=400000000
+rss	  502516 kB  t=190 temp=80384 gpu=400000000
+rss	  502272 kB  t=210 temp=79615 gpu=520000000
+rss	  501732 kB  t=230 temp=79615 gpu=520000000
+[pvz/clocks] thermal 82.3C -> GPU/CPU safe backoff
+[pvz/clocks] thermal 84.2C -> DDR safe backoff
+[pvz/clocks] clocks restored
+== B (clocks=1 gpu=520 cpu=1008 env=GB_BLOOM_Q=8 GB_FOG_LITE=1) temp0=62916
+fps_med_ult120s=21.5
+0
+rss	  506988 kB  t=110 temp=76923 gpu=520000000
+rss	  507888 kB  t=130 temp=80384 gpu=400000000
+rss	  510384 kB  t=150 temp=79615 gpu=400000000
+rss	  510544 kB  t=170 temp=78846 gpu=520000000
+rss	  510332 kB  t=190 temp=80384 gpu=480000000
+rss	  510928 kB  t=210 temp=81538 gpu=400000000
+rss	  510448 kB  t=230 temp=82307 gpu=400000000
+[pvz/clocks] thermal 82.3C -> GPU/CPU safe backoff
+[pvz/clocks] clocks restored

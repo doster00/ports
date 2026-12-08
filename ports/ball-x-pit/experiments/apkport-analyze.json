@@ -1,0 +1,396 @@
+{
+ "tool": "apkport",
+ "schema": 2,
+ "input": {
+  "path": "C:\\Users\\usuario\\Downloads\\BALL-x-PIT-v1.308-unlocked-apkvision.apk",
+  "apks": [
+   "BALL-x-PIT-v1.308-unlocked-apkvision.apk"
+  ],
+  "obbs": [],
+  "sha256": "ddbc433bb61321aafcc07d95dfa39c1aad7b411c696d0b6295e5a528a295be29",
+  "size_mb": 577.2,
+  "notes": []
+ },
+ "identity": {
+  "package": "com.devolverdigital.ballxpit",
+  "version_code": 308,
+  "version_name": "1.308",
+  "files": {
+   "lib/arm64-v8a/libil2cpp.so": "df6890afd67b4bf53b21970531c6264319f6931ce9899f1afa007e157692bd81",
+   "lib/arm64-v8a/libmain.so": "f20ae85593b831b301a1864e244bb1c9b1ec00e642b1055703d45b579ed76ca8",
+   "lib/arm64-v8a/libunity.so": "1aa5847d333e8bedefb5088f2f651d050d501a76655cb6a01e3a5868eac445db",
+   "assets/bin/Data/Managed/Metadata/global-metadata.dat": "be7a96a50c748cf658c5cf21971e0e84a1f27c06424176c143cdd80eeff198b2"
+  }
+ },
+ "manifest": {
+  "package": "com.devolverdigital.ballxpit",
+  "version_code": 308,
+  "version_name": "1.308",
+  "min_sdk": 23,
+  "target_sdk": 36,
+  "label": null,
+  "orientation": "userLandscape",
+  "gles_version": "3.0",
+  "native_activity": false,
+  "meta_data": {
+   "unity.splash-mode": 0,
+   "unity.splash-enable": true,
+   "unity.launch-fullscreen": true,
+   "android.max_aspect": 3,
+   "unity.render-outside-safearea": true,
+   "notch.config": "portrait|landscape",
+   "unity.auto-report-fully-drawn": true,
+   "unity.strip-engine-code": true,
+   "unity.auto-set-game-state": true,
+   "notch_support": true,
+   "com.google.android.play.billingclient.version": "8.0.0",
+   "com.google.android.gms.games.version": 2131624023,
+   "com.google.android.play.core.assetpacks.versionCode": 20100,
+   "com.google.android.gms.version": 2131296260,
+   "androidx.emoji2.text.EmojiCompatInitializer": "androidx.startup",
+   "androidx.lifecycle.ProcessLifecycleInitializer": "androidx.startup",
+   "photopicker_activity:0:required": "",
+   "android.support.FILE_PROVIDER_PATHS": null,
+   "com.google.android.gms.games.APP_ID": "338804279709",
+   "backend:com.google.android.datatransport.cct.CctBackendFactory": "cct",
+   "com.android.stamp.source": "https://play.google.com/store",
+   "com.android.stamp.type": "STAMP_TYPE_DISTRIBUTION_APK",
+   "com.android.vending.splits": null,
+   "com.android.vending.derived.apk.id": 3,
+   "com.android.dynamic.apk.fused.modules": "UnityDataAssetPack,base,gpdeku",
+   "com.google.android.play.deku.version": "1-11a4f2c5_72c83ef7_3da853c6_8220f55d_4f1e7333",
+   "com.google.android.play.appmods.version": "1-312bd6f8_9ad4755c_f9a6fd4c_f5bb58b5_acec3820"
+  },
+  "features_required": [
+   "android.hardware.camera"
+  ],
+  "permissions": [
+   "android.permission.INTERNET",
+   "com.android.vending.BILLING",
+   "android.permission.FOREGROUND_SERVICE",
+   "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+   "android.permission.VIBRATE",
+   "android.permission.RECEIVE_BOOT_COMPLETED",
+   "android.permission.POST_NOTIFICATIONS",
+   "android.permission.ACCESS_NETWORK_STATE",
+   "android.permission.USE_FULL_SCREEN_INTENT",
+   "android.permission.WAKE_LOCK",
+   "android.permission.WRITE_EXTERNAL_STORAGE",
+   "android.permission.READ_EXTERNAL_STORAGE",
+   "android.permission.CAMERA",
+   "android.permission.RECORD_AUDIO",
+   "android.permission.MODIFY_AUDIO_SETTINGS",
+   "com.android.vending.CHECK_LICENSE"
+  ],
+  "split": null,
+  "parsed": true
+ },
+ "abis": {
+  "arm64-v8a": 13
+ },
+ "abi_selected": "arm64-v8a",
+ "engine": {
+  "id": "unity",
+  "evidence": [
+   "lib libunity.so"
+  ]
+ },
+ "runtime_family": "unity",
+ "repack": [
+  "repack de terceiros (APKVISION)",
+  "possivel repack de terceiros (libstub)",
+  "nome de arquivo indica APK modificado (BALL-x-PIT-v1.308-unlocked-apkvision.apk)"
+ ],
+ "native_libs": [
+  {
+   "name": "libAPKVISION.so",
+   "size_kb": 7260,
+   "needed": [
+    "liblog.so",
+    "libandroid.so",
+    "libEGL.so",
+    "libGLESv2.so",
+    "libc.so",
+    "libm.so",
+    "libdl.so"
+   ],
+   "undefined_count": 170,
+   "jni_exports": 1,
+   "entry_points": [
+    "JNI_OnLoad"
+   ]
+  },
+  {
+   "name": "lib_burst_generated.so",
+   "size_kb": 64,
+   "needed": [
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 3,
+   "jni_exports": 0,
+   "entry_points": []
+  },
+  {
+   "name": "libc++_shared.so",
+   "size_kb": 1262,
+   "needed": [
+    "libc.so",
+    "libm.so",
+    "libdl.so"
+   ],
+   "undefined_count": 161,
+   "jni_exports": 0,
+   "entry_points": []
+  },
+  {
+   "name": "libfmod.so",
+   "size_kb": 1433,
+   "needed": [
+    "liblog.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 122,
+   "jni_exports": 5,
+   "entry_points": [
+    "JNI_OnLoad"
+   ]
+  },
+  {
+   "name": "libfmodstudio.so",
+   "size_kb": 1290,
+   "needed": [
+    "libfmod.so",
+    "liblog.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 216,
+   "jni_exports": 1,
+   "entry_points": []
+  },
+  {
+   "name": "libgpdeku.so",
+   "size_kb": 367,
+   "needed": [
+    "libdl.so",
+    "liblog.so",
+    "libc.so",
+    "libm.so"
+   ],
+   "undefined_count": 105,
+   "jni_exports": 5,
+   "entry_points": [
+    "JNI_OnLoad"
+   ]
+  },
+  {
+   "name": "libil2cpp.so",
+   "size_kb": 73898,
+   "needed": [
+    "liblog.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 283,
+   "jni_exports": 0,
+   "entry_points": [
+    "JNI_OnLoad",
+    "il2cpp_init"
+   ]
+  },
+  {
+   "name": "libmain.so",
+   "size_kb": 6,
+   "needed": [
+    "liblog.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 12,
+   "jni_exports": 0,
+   "entry_points": [
+    "JNI_OnLoad"
+   ]
+  },
+  {
+   "name": "libpairipcore.so",
+   "size_kb": 594,
+   "needed": [
+    "libdl.so",
+    "libc.so",
+    "libm.so",
+    "liblog.so"
+   ],
+   "undefined_count": 71,
+   "jni_exports": 0,
+   "entry_points": [
+    "JNI_OnLoad"
+   ]
+  },
+  {
+   "name": "libresonanceaudio.so",
+   "size_kb": 830,
+   "needed": [
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 96,
+   "jni_exports": 0,
+   "entry_points": []
+  },
+  {
+   "name": "libstub.so",
+   "size_kb": 460,
+   "needed": [
+    "liblog.so",
+    "libc.so",
+    "libm.so",
+    "libdl.so"
+   ],
+   "undefined_count": 36,
+   "jni_exports": 0,
+   "entry_points": [
+    "JNI_OnLoad"
+   ]
+  },
+  {
+   "name": "libswappywrapper.so",
+   "size_kb": 218,
+   "needed": [
+    "libandroid.so",
+    "liblog.so",
+    "libc++_shared.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 104,
+   "jni_exports": 3,
+   "entry_points": []
+  },
+  {
+   "name": "libunity.so",
+   "size_kb": 22238,
+   "needed": [
+    "libmain.so",
+    "libandroid.so",
+    "liblog.so",
+    "libz.so",
+    "libEGL.so",
+    "libmediandk.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 412,
+   "jni_exports": 0,
+   "entry_points": [
+    "JNI_OnLoad"
+   ]
+  }
+ ],
+ "middleware": [
+  {
+   "id": "burst",
+   "lib": "lib_burst_generated.so",
+   "note": "Burst: plugin nativo ARM, carregado normalmente"
+  },
+  {
+   "id": "fmod",
+   "lib": "libfmod.so",
+   "note": "FMOD: manter os .so ARM do APK ao lado do player"
+  },
+  {
+   "id": "fmod",
+   "lib": "libfmodstudio.so",
+   "note": "FMOD: manter os .so ARM do APK ao lado do player"
+  },
+  {
+   "id": "pairip",
+   "lib": "libpairipcore.so",
+   "note": "Protecao pairip (Google Play): o codigo e verificado/criptografado; loaders nativos costumam falhar"
+  },
+  {
+   "id": "swappy",
+   "lib": "libswappywrapper.so",
+   "note": "Android Frame Pacing"
+  }
+ ],
+ "java_dependencies": [
+  "play-services",
+  "play-billing",
+  "firebase",
+  "play-core/asset-delivery",
+  "pairip-licensecheck",
+  "pairip"
+ ],
+ "assets": {
+  "files": 565,
+  "size_mb": 553.0,
+  "top_extensions": {
+   "(sem ext)": 294,
+   ".bank": 17,
+   ".bundle": 15,
+   ".split0": 6,
+   ".split1": 6,
+   ".split2": 5,
+   ".split3": 5,
+   ".json": 3,
+   ".assets": 3,
+   ".split4": 3,
+   ".dat": 2,
+   ".split10": 2
+  }
+ },
+ "unity": {
+  "backend": "il2cpp",
+  "version": "6000.0.62f1",
+  "version_source": "assets/bin/Data/globalgamemanagers",
+  "il2cpp_metadata": true,
+  "metadata_version": 31,
+  "load_libs": [
+   "lib_burst_generated.so"
+  ],
+  "data_in_apk": true
+ },
+ "flags": [
+  {
+   "level": "warn",
+   "code": "repack",
+   "message": "repack de terceiros (APKVISION): confirme a reproducao com uma copia original"
+  },
+  {
+   "level": "warn",
+   "code": "repack",
+   "message": "possivel repack de terceiros (libstub): confirme a reproducao com uma copia original"
+  },
+  {
+   "level": "warn",
+   "code": "repack",
+   "message": "nome de arquivo indica APK modificado (BALL-x-PIT-v1.308-unlocked-apkvision.apk): confirme a reproducao com uma copia original"
+  },
+  {
+   "level": "warn",
+   "code": "check-license",
+   "message": "O manifest pede CHECK_LICENSE: se o jogo parar em verificacao de licenca, pare o port (nao contornar)."
+  },
+  {
+   "level": "warn",
+   "code": "pairip",
+   "message": "Protecao pairip detectada: o lado Java/dex nao roda no port e um loader da .so pode falhar; rotas que usam so os dados do jogo com um motor proprio nao dependem dela."
+  },
+  {
+   "level": "warn",
+   "code": "asset-delivery",
+   "message": "Usa Play Asset Delivery: os dados podem estar em splits/asset packs nao fornecidos (use .xapk/.apks completo)."
+  }
+ ]
+}

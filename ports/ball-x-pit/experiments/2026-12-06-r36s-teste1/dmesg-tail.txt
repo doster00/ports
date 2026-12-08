@@ -1,0 +1,40 @@
+[19738.809541] cp15barrier_handler: 290458 callbacks suppressed
+[19738.809565] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b52c
+[19738.809577] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b60c
+[19738.809590] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b52c
+[19738.809601] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b60c
+[19738.809612] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b52c
+[19738.809623] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b60c
+[19738.809650] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b52c
+[19738.809662] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b60c
+[19738.809673] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b52c
+[19738.809683] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b60c
+[19743.813654] cp15barrier_handler: 260871 callbacks suppressed
+[19743.813677] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b52c
+[19743.813689] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b60c
+[19743.813702] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b52c
+[19743.813713] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b60c
+[19743.813724] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b52c
+[19743.813735] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b60c
+[19743.813746] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b52c
+[19743.813756] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b60c
+[19743.813767] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b52c
+[19743.813778] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b60c
+[19748.819350] cp15barrier_handler: 252602 callbacks suppressed
+[19748.819374] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b52c
+[19748.819386] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b60c
+[19748.819398] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b52c
+[19748.819409] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b60c
+[19748.819420] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b52c
+[19748.819430] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b60c
+[19748.819457] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b52c
+[19748.819468] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b60c
+[19748.819479] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b52c
+[19748.819489] "UnityMain" (435837) uses deprecated CP15 Barrier instruction at 0xf650b60c
+[19752.946021] rockchip-vop ff460000.vop: [drm:vop_crtc_enable] Update mode to 640x480p60, type: 16
+[19752.946213] dw-mipi-dsi ff450000.dsi: final DSI-Link bandwidth: 192 x 4 Mbps
+[19758.796269] odroidgo3_joypad odroidgo3-joypad: joypad->level = 65535
+[19759.796493] odroidgo3_joypad odroidgo3-joypad: joypad->level = 0
+[19759.796539] odroidgo3_joypad odroidgo3-joypad: joypad->level = 0
+[20671.533945] rockchip-vop ff460000.vop: [drm:vop_crtc_enable] Update mode to 640x480p60, type: 16
+[20671.534180] dw-mipi-dsi ff450000.dsi: final DSI-Link bandwidth: 192 x 4 Mbps

@@ -1,0 +1,251 @@
+=== Sun Dec  6 17:27:37 -03 2026 Olija setup ===
+RAM 13979 MB, swap 8192 MB, free on the card 864165 MB
+
+== 17:27:37 converting the game (if this is interrupted, the next launch continues where it stopped)
+data: Unity 2020.3.21f1
+[    0.0s] == shaders
+[    1.6s] shaders: Resources/unity_builtin_extra: Hidden/BlitToDepth_MSAA: skipped pass 0 variant (no keywords): textureSamples() (not in GLSL ES)
+[    1.7s] shaders: Resources/unity_builtin_extra: Hidden/VR/BlitFromTex2DToTexArraySlice: skipped pass 0 variant (no keywords): VERTEX: built-in variable 'gl_Layer'
+[    1.8s] shaders: 121 shaders given GLES3 programs (370 programs, 388 subprograms) in 3 files; 2 not translatable; precision highp; rewrites: 2 stages (const-arrays, unroll)
+[    1.8s] shaders: 8 programs need GLSL ES 3.10 (multisampled textures, texture gather, bit-field functions, storage buffers, binding points, images): GLES 3.1 programs, used where the device has OpenGL ES 3.1+
+[    1.8s] shaders: from Direct3D 11: 121 of 123 shaders (370 programs); 3 SubShaders left out; 0 VR-only variants, 0 GPU instancing and 0 GPU sprite skinning variants left out
+[    2.1s] == settings
+[    2.1s] settings: graphics APIs [11]
+[    2.1s] == audio
+[    2.1s] audio: 0 clips kept compressed in memory (0.0 MiB of PCM), 1 decompressed on load as the game has them (1.1 MiB); budget 16 MiB a scene, the most a scene holds 1.1 MiB (scene 0)
+[    2.1s] == quality
+[    2.1s] quality: handheld profile (quality.profile = auto (every handheld))
+[    2.6s] quality: QualitySettings: High.pixelLightCount 2 -> 1, High.shadows 2 -> 1, Very High.pixelLightCount 3 -> 1, Very High.shadows 2 -> 1, Very High.shadowResolution 2 -> 1, Very High.antiAliasing 2 -> 0, Very High.anisotropicTextures 2 -> 1, Very High.softParticles True -> False, Ultra.pixelLightCount 4 -> 1, Ultra.shadows 2 -> 1, Ultra.shadowResolution 2 -> 1, Ultra.shadowCascades 4 -> 2, Ultra.antiAliasing 2 -> 0, Ultra.anisotropicTextures 2 -> 1, Ultra.softParticles True -> False; sharedassets1.assets: Standard: SubShader LOD 150 first (was LOD 300)
+[    2.6s] quality: run-time caps for ua_host: pixel_lights=1,shadows=1,shadow_resolution=1,shadow_cascades=2,msaa=0,anisotropic=1,soft_particles=0
+[    2.6s] done
+
+== 17:27:40 packing the game for the player
+data: Unity 2020.3.21f1; Android player: Unity 2020.3.21f1; scripting runtime: .NET 4.x (libmonobdwgc-2.0)
+WARNING: plugin bthprops.cpl (unknown library, 12 entry points): none - not shipped with the game (a system library on the desktop?): DllNotFoundException at the first call unless the handheld has it
+WARNING: plugin Gamepad (unknown library, 7 entry points): none - not shipped with the game (a system library on the desktop?): DllNotFoundException at the first call unless the handheld has it
+WARNING: plugin Microsoft_Xbox_Services_141_GDK_C_Thunks (unknown library, 251 entry points): none - shipped as a desktop library only: DllNotFoundException at the first call unless an ARM build (Android, or Linux glibc) is put in lib/
+WARNING: plugin Rewired_DirectInput (Rewired native helper, 51 entry points): none - Rewired uses its Unity-input path on Android
+WARNING: plugin SaveData (unknown library, 29 entry points): none - not shipped with the game (a system library on the desktop?): DllNotFoundException at the first call unless the handheld has it
+WARNING: plugin sdkencryptedappticket64 (Steamworks encrypted app tickets, 9 entry points): none - only reached after a successful SteamAPI_Init
+WARNING: plugin steam_api (Steamworks, 112 entry points): stub steam - built-in stub: SteamAPI_Init fails as without a running Steam client
+WARNING: plugin steam_api64 (Steamworks, 807 entry points): stub steam - built-in stub: SteamAPI_Init fails as without a running Steam client
+WARNING: plugin UnityNpToolkit2 (unknown library, 105 entry points): none - not shipped with the game (a system library on the desktop?): DllNotFoundException at the first call unless the handheld has it
+WARNING: plugin UnityPluginLog (unknown library, 15 entry points): none - not shipped with the game (a system library on the desktop?): DllNotFoundException at the first call unless the handheld has it
+WARNING: plugin XGamingRuntimeThunks (unknown library, 186 entry points): none - shipped as a desktop library only: DllNotFoundException at the first call unless an ARM build (Android, or Linux glibc) is put in lib/
+asmpatch: ok   rewired-android: Assembly-CSharp.dll: Rewired.InputManager.DetectPlatform: platform Windows -> Android (7), editorPlatform = None, webplayerPlatform = None, isEditor = false
+asmpatch: skip rewired-no-keyboard (opt-in: --with=rewired-no-keyboard)
+asmpatch: n/a  inputsystem-android: no Unity.InputSystem.dll
+asmpatch: n/a  blasphemous-preload: no Blasphemous (Framework.Managers.LevelManager.GetPlatformName() in Assembly-CSharp)
+asmpatch: ok   streaming-assets: Assembly-CSharp.dll: SC_OlijaSaveState.Update: streamingAssetsPath -> Game_Data/StreamingAssets/ beside the APK (Directory.CreateDirectory (write), File.Exists, File.WriteAllText (write))
+asmpatch: ok   streaming-assets: Assembly-CSharp.dll: SC_OlijaSaveStateLoader.LoadSaveList: streamingAssetsPath -> Game_Data/StreamingAssets/ beside the APK (DirectoryInfo.GetFiles, DirectoryInfo.ctor, FileSystemInfo.get_Extension, FileSystemInfo.get_FullName, FileSystemInfo.get_Name, Unity:UnityWebRequest.Get)
+asmpatch: ok   streaming-assets: Assembly-CSharp.dll: MLoaderFunctions.LoadObjectAnimationFrame: streamingAssetsPath -> Game_Data/StreamingAssets/ beside the APK (Directory.CreateDirectory (write), Directory.Exists, Directory.GetLastWriteTimeUtc, DirectoryInfo.GetDirectories, DirectoryInfo.GetFileSystemInfos, DirectoryInfo.GetFiles, ...)
+asmpatch: ok   streaming-assets: Assembly-CSharp.dll: MSystem.GetStreamingAssetsFilePath: streamingAssetsPath -> Game_Data/StreamingAssets/ beside the APK (Directory.GetLastWriteTimeUtc, DirectoryInfo.GetDirectories, DirectoryInfo.GetFiles, DirectoryInfo.ctor, File.Exists, File.ReadAllBytes, ...)
+asmpatch: ok   streaming-assets: kept streamingAssetsPath at 2 reads that reach only Unity's APIs or nothing found (MSCSMisc.LoadNamedSavedState, IngameDebugConsole.DebugLogConsole.LogSystemInfo)
+asmpatch: skip streaming-assets-all (opt-in: --with=streaming-assets-all)
+asmpatch: skip data-path (opt-in: --with=data-path)
+asmpatch: skip mono5-generic-union (opt-in: --with=mono5-generic-union)
+asmpatch: n/a  playmaker-loopcount: no PlayMaker (HutongGames.PlayMaker.Fsm)
+asmpatch: n/a  playmaker-delayedevents: no PlayMaker (HutongGames.PlayMaker.Fsm)
+asmpatch: skip playmaker-idle (opt-in: --with=playmaker-idle)
+asmpatch: skip playmaker-delayedquiet (opt-in: --with=playmaker-delayedquiet)
+asmpatch: n/a  playmaker-typelookup: no PlayMaker (HutongGames.PlayMaker.ReflectionUtils)
+asmpatch: skip unity-object-null (opt-in: --with=unity-object-null)
+asmpatch: skip hk-camerafade (opt-in: --with=hk-camerafade)
+asmpatch: skip inline-check (opt-in: --with=inline-check)
+asmpatch: skip inline (opt-in: --with=inline)
+asmpatch: skip blasphemous-catalogs (opt-in: --with=blasphemous-catalogs)
+asmpatch: skip blasphemous-video-depth (opt-in: --with=blasphemous-video-depth)
+asmpatch: skip blasphemous-i2-sources (opt-in: --with=blasphemous-i2-sources)
+asmpatch: skip blasphemous-map-scan (opt-in: --with=blasphemous-map-scan)
+asmpatch: skip blasphemous-skin-idle (opt-in: --with=blasphemous-skin-idle)
+asmpatch: skip blasphemous-crisanta-lazy (opt-in: --with=blasphemous-crisanta-lazy)
+asmpatch: skip blasphemous-near-rooms (opt-in: --with=blasphemous-near-rooms)
+asmpatch: skip smartcolliders-raycast (opt-in: --with=smartcolliders-raycast)
+asmpatch: skip imgui-no-layout (opt-in: --with=imgui-no-layout)
+asmpatch: skip blasphemous-core-gui (opt-in: --with=blasphemous-core-gui)
+asmpatch: skip blasphemous-debuginfo-idle (opt-in: --with=blasphemous-debuginfo-idle)
+asmpatch: skip hk-blur (opt-in: --with=hk-blur)
+asmpatch: skip hk-post (opt-in: --with=hk-post)
+asmpatch: skip hk-unload (opt-in: --with=hk-unload)
+asmpatch: skip hk-aspect (opt-in: --with=hk-aspect)
+asmpatch: skip hk-render-size (opt-in: --with=hk-render-size)
+asmpatch: skip hk-text (opt-in: --with=hk-text)
+asmpatch: skip hk-pad-letters (opt-in: --with=hk-pad-letters)
+asmpatch: skip playmaker-loadlock (opt-in: --with=playmaker-loadlock)
+asmpatch: wrote Assembly-CSharp.dll
+13795 files planned from ~/gk/olija-work/olija/gamedata/Olija_Data
+globalgamemanagers: PlayerSettings.mobileMTRenderingBaked = m_MTRendering (True); PlayerSettings.playerMinOpenGLESVersion = 2 (OpenGL ES 3.0); PlayerSettings.androidBlitType = 1; PlayerSettings.androidUseSwappy = False; ScriptMapper: Hidden/VideoDecodeAndroid -> unity_builtin_extra:16002; GraphicsSettings: GLES3 shader defines = D3D11 defines; target platform 19 -> 13
+video: Hidden/VideoDecodeAndroid added to unity_builtin_extra (path id 16002, passes RGBAExternal_To_RGBA, RGBASplitExternal_To_RGBA; BT.601 (VP8 / VP9 clips))
+  100/13795 (6 s)
+  200/13795 (6 s)
+  300/13795 (7 s)
+  400/13795 (7 s)
+  500/13795 (7 s)
+  600/13795 (7 s)
+  700/13795 (7 s)
+  800/13795 (7 s)
+  900/13795 (7 s)
+  1000/13795 (7 s)
+  1100/13795 (7 s)
+  1200/13795 (7 s)
+  1300/13795 (7 s)
+  1400/13795 (7 s)
+  1500/13795 (7 s)
+  1600/13795 (7 s)
+  1700/13795 (7 s)
+  1800/13795 (7 s)
+  1900/13795 (7 s)
+  2000/13795 (7 s)
+  2100/13795 (7 s)
+  2200/13795 (7 s)
+  2300/13795 (7 s)
+  2400/13795 (7 s)
+  2500/13795 (7 s)
+  2600/13795 (7 s)
+  2700/13795 (7 s)
+  2800/13795 (7 s)
+  2900/13795 (7 s)
+  3000/13795 (7 s)
+  3100/13795 (8 s)
+  3200/13795 (8 s)
+  3300/13795 (8 s)
+  3400/13795 (8 s)
+  3500/13795 (8 s)
+  3600/13795 (8 s)
+  3700/13795 (8 s)
+  3800/13795 (8 s)
+  3900/13795 (8 s)
+  4000/13795 (8 s)
+  4100/13795 (8 s)
+  4200/13795 (8 s)
+  4300/13795 (8 s)
+  4400/13795 (8 s)
+  4500/13795 (8 s)
+  4600/13795 (8 s)
+  4700/13795 (8 s)
+  4800/13795 (8 s)
+  4900/13795 (8 s)
+  5000/13795 (8 s)
+  5100/13795 (8 s)
+  5200/13795 (8 s)
+  5300/13795 (8 s)
+  5400/13795 (8 s)
+  5500/13795 (8 s)
+  5600/13795 (8 s)
+  5700/13795 (8 s)
+  5800/13795 (8 s)
+  5900/13795 (8 s)
+  6000/13795 (8 s)
+  6100/13795 (8 s)
+  6200/13795 (9 s)
+  6300/13795 (9 s)
+  6400/13795 (9 s)
+  6500/13795 (9 s)
+  6600/13795 (9 s)
+  6700/13795 (9 s)
+  6800/13795 (9 s)
+  6900/13795 (9 s)
+  7000/13795 (9 s)
+  7100/13795 (9 s)
+  7200/13795 (9 s)
+  7300/13795 (9 s)
+  7400/13795 (9 s)
+  7500/13795 (9 s)
+  7600/13795 (9 s)
+  7700/13795 (9 s)
+  7800/13795 (9 s)
+  7900/13795 (9 s)
+  8000/13795 (9 s)
+  8100/13795 (9 s)
+  8200/13795 (9 s)
+  8300/13795 (9 s)
+  8400/13795 (9 s)
+  8500/13795 (9 s)
+  8600/13795 (9 s)
+  8700/13795 (9 s)
+  8800/13795 (9 s)
+  8900/13795 (10 s)
+  9000/13795 (10 s)
+  9100/13795 (10 s)
+  9200/13795 (10 s)
+  9300/13795 (10 s)
+  9400/13795 (10 s)
+  9500/13795 (10 s)
+  9600/13795 (10 s)
+  9700/13795 (10 s)
+  9800/13795 (10 s)
+  9900/13795 (10 s)
+  10000/13795 (10 s)
+  10100/13795 (10 s)
+  10200/13795 (10 s)
+  10300/13795 (10 s)
+  10400/13795 (10 s)
+  10500/13795 (10 s)
+  10600/13795 (10 s)
+  10700/13795 (10 s)
+  10800/13795 (10 s)
+  10900/13795 (10 s)
+  11000/13795 (11 s)
+  11100/13795 (11 s)
+  11200/13795 (11 s)
+  11300/13795 (11 s)
+  11400/13795 (11 s)
+  11500/13795 (11 s)
+  11600/13795 (11 s)
+  11700/13795 (11 s)
+  11800/13795 (11 s)
+  11900/13795 (11 s)
+  12000/13795 (11 s)
+  12100/13795 (11 s)
+  12200/13795 (11 s)
+  12300/13795 (11 s)
+  12400/13795 (11 s)
+  12500/13795 (11 s)
+  12600/13795 (11 s)
+  12700/13795 (11 s)
+  12800/13795 (11 s)
+  12900/13795 (11 s)
+  13000/13795 (11 s)
+  13100/13795 (11 s)
+  13200/13795 (11 s)
+  13300/13795 (11 s)
+  13400/13795 (11 s)
+  13500/13795 (11 s)
+  13600/13795 (11 s)
+  13700/13795 (11 s)
+placed: {'moved': 13706, 'unitypy': 1, 'inlined': 2, 'hardlink': 85, 'video': 1}; skipped source files: ['app.info']; engine modules not shipped: ['UnityEngine.ClusterInputModule.dll', 'UnityEngine.ClusterRendererModule.dll', 'UnityEngine.VirtualTexturingModule.dll']; .resS moved into their serialized files: 2
+plugins.map: 11 libraries, 0 float signatures -> ~/gk/olija-work/olija/gamedata/.setup/android
+verify: 8 serialized files load in UnityPy
+verify: 0 bundles: CAB headers checked
+verify: ScriptingAssemblies.json: 62 engine modules (skipped, not in Managed: ['UnityEngine.ClusterInputModule.dll', 'UnityEngine.ClusterRendererModule.dll', 'UnityEngine.VirtualTexturingModule.dll']), 14 game assemblies, all present
+verify: OK
+pack: StreamingAssets: 13698 files (188.1 MiB) beside the APK in Game_Data/StreamingAssets/, and in the OBB (or the APK)
+pack: ~/gk/olija-work/olija/gamedata/.setup/android/zip/Olija.apk: 97 entries, 126.0 MiB
+pack: Olija.apk verified (zip32, stored, aligned, data in place)
+pack: ~/gk/olija-work/olija/gamedata/.setup/android/zip/main.1.com.pmunity.olija.obb: 13699 entries, 190.6 MiB
+pack: main.1.com.pmunity.olija.obb verified (zip32, stored, aligned, data in place)
+plugins.map: 11 libraries, 0 float signatures -> ~/gk/olija-work/olija/gamedata/.setup/android/zip
+pack: quality caps pixel_lights=1,shadows=1,shadow_resolution=1,shadow_cascades=2,msaa=0,anisotropic=1,soft_particles=0 (ua_host applies them to the settings the game changes)
+pack: build-id 2afd7236-48bf-1370-c243-66934f2b3bac; host: getPackageCodePath -> ~/gk/olija-work/olija/gamedata/.setup/android/zip/Olija.apk, getObbDir -> ~/gk/olija-work/olija/gamedata/.setup/android/zip, PackageInfo.versionCode 1, package com.pmunity.olija
+done in 23 s -> ~/gk/olija-work/olija/gamedata/.setup/android/Olija
+
+== 17:28:03 installing
+
+== 17:28:04 setup finished: 588 MB.
+590M	~/gk/olija-work/olija
+Game_Data
+Olija.apk
+README.md
+android_package.json
+answers.env
+gamedata
+gameinfo.xml
+lib
+main.1.com.pmunity.olija.obb
+olija.ini
+patchlog.txt
+plugins.map
+port.env
+port.json
+setup.txt
+ua_host

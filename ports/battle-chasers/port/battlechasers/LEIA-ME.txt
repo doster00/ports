@@ -1,0 +1,25 @@
+DREDGE - port para dArkOS
+*** GERADO PELO PORTGEN E NAO TESTADO EM APARELHO. Atualize este aviso depois de testar. ***
+O jogo NAO vem neste pacote: use os arquivos da sua propria copia Android.
+
+Aparelhos previstos:
+  - RG43V (RK3562, 1 GB, 1024x768)
+
+Memoria: aparelhos de ~1 GB podem nao aguentar. Veja reports/memory-live.log se o jogo fechar sozinho.
+
+INSTALACAO
+1) Copie "DREDGE.sh" e a pasta "dredge" para roms/ports (o .sh fica ao lado da pasta).
+2) Coloque DENTRO de roms/ports/dredge/ os arquivos do jogo, com os nomes que tiverem:
+     DREDGE.apk
+   Versao usada ao gerar: 1.5.18 (pacote com.BlackSaltGames.DREDGE).
+3) Abra "DREDGE" no menu Ports. Na primeira vez o port prepara os dados e a tela pode ficar PRETA por varios minutos.
+   Nao desligue.
+
+CONTROLES
+ Direcional/analogico e A (controle normal). Para o cursor por toque, crie o arquivo vazio "cursor".
+ SELECT+START sai.
+
+SE DER PROBLEMA
+ Envie: dredge/launch.log, setup.log e reports/menu-dispatch.log.
+
+Loader: dtr-loader. Licencas e avisos: licenses/NOTICE.md

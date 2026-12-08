@@ -1,0 +1,41 @@
+{
+  "source": "C:\\Users\\usuario\\Downloads\\BALL-x-PIT-v1.308-unlocked-apkvision.apk",
+  "package": "com.devolverdigital.ballxpit",
+  "version": "1.308",
+  "engine": "unity",
+  "engine_version": "6000.0.62f1",
+  "scripting": "il2cpp",
+  "apks": [
+    "BALL-x-PIT-v1.308-unlocked-apkvision.apk"
+  ],
+  "obbs": [],
+  "ignored": [],
+  "native_libs": [
+    "libAPKVISION.so",
+    "lib_burst_generated.so",
+    "libc++_shared.so",
+    "libfmod.so",
+    "libfmodstudio.so",
+    "libgpdeku.so",
+    "libil2cpp.so",
+    "libmain.so",
+    "libpairipcore.so",
+    "libresonanceaudio.so",
+    "libstub.so",
+    "libswappywrapper.so",
+    "libunity.so"
+  ],
+  "arm64": true,
+  "game_data": true,
+  "size_mb": 577,
+  "blockers": [
+    "libpairipcore.so: PairIP (protecao do Google Play)"
+  ],
+  "warnings": [
+    "libAPKVISION.so: repack de terceiros (APKVISION)",
+    "libstub.so: possivel repack de terceiros (libstub)",
+    "nome de arquivo indica APK modificado; confirme a reproducao com uma copia original",
+    "o manifest pede CHECK_LICENSE: se o jogo parar em verificacao de licenca, pare o port (nao contornar)"
+  ],
+  "load_libs": "lib_burst_generated.so"
+}

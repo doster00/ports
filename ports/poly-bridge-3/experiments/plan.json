@@ -1,0 +1,116 @@
+{
+ "tool": "apkport",
+ "schema": 1,
+ "game": "com.drycactus.polybridge3",
+ "package": "com.drycactus.polybridge3",
+ "engine": "unity",
+ "route": "unity",
+ "status": "ready",
+ "backend": "portmaster-unity",
+ "backend_source": "https://github.com/wild1walker/portmaster-unity",
+ "effort": "low",
+ "abi": "arm64-v8a",
+ "device": "rk3562",
+ "device_profile": {
+  "aliases": [
+   "rg52mini",
+   "rg552mini",
+   "rg43v",
+   "rg43h",
+   "rg43vpro"
+  ],
+  "cpu": "4x Cortex-A53",
+  "gpu": "Mali-G52 2EE (Bifrost)",
+  "gles": "3.2",
+  "tier": "mid",
+  "panels": [
+   "720x1280 (vertical, RG52 Mini)",
+   "1024x768 (RG43V Pro)"
+  ],
+  "armhf_userland": "probe",
+  "known_fixes": [
+   "Ports que embutem libMali.so: trocar pelo Mali do firmware (ex.: libmali-bifrost-g52-g29p1.so). display.mali=firmware faz isso.",
+   "RG52 Mini tem painel vertical 720x1280: usar glibc/SDL2/ALSA do sistema para a imagem nao ficar deitada. display.rotate=auto faz isso."
+  ]
+ },
+ "knobs": {
+  "render.width/height": "UA_RENDER_SIZE=<w>x<h>",
+  "render.scale": "UA_RENDER_SCALE",
+  "render.aspect": "UA_ASPECT=<w>:<h>",
+  "render.fps": "UA_FRAME_RATE (android | desktop | numero)",
+  "quality.level": "UA_QUALITY (tetos de MSAA/luzes/sombras em tempo de execucao)",
+  "quality.texture_scale": "sem efeito nesta rota (as texturas sao as do APK)"
+ },
+ "steps": [
+  {
+   "id": "check",
+   "where": "pc",
+   "desc": "Relatorio da build sem escrever nada",
+   "cmd": [
+    "cd <portmaster-unity>/convert && python -m pmunity apk 'C:\\Users\\usuario\\Downloads\\Poly-Bridge-3-v1.1.8-full-apkvision.apk' out/ --dry-run --json"
+   ]
+  },
+  {
+   "id": "port",
+   "where": "pc",
+   "desc": "Gerar o port (launcher + setup BYO-APK)",
+   "cmd": [
+    "cd <portmaster-unity>/convert && python -m pmunity port check 'C:\\Users\\usuario\\Downloads\\Poly-Bridge-3-v1.1.8-full-apkvision.apk'",
+    "cd <portmaster-unity>/convert && python -m pmunity port new <portname> --data 'C:\\Users\\usuario\\Downloads\\Poly-Bridge-3-v1.1.8-full-apkvision.apk'"
+   ]
+  },
+  {
+   "id": "overlay",
+   "where": "pc",
+   "desc": "Aplicar a camada apkport (conf/apkport.ini -> port.env, probe do console, Mali do firmware)",
+   "cmd": [
+    "python -m apkport scaffold 'C:\\Users\\usuario\\Downloads\\Poly-Bridge-3-v1.1.8-full-apkvision.apk' --name <portname> --out <dir>"
+   ]
+  },
+  {
+   "id": "device",
+   "where": "device",
+   "desc": "Copiar para ports/, por o APK em gamedata/ e iniciar; ler log.txt",
+   "cmd": []
+  }
+ ],
+ "alternatives": [],
+ "alt": null,
+ "blockers": [],
+ "warnings": [
+  {
+   "level": "warn",
+   "code": "repack",
+   "message": "possivel repack de terceiros (libstub): confirme a reproducao com uma copia original"
+  },
+  {
+   "level": "warn",
+   "code": "repack",
+   "message": "nome de arquivo indica APK modificado (Poly-Bridge-3-v1.1.8-full-apkvision.apk): confirme a reproducao com uma copia original"
+  },
+  {
+   "level": "warn",
+   "code": "check-license",
+   "message": "O manifest pede CHECK_LICENSE: se o jogo parar em verificacao de licenca, pare o port (nao contornar)."
+  },
+  {
+   "level": "warn",
+   "code": "pairip",
+   "message": "Protecao pairip detectada: o lado Java/dex nao roda no port e um loader da .so pode falhar; rotas que usam so os dados do jogo com um motor proprio nao dependem dela."
+  },
+  {
+   "level": "warn",
+   "code": "asset-delivery",
+   "message": "Usa Play Asset Delivery: os dados podem estar em splits/asset packs nao fornecidos (use .xapk/.apks completo)."
+  }
+ ],
+ "notes": [],
+ "defaults": {
+  "render.scale": "1.0",
+  "render.fps": "auto",
+  "quality.level": "high",
+  "quality.texture_scale": "1",
+  "display.mali": "firmware",
+  "display.rotate": "auto"
+ }
+}

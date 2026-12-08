@@ -1,0 +1,47 @@
+[dm] guest AS 0x6ea2000000 +0x10f0000000  heap 0x6eb2000000 alias 0x6f92000000 stack 0x6f82000000
+[dm] [mem] heap 3.04 GB (heap region 3.25 GB)
+[dm] [nvn] MemoryPool 0x6eb271ef00 mem=0x6eb2997000 size=0x12000 flags=0x22
+[dm] [nvn] MemoryPool 0x6eb28fc000 mem=0x6eb29ab000 size=0x3000 flags=0x22
+[dm] [nvn] MemoryPool 0x6eb28fc200 mem=0x6f73400000 size=0x400000 flags=0x12
+[dm] [nvn] MemoryPool 0x6eb28fc300 mem=0x6f72000000 size=0x1400000 flags=0x22
+[dm] [nvn] MemoryPool 0x6eb28fc400 mem=0x6f70c00000 size=0x1400000 flags=0x22
+[dm] [nvn] MemoryPool 0x6eb28fc500 mem=0x6f70400000 size=0x800000 flags=0x22
+[dm] [nvn] MemoryPool 0x6eb28fc600 mem=0x6f6f31f000 size=0x870000 flags=0x22
+[dm] [nvn] MemoryPool 0x6eb28fc700 mem=0x6f70000000 size=0x400000 flags=0x24
+[dm] [nvn] MemoryPool 0x6eb28fc800 mem=0x6f6feff000 size=0x101000 flags=0x62
+[dm] [nvn] MemoryPool 0x6eb28fc900 mem=0x6f6fbd2000 size=0xf0000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6eb28fca00 mem=0x6f6fcc2000 size=0xf0000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6eb28fcb00 mem=0x6f6fdb2000 size=0xf0000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6eb28fcc00 mem=0x6eb29b7000 size=0xf0000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6eb28fcd00 mem=0x6f6b31f000 size=0x4000000 flags=0x22
+[dm] [nvn] MemoryPool 0x6eb5436300 mem=0x6f2018f000 size=0x4000000 flags=0x22
+[dm] [nvn] MemoryPool 0x6f2656bd00 mem=0x6f17910000 size=0x870000 flags=0x22
+[dm] [nvn] MemoryPool 0x6f2656be00 mem=0x6f170a0000 size=0x870000 flags=0x22
+[dm] [nvn] MemoryPool 0x6f2656bf00 mem=0x6f16830000 size=0x870000 flags=0x22
+[dm] [nvn] MemoryPool 0x6f1e1b0000 mem=0x6f15fc0000 size=0x870000 flags=0x22
+[dm] [nvn] MemoryPool 0x6eb28fc600 mem=0x6f1ee90000 size=0xf0000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6f1e1b0300 mem=0x6eb7931000 size=0xf0000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6f1e1b0600 mem=0x6f1ef80000 size=0x14000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6f1e1b0900 mem=0x6f1ef94000 size=0x14000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6f1e1b0c00 mem=0x6f1ee5d000 size=0x5000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6f1e1b0f00 mem=0x6f1efa8000 size=0x5000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6eb76ebd00 mem=0x6eb767e000 size=0x2000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6eb76eba00 mem=0x6eb7697000 size=0x2000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6eb7630000 mem=0x6eb76ca000 size=0x1000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6eb7630300 mem=0x6eb7693000 size=0x1000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6eb7630600 mem=0x6f15ec0000 size=0x100000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6eb7630900 mem=0x6f15dc0000 size=0x100000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6eb7630c00 mem=0x6f15cc0000 size=0x100000 flags=0xa2
+MESA: info: malisx2: tiler heap ring 4 -> 16 slots (10 of the last 32 submissions wrapped it, up to 32 tiled passes)
+[dm] [nvn] MemoryPool 0x6eb98ea600 mem=0x6eb98ee000 size=0x40000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6eb98ea700 mem=0x6eb996f000 size=0x40000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6eb98ead00 mem=0x6eb99af000 size=0x20000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6eb9c80700 mem=0x6eb9c90000 size=0x20000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6eb9c80b00 mem=0x6f10eac000 size=0x4000000 flags=0x22
+[dm] [nvn] MemoryPool 0x6eba242500 mem=0x6eb98ed000 size=0x40000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6eba242600 mem=0x6ebb6f5000 size=0x40000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6ec28ae600 mem=0x6f0fee0000 size=0x12c000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6ec18c1900 mem=0x6f0bee0000 size=0x4000000 flags=0x22
+[dm] [nvn] MemoryPool 0x6ec3af6d00 mem=0x6ec3e5c000 size=0x20000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6ec40f6a00 mem=0x6ec4120000 size=0x20000 flags=0xa2
+[dm] [nvn] MemoryPool 0x6ec656f000 mem=0x6ec6574000 size=0x9c000 flags=0xa2

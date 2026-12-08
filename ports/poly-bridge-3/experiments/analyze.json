@@ -1,0 +1,234 @@
+{
+ "tool": "apkport",
+ "schema": 2,
+ "input": {
+  "path": "C:\\Users\\usuario\\Downloads\\Poly-Bridge-3-v1.1.8-full-apkvision.apk",
+  "apks": [
+   "Poly-Bridge-3-v1.1.8-full-apkvision.apk"
+  ],
+  "obbs": [],
+  "sha256": "96a21a0fc723e10295e288d1a520ac3aedff5ac62b879b534768237e51d2f16c",
+  "size_mb": 339.3,
+  "notes": []
+ },
+ "identity": {
+  "package": "com.drycactus.polybridge3",
+  "version_code": 135,
+  "version_name": "1.1.8",
+  "files": {
+   "lib/arm64-v8a/libil2cpp.so": "b966e0ce4cf0828070744c993f24ec1eb23ccf1205ed24035f1ecfbeb5402a68",
+   "lib/arm64-v8a/libmain.so": "9348cd29bcdec5b677c7124b111a2ebb285bfd6550282619c8fd178f2982eb5d",
+   "lib/arm64-v8a/libunity.so": "644478620828a9df9fee28a323ae50acae2e80771c67c3f3542511bac5b5cca6",
+   "assets/bin/Data/Managed/Metadata/global-metadata.dat": "1e9a4c4b299981d170ee84deda84c36938956791de61c04ba2e749567801ec9a"
+  }
+ },
+ "manifest": {
+  "package": "com.drycactus.polybridge3",
+  "version_code": 135,
+  "version_name": "1.1.8",
+  "min_sdk": 23,
+  "target_sdk": 36,
+  "label": null,
+  "orientation": "userLandscape",
+  "gles_version": "3.1",
+  "native_activity": false,
+  "meta_data": {
+   "unity.splash-mode": 0,
+   "unity.splash-enable": true,
+   "unity.launch-fullscreen": true,
+   "unity.render-outside-safearea": true,
+   "notch.config": "portrait|landscape",
+   "unity.auto-report-fully-drawn": true,
+   "unityplayer.UnityActivity": true,
+   "notch_support": true,
+   "com.google.android.gms.version": 2131099648,
+   "instantapps.clients.allowed": true,
+   "com.google.android.gms.games.version": 2131296281,
+   "com.google.android.gms.games.APP_ID": "1025059769992",
+   "com.google.android.gms.games.unityVersion": "0.11.01",
+   "com.google.android.play.core.assetpacks.versionCode": 20100,
+   "com.android.stamp.source": "https://play.google.com/store",
+   "com.android.stamp.type": "STAMP_TYPE_DISTRIBUTION_APK",
+   "com.android.vending.splits": null,
+   "com.android.vending.derived.apk.id": 3,
+   "com.android.dynamic.apk.fused.modules": "UnityDataAssetPack,base"
+  },
+  "features_required": [],
+  "permissions": [
+   "android.permission.INTERNET",
+   "android.permission.ACCESS_NETWORK_STATE",
+   "android.permission.FOREGROUND_SERVICE",
+   "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+   "com.android.vending.CHECK_LICENSE"
+  ],
+  "split": null,
+  "parsed": true
+ },
+ "abis": {
+  "arm64-v8a": 5,
+  "armeabi-v7a": 6
+ },
+ "abi_selected": "arm64-v8a",
+ "engine": {
+  "id": "unity",
+  "evidence": [
+   "lib libunity.so"
+  ]
+ },
+ "runtime_family": "unity",
+ "repack": [
+  "possivel repack de terceiros (libstub)",
+  "nome de arquivo indica APK modificado (Poly-Bridge-3-v1.1.8-full-apkvision.apk)"
+ ],
+ "native_libs": [
+  {
+   "name": "libil2cpp.so",
+   "size_kb": 71150,
+   "needed": [
+    "liblog.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 296,
+   "jni_exports": 0,
+   "entry_points": [
+    "JNI_OnLoad",
+    "il2cpp_init"
+   ]
+  },
+  {
+   "name": "libmain.so",
+   "size_kb": 6,
+   "needed": [
+    "liblog.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 11,
+   "jni_exports": 0,
+   "entry_points": [
+    "JNI_OnLoad"
+   ]
+  },
+  {
+   "name": "libpairipcore.so",
+   "size_kb": 513,
+   "needed": [
+    "libdl.so",
+    "libc.so",
+    "libm.so",
+    "liblog.so"
+   ],
+   "undefined_count": 70,
+   "jni_exports": 0,
+   "entry_points": [
+    "JNI_OnLoad"
+   ]
+  },
+  {
+   "name": "libstub.so",
+   "size_kb": 695,
+   "needed": [
+    "liblog.so",
+    "libc.so",
+    "libm.so",
+    "libdl.so"
+   ],
+   "undefined_count": 36,
+   "jni_exports": 0,
+   "entry_points": [
+    "JNI_OnLoad"
+   ]
+  },
+  {
+   "name": "libunity.so",
+   "size_kb": 20482,
+   "needed": [
+    "libmain.so",
+    "libandroid.so",
+    "liblog.so",
+    "libz.so",
+    "libEGL.so",
+    "libmediandk.so",
+    "libm.so",
+    "libdl.so",
+    "libc.so"
+   ],
+   "undefined_count": 411,
+   "jni_exports": 0,
+   "entry_points": [
+    "JNI_OnLoad"
+   ]
+  }
+ ],
+ "middleware": [
+  {
+   "id": "pairip",
+   "lib": "libpairipcore.so",
+   "note": "Protecao pairip (Google Play): o codigo e verificado/criptografado; loaders nativos costumam falhar"
+  }
+ ],
+ "java_dependencies": [
+  "play-services",
+  "firebase",
+  "play-core/asset-delivery",
+  "pairip-licensecheck",
+  "pairip"
+ ],
+ "assets": {
+  "files": 1091,
+  "size_mb": 289.6,
+  "top_extensions": {
+   ".bundle": 297,
+   ".layout": 227,
+   ".png": 192,
+   ".slot": 148,
+   ".jpg": 144,
+   "(sem ext)": 29,
+   ".camera": 15,
+   ".prop": 13,
+   ".json": 6,
+   ".dat": 4,
+   ".shape": 3,
+   ".lua": 3
+  }
+ },
+ "unity": {
+  "backend": "il2cpp",
+  "version": "2022.3.62f2",
+  "version_source": "assets/bin/Data/data.unity3d",
+  "il2cpp_metadata": true,
+  "metadata_version": 31,
+  "load_libs": [],
+  "data_in_apk": true
+ },
+ "flags": [
+  {
+   "level": "warn",
+   "code": "repack",
+   "message": "possivel repack de terceiros (libstub): confirme a reproducao com uma copia original"
+  },
+  {
+   "level": "warn",
+   "code": "repack",
+   "message": "nome de arquivo indica APK modificado (Poly-Bridge-3-v1.1.8-full-apkvision.apk): confirme a reproducao com uma copia original"
+  },
+  {
+   "level": "warn",
+   "code": "check-license",
+   "message": "O manifest pede CHECK_LICENSE: se o jogo parar em verificacao de licenca, pare o port (nao contornar)."
+  },
+  {
+   "level": "warn",
+   "code": "pairip",
+   "message": "Protecao pairip detectada: o lado Java/dex nao roda no port e um loader da .so pode falhar; rotas que usam so os dados do jogo com um motor proprio nao dependem dela."
+  },
+  {
+   "level": "warn",
+   "code": "asset-delivery",
+   "message": "Usa Play Asset Delivery: os dados podem estar em splits/asset packs nao fornecidos (use .xapk/.apks completo)."
+  }
+ ]
+}

@@ -1,0 +1,100 @@
+.. reading the game's settings and scenes
+.. reading the StreamingAssets bundles
+.. asmpatch --survey
+game: BC_Data
+  data: ~/bc/game/BC_Data (4029 MB; the build: 4050 MB)
+  build: windows, BC.exe (x86_64)
+  Unity 5.5.3p1 (outside the converter's range), mono, .NET 3.5 (libmono)
+  code: AmplifyColor, Assembly-CSharp-firstpass, Assembly-CSharp, Assembly-UnityScript, Boo.Lang, ConditionalExpression, Corale.Colore, KDTree, ...
+  input: Rewired Assembly-CSharp.dll (source edition); InControl no; Input System no; legacy Input: axes/buttons 8, keys 8, mouse 6, touch 6; OnMouse* 6; UI pointer handlers 8; UI selection calls 3
+  verdict: likely its own cursor: the game locks the system pointer and hit-tests its UI itself (AlphaRaycaster.Raycast),
+  StreamingAssets: 77 bundles (1893 MB)
+
+routes:
+  [no ] android: Unity's armv7 Mono player on a 32-bit userland: removed with armhf (tag last-armhf)
+        - Unity 5.5.3p1: the converter supports 5.6 - 6000.6
+        - the android route (Unity's armv7 Mono player on a 32-bit userland) was removed with armhf (tag last-armhf): mono-arm64 runs such games on Unity's arm64 player
+        + Direct3D 11 shaders: `shaders.from = ["d3d11"]`, translated on the handheld by pmhlslcc (HLSLcc; the release ships it: `ARCH=arm64 tools/hlslcc/build.sh`)
+        + the donor donor-5.5.3p1-mono-armv7.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 5.5.3p1 editor> MonoArmv7 <DONORS dir>`)
+  [no ] mono-arm64: the game's own assemblies on Unity's Mono for aarch64 Linux (shipped with the port), in Unity's arm64 Android player (for 64-bit systems; no IL2CPP compile)
+        - a .NET 3.5 game: Unity's Mono of its desktop player (Mono 2.6) has no 64-bit ARM code generator (Unity 2017.4: on its MonoBleedingEdge with Mono's 4.x class libraries)
+        - Unity 5.5.3p1: the arm64 Android players start with 2017.4
+  [no ] il2cpp-arm64: the game's code compiled with IL2CPP on the handheld, on Unity's arm64 IL2CPP Android player
+        - Unity 5.5.3p1: the arm64 IL2CPP players start with 2017.4
+  [no ] box64: the game's own x86-64 Linux player under box64 (tools/box64, `pmu route`)
+        - needs the game's Linux build (this one is windows)
+
+unsupported: Unity 5.5.3p1: the converter supports 5.6 - 6000.6; a .NET 3.5 game: Unity's Mono of its desktop player (Mono 2.6) has no 64-bit ARM code generator (Unity 2017.4: on its MonoBleedingEdge with Mono's 4.x class libraries); Unity 5.5.3p1: the arm64 IL2CPP players start with 2017.4; needs the game's Linux build (this one is windows)
+warning: graphics APIs not read: assuming d3d11
+warning: 77 StreamingAssets bundle(s) UnityPy cannot open (StreamingAssets/AssetBundles/Windows/Windows, StreamingAssets/AssetBundles/Windows/ai, StreamingAssets/AssetBundles/Windows/battle_burst_banners, StreamingAssets/AssetBundles/Windows/combat_backgrounds and 73 more): the converter cannot either, they stay as they are
+warning: MovieTexture (the legacy movie player): Unity's Android player has none; those videos do not play
+- globalgamemanagers: not read (no class database for an object without a type tree)
+- Wwise 2016.2 (44 soundbanks in StreamingAssets/Audio/GeneratedSoundBanks/Windows: version 120 (Wwise 2016.2)): the port gives the game ua_host's built-in Wwise, made of the integration's own entry points (every call succeeds, banks load, the bank-loaded and end-of-event callbacks reach the game); silent: ua_host's Wwise player reads soundbank version 128 only (these are 120). Sound needs Wwise's sound engine for ARM of the same version in the port's lib/ (Wwise's Android SDK: libAkSoundEngine.so, an Audiokinetic account) or a sound backend (UA_WWISE_BACKEND, docs/plugins.md)
+- reads of Application.dataPath reach System.IO (asmpatch --survey says where; on Android dataPath is the APK or OBB file): when the game needs files there or writes there, android_data.data_path = true gives those reads Game_Data/ beside the APK, with the data folder's own files
+- StreamingAssets read as files (asmpatch: reads of Application.streamingAssetsPath reach System.IO): android_data.streaming_assets = "loose" puts them beside the APK (Game_Data/StreamingAssets/, 3842.5 MB) and asmpatch's streaming-assets-all patch gives those reads that folder
+- Rewired (Assembly-CSharp.dll (source edition)): asmpatch's rewired-android patch (Rewired then reads the pad through Unity's Android input); UA_PAD_NAME names the pad as one Rewired's Android definitions know
+- PlayMaker (PlayMaker.dll): asmpatch's optimizations playmaker-loopcount and playmaker-delayedevents (the same behaviour, less work every frame for every FSM: tools/asmpatch/README.md, "Optimizations")
+- reads the mouse and also selects UI elements: try the pad first; UA_POINTER=1 (with UA_POINTER_TOGGLE) where menus need the mouse
+- reads keyboard keys (Input.GetKey, 8 references): map pad buttons with UA_KEYMAP (e.g. start:escape) where the pad has no binding
+- text input (UI InputField, TextMeshPro InputField, TouchScreenKeyboard): Unity's soft keyboard opens ua_host's on-screen keyboard (the pad types); UA_OSK = "done" in runtime answers it at once where text does not matter (docs/input.md)
+- native plugins: AVProVideo.dll: not shipped: a game that calls it needs an ARM build; AkSoundEngine.dll: Wwise: ua_host's built-in Wwise; its own player plays the banks the setup converts (bank version 128, pmu wwise), else silent; an ARM build of the game's Wwise version also gives sound; AkStereoDelay.dll: a Wwise plugin (effects): loaded by Wwise's engine, not by the game's code; CSteamworks.dll: not shipped: a game that calls it needs an ARM build; discord_game_sdk.dll: Discord: not on the handheld (calls fail); steam_api64.dll: Steamworks: the runtime has a stub (Steam not running: SteamAPI_Init fails, most games go on)
+- P/Invoke into AVProVideo (Assembly-CSharp), AkSoundEngine (Assembly-CSharp), CSteamworks (Assembly-CSharp-firstpass), CommonDialog (SonyPS4CommonDialog), discord_game_sdk (Assembly-CSharp-firstpass), sdkencryptedappticket (Assembly-CSharp-firstpass): each needs an ARM library or a stub
+- services: Discord, Steamworks, Wwise
+- 4050 MB: the handheld's setup needs about 2-3 times that free while it runs
+
+port config (port new starts from these): {"android_data": {"asmpatch": "auto", "streaming_assets": "loose"}, "convert": {"shaders": {"from": ["d3d11"]}}, "runtime": {"UA_PAD_NAME": "Xbox Wireless Controller"}}
+
+asmpatch --survey:
+  input survey of ~/bc/game/BC_Data/Managed
+  
+  Rewired: 
+    Assembly-CSharp.dll: Rewired.InputManager (source edition), DetectPlatform sets Windows
+    -> asmpatch rewired-android (Rewired then reads pads through Unity input; android-data adds its Joy<j>Axis<a> axes)
+    Rewired's UI input module (RewiredStandaloneInputModule) is in the build: it takes Unity's mouse and touches as Unity's
+    StandaloneInputModule does, so pointer mode reaches the uGUI elements it serves (with its "Allow Mouse Input If Touch
+    Supported" off it takes only touches on Android, where Input.touchSupported is true: UA_POINTER=touch)
+  InControl: no
+  Input System package: no
+  legacy Input (UnityEngine.Input):
+    axes/buttons      22 (DAX_CameraControl_V2_1.Update, HutongGames.PlayMaker.Actions.AxisEvent.OnUpdate, HutongGames.PlayMaker.Actions.GetAxis.DoGetAxis, HutongGames.PlayMaker.Actions.GetAxisVector.OnUpdate, ...)
+    keys              65 (GroupController.Update, GroupController.OnGUI, PathTypesDemo.Update, ObjectPlacer.Update, ...)
+    mouse             41 (GroupController.Order, PathTypesDemo.Update, ObjectPlacer.PlaceObject, ObjectPlacer.RemoveObject, ...)
+    touch             15 (HutongGames.PlayMaker.Actions.GetTouchCount.DoGetTouchCount, HutongGames.PlayMaker.Actions.GetTouchInfo.DoGetTouchInfo, HutongGames.PlayMaker.Actions.SwipeGestureEvent.OnUpdate, HutongGames.PlayMaker.Actions.TouchEvent.OnUpdate, ...)
+    joystick names     3 (mmJCEoghqpWoSykCcGNEcilSKBJA.bUdQncZcjRpxZmbZYliJMzuZqWn, kiBfLjdTqZMZpZyYlJSapWmpcWl.Start, kiBfLjdTqZMZpZyYlJSapWmpcWl.Update)
+  mouse messages (OnMouse*): 20 (CombatFighter.OnMouseDown, CombatFighter.OnMouseEnter, CombatFighter.OnMouseExit, FighterVisual.OnMouseDown, ...)
+  UI pointer handlers (IPointer*/IDrag*/IScroll*): 11 (BC.AirshipButtonClickableArea, BC.AirshipUIContainerBase`1, BC.AirshipUIFocusableItem, Clickable, ...)
+  UI navigation: 4 handler types, 9 selection calls (SetSelectedGameObject/Select) (TMPro.TMP_Dropdown.Show, TMPro.TMP_Dropdown.Hide, TMPro.TMP_Dropdown/DropdownItem.OnPointerEnter, TMPro.TMP_InputField.OnPointerDown, ...)
+  text entry (InputField, TMP_InputField, TouchScreenKeyboard): 1259 (BC.AirshipUIInputField..ctor, BC.AirshipUIInputField.Update, BC.CrossPlatformUserInput.GetUserInput, BC.CrossPlatformUserInput.OnTextConfirmed, ...) -> the soft keyboard opens ua_host's on-screen keyboard
+  pointer locked (Cursor.lockState = Locked): 1 (PlayMakerGUI.OnGUI)
+  UI hit tests of its own (Raycast, RaycastAll outside an input module, at no mouse or touch position): 1 (AlphaRaycaster.Raycast)
+  not counted above: 70 input call sites in library code compiled into the game (Rewired's own, asset demos/examples) (ProBuilder2.Examples.CameraControls.LateUpdate, ProBuilder2.Examples.RuntimeEdit.LateUpdate, ProBuilder2.Examples.RuntimeEdit.Update, Rewired.Demos.ControlMapperDemoMessage.SelectDefault, ...)
+  
+  verdict: likely its own cursor: the game locks the system pointer and hit-tests its UI itself (AlphaRaycaster.Raycast),
+    so it draws a cursor and moves it by mouse motion (and by the pad, where it maps one). Pointer mode's position and
+    touches do not steer it: try the pad without UA_POINTER; else UA_POINTER=1 UA_POINTER_CURSOR=0 (the stick moves the
+    game's cursor through mouse motion, the buttons click). docs/input.md, "Games with their own cursor"
+  
+  file access (paths the code reads and where they reach):
+    streamingAssetsPath     10 reads, 6 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.Exists, Directory.GetDirectories, Directory.GetFiles, DirectoryInfo.GetFiles, DirectoryInfo.ctor, File.Create (write), File.Delete (write), ...; Unity APIs: AssetBundle.LoadFromFileAsync, WWW.ctor
+        Assembly-CSharp.dll: RenderHeads.Media.AVProVideo.MediaPlayer.GetPath
+        Assembly-CSharp.dll: GameState.LoadStreamingSave
+        Assembly-CSharp.dll: BC.Localization/<Initialize>c__Iterator0.MoveNext
+        Assembly-CSharp.dll: SubtitlesManager.LoadSubtitles
+        Assembly-CSharp.dll: SubtitlesManager.LoadSubtitles
+        Assembly-CSharp.dll: AkBasePathGetter.GetFullSoundBankPath
+    dataPath                 7 reads, 7 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.Exists, Directory.GetDirectories, Directory.GetFiles, File.Create (write), File.Delete (write), File.Exists, File.GetCreationTime, ...; Unity APIs: AssetBundle.LoadFromFileAsync, WWW.ctor
+        Assembly-CSharp.dll: RenderHeads.Media.AVProVideo.MediaPlayer.GetPath
+        Assembly-CSharp.dll: RenderHeads.Media.AVProVideo.MediaPlayer.GetPath
+        Assembly-CSharp.dll: THQNordic.MutliplatformLib.PlatformManager.GetDataPath
+        Assembly-CSharp.dll: THQNordic.MutliplatformLib.PlatformManager.GetDataPath
+        Assembly-CSharp.dll: BattleChasersApplication.OnBeforeSceneLoad
+        Assembly-CSharp.dll: BattleChasersApplication.OnBeforeSceneLoad
+        ... 1 more
+    persistentDataPath       4 reads, 4 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.Exists, Directory.GetDirectories, Directory.GetFiles, File.Create (write), File.Delete (write), File.Exists, File.GetCreationTime, ...; Unity APIs: AssetBundle.LoadFromFileAsync, WWW.ctor
+        Assembly-CSharp.dll: RenderHeads.Media.AVProVideo.MediaPlayer.GetPath
+        Assembly-CSharp.dll: THQNordic.MutliplatformLib.WinPlatformManager.GetSettingsDirPath
+        Assembly-CSharp.dll: BC.SimpleResourceProfiler.FindUniqueReportFilename
+        Assembly-CSharp.dll: Dungeon.FindUniqueReportFilename
+    working directory        1 reads, 0 reach System.IO/native; Unity APIs: AssetBundle.LoadFromFileAsync
+    -> StreamingAssets read with System.IO: android-data --streaming-assets both (asmpatch streaming-assets), or loose (streaming-assets-all)
+    -> files read or written at Application.dataPath: on Android that is the APK/OBB file; android-data --data-path (asmpatch data-path) gives those reads Game_Data/ beside the APK, with the data folder's own files

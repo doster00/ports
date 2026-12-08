@@ -1,0 +1,99 @@
+NPDM: Application 010090400D366000 64 bits=True espaço de endereços=3 pilha principal=1024 KiB prio=44 núcleo=0
+  serviços (44): acc:u0 aoc:u apm appletOE audin:u audout:u audren:u banana bcat:u bsd:u bsdcfg caps:su caps:u csrng friend:u fsp-srv hid htc htc:tenv htcs hwopus irs ldn:u ldr:ro lm mii:u mm:u nfc:mf:u nfc:user nfp:user nifm:u nim:eca nsd:u ntc nvdrv pcm pctl pl:u prepo:u set sfdnsres ssl time:u vi:u
+D:\Projetos\ports\torchlight2\gamedata\switch\ExeFS\rtld  build-id 285183cac95179371cc22cec3723f882e1589659
+  módulo: nnrtld
+  .text mem 0x00000000     0.01 MiB  (lz4, hash ok)
+  .ro   mem 0x00002000     0.00 MiB  (lz4, hash ok)
+  .data mem 0x00003000     0.00 MiB  (lz4, hash ok)
+  .bss                0.00 MiB   imagem total 0.0 MiB
+  MOD0 em 0x2018: dynamic 0x3008, bss 0x3280-0x3388
+  símbolos: 19 importados, 0 exportados
+    imp    17  (C/libc)
+    imp     1  nn::os
+    imp     1  nn::init
+D:\Projetos\ports\torchlight2\gamedata\switch\ExeFS\main  build-id a0c6c2d22dea7933bccce074c54e1b0f72e0967d
+  módulo: C:\Torch\Release\builds\sourcecode\Delvers\NX64\Shipping\Torchlight.nss
+  .text mem 0x00000000    29.98 MiB  (lz4, hash ok)
+  .ro   mem 0x01dfc000     5.02 MiB  (lz4, hash ok)
+  .data mem 0x02302000     0.67 MiB  (lz4, hash ok)
+  .bss              111.13 MiB   imagem total 146.8 MiB
+  MOD0 em 0x8: dynamic 0x23a1778, bss 0x23af000-0x92cf9e8
+  símbolos: 846 importados, 40 exportados
+    imp   180  (C++)
+    imp   175  (C/libc)
+    imp    73  nn::os
+    imp    63  nn
+    imp    51  nn::socket
+    imp    49  (C++ global)
+    imp    39  nn::audio
+    imp    26  nn::ldn
+    imp    22  nn::fs
+    imp    17  nn::friends
+    imp    17  nn::account
+    imp    17  movie::Buffer
+    imp    15  nn::oe
+    imp    13  nn::hid
+    imp    12  nn::mem
+    imp    10  nn::nifm
+    imp     9  nn::err
+    imp     7  nn::image
+    imp     7  nn::crypto
+    imp     6  nn::util
+    imp     6  movie::MediaData
+    imp     4  nn::time
+    imp     4  nn::swkbd
+    imp     4  nn::vi
+    imp     3  nn::settings
+D:\Projetos\ports\torchlight2\gamedata\switch\ExeFS\subsdk0  build-id 8df876f80ce4ceee62360b31405c452f3f5abcdf
+  módulo: multimedia
+  .text mem 0x00000000     3.42 MiB  (lz4, hash ok)
+  .ro   mem 0x0036d000     2.35 MiB  (lz4, hash ok)
+  .data mem 0x005c7000     0.19 MiB  (lz4, hash ok)
+  .bss                1.11 MiB   imagem total 7.1 MiB
+  MOD0 em 0x8: dynamic 0x5ee2c0, bss 0x5f9000-0x714908
+  símbolos: 644 importados, 10852 exportados
+    imp   270  (C/libc)
+    imp    58  (C++ global)
+    imp    44  (C++)
+    imp    30  android::Parcel
+    imp    23  nn::os
+    imp    19  nn::audio
+    imp    19  android::VectorImpl
+    imp    18  android::BBinder
+    imp    16  android::RefBase
+    imp    15  android::String8
+    imp    13  android::ConsumerBase
+    imp    11  android::SurfaceComposerClient
+    imp    11  nn::sf
+    imp     9  android::Thread
+    imp     7  android::BpRefBase
+    imp     6  android::IBinder
+    imp     6  android::SortedVectorImpl
+    imp     5  android::SurfaceControl
+    imp     5  android::IInterface
+    imp     5  android::GraphicBufferAlloc
+    imp     5  android::GraphicBuffer
+    imp     5  android::BnMemoryHeap
+    imp     4  android::IGraphicBufferAlloc
+    imp     4  android::Fence
+    imp     4  nn::fs
+D:\Projetos\ports\torchlight2\gamedata\switch\ExeFS\sdk  build-id 3ae34e689d7a35f13cbf42bfd672af8b5eb64a9d
+  módulo: nnSdk
+  .text mem 0x00000000     5.25 MiB  (lz4, hash ok)
+  .ro   mem 0x00541000     6.60 MiB  (lz4, hash ok)
+  .data mem 0x00bda000     0.38 MiB  (lz4, hash ok)
+  .bss                0.75 MiB   imagem total 13.0 MiB
+  MOD0 em 0x8: dynamic 0xc298f8, bss 0xc3c000-0xcfa758
+  símbolos: 13 importados, 25386 exportados
+    imp    10  (C/libc)
+    imp     3  nn
+Imagem de todos os módulos (text+ro+data+bss): 166.9 MiB
+  rtld: 16 imports sem dono nos módulos (o host precisa fornecer)
+       16  (C/libc)
+  main: 4 imports sem dono nos módulos (o host precisa fornecer)
+        4  (C/libc)
+  subsdk0: 4 imports sem dono nos módulos (o host precisa fornecer)
+        4  (C/libc)
+  sdk: 5 imports sem dono nos módulos (o host precisa fornecer)
+        4  (C/libc)
+        1  nn

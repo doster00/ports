@@ -1,0 +1,2 @@
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/mmcblk0p3  108G   34G   74G  32% /roms

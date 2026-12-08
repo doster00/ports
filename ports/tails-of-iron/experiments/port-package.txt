@@ -1,0 +1,17 @@
+== donors: donor-2020.3.7f1-mono-armv7.apk
+== ua_host
+== pmu
+== asmpatch
+== pmhlslcc
+built ~/gk/ports/tailsofiron/out/tailsofiron.zip (30.2 MB): unzip it into the handheld's ports folder
+for a PortMaster submission (10; docs/porting.md, "Submitting to PortMaster"):
+  - port.desc is empty (port.json says "Tails of Iron on Unity's Android player."): describe the game in a sentence or two
+  - port.genres is empty: one or more of action, adventure, arcade, casino/card, fps, platformer, puzzle, racing, rhythm, rpg, simulation, sports, strategy, visual novel, other
+  - game.publisher is empty: gameinfo.xml gives the frontend the game's publisher
+  - game.release_date is empty: gameinfo.xml gives the frontend the game's release date (YYYY-MM-DD)
+  - port.thanks is empty: the README starts with "Thanks to Odd Bug Studio for creating Tails of Iron."; thank the game's makers in your own sentence (a link, one thing that makes the game worth playing)
+  - [controls] is empty: the README and the testing thread list only the exit hotkey; list the game's controls as the handheld labels its buttons
+  - game.url and port.store are empty: no link to the game's page (the testing thread's URL)
+  - no screenshot (~/gk/ports/tailsofiron/screenshot.png): PortMaster requires one, a real capture of the game on a handheld (4:3, at least 640x480): tools/device/drive.sh (ua_host saves the next frame when the game's folder gets a shot.req)
+  - no cover (cover.png): optional, but expected; gameinfo.xml then shows the screenshot
+  - the launcher does not start with PortMaster's standard lines (#!/bin/bash, the PORTMASTER line, then the controlfolder block, source control.txt, the firmware's mod_${CFW_NAME}.txt, get_controls)

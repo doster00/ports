@@ -1,0 +1,95 @@
+.. reading the game's settings and scenes
+.. reading the StreamingAssets bundles
+.. asmpatch --survey
+game: Olija
+  data: ~/gk/olija/game/Olija_Data (317 MB; the build: 352 MB)
+  build: windows, Olija.exe (x86_64)
+  Unity 2020.3.21f1, mono, .NET 4.x (libmonobdwgc-2.0)
+  graphics APIs: Direct3D11 -> shaders from d3d11
+  scenes: 2; screen [1024, 768]; colour space gamma; active input handling: Input Manager
+  code: Assembly-CSharp-firstpass, Assembly-CSharp, GamepadImport, IngameDebugConsole.Runtime, Rewired_Core, Rewired_Windows, SonyNP, SonyPS4SaveData, ...
+  input: Rewired Assembly-CSharp.dll (source edition); InControl no; Input System no; legacy Input: axes/buttons 5, keys 8, mouse 7, touch 5; OnMouse* 0; UI pointer handlers 18; UI selection calls 4
+  UI input modules in scenes: Unity UI, Input Manager (pad navigation and mouse)
+  verdict: pointer-driven UI (no code selects UI elements for pad/keyboard navigation): UA_POINTER=1 likely needed for menus
+  textures (main data): Alpha8 14 (61 MB), RGBA32 50 (21 MB), RGB24 31 (10 MB), DXT1 5 (2 MB), DXT5 11 (1 MB)
+
+routes:
+  [no ] android: Unity's armv7 Mono player on a 32-bit userland: removed with armhf (tag last-armhf)
+        - the android route (Unity's armv7 Mono player on a 32-bit userland) was removed with armhf (tag last-armhf): mono-arm64 runs such games on Unity's arm64 player
+        + Direct3D 11 shaders: `shaders.from = ["d3d11"]`, translated on the handheld by pmhlslcc (HLSLcc; the release ships it: `ARCH=arm64 tools/hlslcc/build.sh`)
+        + the donor donor-2020.3.21f1-mono-armv7.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 2020.3.21f1 editor> MonoArmv7 <DONORS dir>`)
+  [yes] mono-arm64: the game's own assemblies on Unity's Mono for aarch64 Linux (shipped with the port), in Unity's arm64 Android player (for 64-bit systems; no IL2CPP compile)
+        + the release ships Unity's Mono for the game's Unity line, built for aarch64 Linux (`pmu port package` runs tools/mono64/build-mono.sh, Docker; docs/mono-arm64.md)
+        + tested to the title in the arm64 rig with Unity 2019.4, 2020.3, 2021.3 and 6000.0
+        + the donor donor-2020.3.21f1-il2cpp-arm64.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 2020.3.21f1 editor> Il2cppArm64 <DONORS dir>`)
+        + the donor donor-2020.3.21f1-mono-armv7.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 2020.3.21f1 editor> MonoArmv7 <DONORS dir>`)
+  [yes] il2cpp-arm64: the game's code compiled with IL2CPP on the handheld, on Unity's arm64 IL2CPP Android player
+        + the setup compiles the game's code with Unity's IL2CPP on the handheld (`pmu il2cpp --on-device`): one to a few hours on a Cortex-A53, about 1.6 GB free, about 500 - 700 MB of memory, and Wi-Fi: Unity's IL2CPP tools and its arm64 IL2CPP player (with its static libraries), Debian's compilers and .NET, which no donor carries (the one route whose setup downloads)
+        + tested to the title in the arm64 rig with Unity 2017.4 - 2022.3
+  [no ] box64: the game's own x86-64 Linux player under box64 (tools/box64, `pmu route`)
+        - needs the game's Linux build (this one is windows)
+
+recommended route: mono-arm64
+donors the port ships (Unity's player; the handheld never downloads it): donor-2020.3.21f1-il2cpp-arm64.apk, donor-2020.3.21f1-mono-armv7.apk
+  build each with tools/donor/build.sh <the Unity editor of that version> MonoArmv7|Il2cppArm64 <DONORS dir>
+  (tools/donor/get-editor.sh <version> <dir>: that editor with Android Build Support, unpacked on a Mac);
+  `port package` takes them from --donors DIR or $DONORS (docs/porting.md, "Donors")
+- reads of Application.dataPath reach System.IO (asmpatch --survey says where; on Android dataPath is the APK or OBB file): when the game needs files there or writes there, android_data.data_path = true gives those reads Game_Data/ beside the APK, with the data folder's own files
+- StreamingAssets read as files (asmpatch: reads of Application.streamingAssetsPath reach System.IO): android_data.streaming_assets = "both" puts them beside the APK (Game_Data/StreamingAssets/, 188.1 MB, also in the OBB) and asmpatch's streaming-assets patch gives those reads that folder
+- Rewired (Assembly-CSharp.dll (source edition)): asmpatch's rewired-android patch (Rewired then reads the pad through Unity's Android input); UA_PAD_NAME names the pad as one Rewired's Android definitions know
+- reads the mouse and also selects UI elements: try the pad first; UA_POINTER=1 (with UA_POINTER_TOGGLE) where menus need the mouse
+- reads keyboard keys (Input.GetKey, 8 references): map pad buttons with UA_KEYMAP (e.g. start:escape) where the pad has no binding
+- text input (UI InputField, UnityEngine.UI.InputField in scenes): Unity's soft keyboard opens ua_host's on-screen keyboard (the pad types); UA_OSK = "done" in runtime answers it at once where text does not matter (docs/input.md)
+- the code uses VideoPlayer, but the main data has no clips or players (videos from bundles or URLs, or none at all): keep android_data.video_shader on
+- native plugins: Microsoft_Xbox_Services_141_GDK_C_Thunks.dll: not shipped: a game that calls it needs an ARM build; Rewired_DirectInput.dll: not shipped: a game that calls it needs an ARM build; XGamingRuntimeThunks.dll: not shipped: a game that calls it needs an ARM build; steam_api64.dll: Steamworks: the runtime has a stub (Steam not running: SteamAPI_Init fails, most games go on)
+- P/Invoke into Gamepad (GamepadImport), Microsoft_Xbox_Services_141_GDK_C_Thunks (XGamingRuntime), Rewired_DirectInput (Rewired_Windows), SaveData (SonyPS4SaveData), UnityNpToolkit2 (SonyNP), UnityPluginLog (UnityPluginLogImport), XGamingRuntimeThunks (XGamingRuntime), bthprops.cpl (Rewired_Windows), hid.dll (Rewired_Windows), sdkencryptedappticket64 (Assembly-CSharp-firstpass), setupapi.dll (Rewired_Windows), steam_api (Rewired_Windows), steam_api64 (Assembly-CSharp-firstpass, Rewired_Windows), xinput1_1.dll (Rewired_Windows), xinput1_2.dll (Rewired_Windows), xinput1_3.dll (Rewired_Windows), xinput1_4.dll (Rewired_Windows), xinput9_1_0.dll (Rewired_Windows): each needs an ARM library or a stub
+- services: Steamworks
+
+port config (port new starts from these): {"android_data": {"asmpatch": "auto", "streaming_assets": "both"}, "convert": {"shaders": {"from": ["d3d11"]}}, "runtime": {"UA_PAD_NAME": "Xbox Wireless Controller"}}
+
+asmpatch --survey:
+  input survey of ~/gk/olija/game/Olija_Data/Managed
+  
+  Rewired: 
+    Assembly-CSharp.dll: Rewired.InputManager (source edition), DetectPlatform sets Windows
+    -> asmpatch rewired-android (Rewired then reads pads through Unity input; android-data adds its Joy<j>Axis<a> axes)
+    Rewired's UI input module (RewiredStandaloneInputModule) is in the build: it takes Unity's mouse and touches as Unity's
+    StandaloneInputModule does, so pointer mode reaches the uGUI elements it serves (with its "Allow Mouse Input If Touch
+    Supported" off it takes only touches on Android, where Input.touchSupported is true: UA_POINTER=touch)
+  InControl: no
+  Input System package: no
+  legacy Input (UnityEngine.Input):
+    axes/buttons       1 (SlRrSxLMiHxfUQuTlgKmSlnHgfY/DsEMXmfqDMvkEqCkwdROGYnaIke/ZOhkXRNdGzGiWzfcvuoODELvNNt.xPNSUJfAYAymIOMawejLOUvLYNs)
+    keys              31 (ForceCrashScript.Update, SC_ButtonToggleGO.Update, SC_OlijaSaveState.Update, SC_OlijaSaveStateLoader.UpArrow, ...)
+    mouse             19 (MButtonInstance._tick, MMouseInstance.onMouseMove, MMouseInstance._tick, MTouchInstance._tick, ...)
+    touch              3 (TouchInputCanvas.Update)
+    joystick names     4 (FKIJfAneQJgPqiBcmXNjjryEAMYv.blXDKQEhOuPBDDQwJUrxPRriEiuT, FKIJfAneQJgPqiBcmXNjjryEAMYv.tYySyvSPhZCNTegUuBmDuAQPaJlF, NfMqJVKOcnwvNFqpjMmJqvjfJOs.Start, NfMqJVKOcnwvNFqpjMmJqvjfJOs.Update)
+  mouse messages (OnMouse*): 0
+  UI pointer handlers (IPointer*/IDrag*/IScroll*): 4 (IngameDebugConsole.DebugLogItem, IngameDebugConsole.DebugLogPopup, IngameDebugConsole.DebugLogResizeListener, IngameDebugConsole.DebugsOnScrollListener)
+  UI navigation: 0 handler types, 0 selection calls (SetSelectedGameObject/Select)
+  text entry (InputField, TMP_InputField, TouchScreenKeyboard): 24 (IngameDebugConsole.DebugLogManager.Awake, IngameDebugConsole.DebugLogManager.LateUpdate, IngameDebugConsole.DebugLogManager.HideLogWindow, IngameDebugConsole.DebugLogManager.OnValidateCommand, ...) -> the soft keyboard opens ua_host's on-screen keyboard
+  pointer locked (Cursor.lockState = Locked): 0
+  UI hit tests of its own (Raycast, RaycastAll outside an input module, at no mouse or touch position): 0
+  not counted above: 60 input call sites in library code compiled into the game (Rewired's own, asset demos/examples) (Rewired.Integration.UnityUI.RewiredPointerInputModule.ClearSelection, Rewired.Integration.UnityUI.RewiredPointerInputModule.DeselectIfSelectionChanged, Rewired.Integration.UnityUI.RewiredPointerInputModule/UnityInputSource.Rewired.UI.IMouseInputSource.GetButtonDown, Rewired.Integration.UnityUI.RewiredPointerInputModule/UnityInputSource.Rewired.UI.IMouseInputSource.GetButtonUp, ...)
+  
+  verdict: pointer-driven UI (no code selects UI elements for pad/keyboard navigation): UA_POINTER=1 likely needed for menus
+  
+  file access (paths the code reads and where they reach):
+    streamingAssetsPath      6 reads, 4 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.Exists, Directory.GetLastWriteTimeUtc, DirectoryInfo.GetDirectories, DirectoryInfo.GetFileSystemInfos, DirectoryInfo.GetFiles, DirectoryInfo.ctor, DirectoryInfo.get_Parent, ...; Unity APIs: UnityWebRequest.Get, UnityWebRequestMultimedia.GetAudioClip, VideoPlayer.set_url, WWW.ctor
+        Assembly-CSharp.dll: SC_OlijaSaveState.Update
+        Assembly-CSharp.dll: SC_OlijaSaveStateLoader.LoadSaveList
+        Assembly-CSharp.dll: MLoaderFunctions.LoadObjectAnimationFrame
+        Assembly-CSharp.dll: MSystem.GetStreamingAssetsFilePath
+    dataPath                 2 reads, 1 reach System.IO/native (writes): Directory.GetLastWriteTimeUtc, DirectoryInfo.GetDirectories, DirectoryInfo.GetFiles, DirectoryInfo.ctor, File.Exists, File.ReadAllBytes, File.WriteAllBytes (write), FileSystemInfo.get_FullName, ...; Unity APIs: UnityWebRequest.Get, UnityWebRequestMultimedia.GetAudioClip, VideoPlayer.set_url, WWW.ctor
+        Assembly-CSharp.dll: MSystem.GetStreamingAssetsFilePath
+    persistentDataPath       8 reads, 7 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.Exists, Directory.GetLastWriteTimeUtc, DirectoryInfo.GetDirectories, DirectoryInfo.GetFileSystemInfos, DirectoryInfo.GetFiles, DirectoryInfo.ctor, DirectoryInfo.get_Parent, ...; Unity APIs: UnityWebRequest.Get, UnityWebRequestMultimedia.GetAudioClip, VideoPlayer.set_url, WWW.ctor
+        Assembly-CSharp.dll: MNodeWebkit.AppFolder
+        Assembly-CSharp.dll: AndroidPlayerPrefs.DoesFileExist
+        Assembly-CSharp.dll: AndroidPlayerPrefs.WriteFile
+        Assembly-CSharp.dll: AndroidPlayerPrefs.ReadFile
+        Assembly-CSharp.dll: BSPlayerPrefs.WriteFile
+        Assembly-CSharp.dll: BSPlayerPrefs.ReadFile
+        ... 1 more
+    temporaryCachePath       1 reads, 0 reach System.IO/native
+    -> StreamingAssets read with System.IO: android-data --streaming-assets both (asmpatch streaming-assets), or loose (streaming-assets-all)
+    -> files read or written at Application.dataPath: on Android that is the APK/OBB file; android-data --data-path (asmpatch data-path) gives those reads Game_Data/ beside the APK, with the data folder's own files

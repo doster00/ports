@@ -1,0 +1,122 @@
+MemTotal:         916904 kB
+MemFree:           27188 kB
+MemAvailable:     436448 kB
+Buffers:            1292 kB
+Cached:           455276 kB
+SwapCached:          884 kB
+Active:           391380 kB
+Inactive:         438016 kB
+Active(anon):     331892 kB
+Inactive(anon):    49336 kB
+Active(file):      59488 kB
+Inactive(file):   388680 kB
+Unevictable:           0 kB
+Mlocked:               0 kB
+SwapTotal:       1572856 kB
+SwapFree:        1571972 kB
+Dirty:               988 kB
+Writeback:             0 kB
+AnonPages:        372828 kB
+Mapped:           120476 kB
+Shmem:              8400 kB
+Slab:              28236 kB
+SReclaimable:      12296 kB
+SUnreclaim:        15940 kB
+KernelStack:        3744 kB
+PageTables:         3796 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:     2031308 kB
+Committed_AS:     514576 kB
+VmallocTotal:   258867136 kB
+VmallocUsed:           0 kB
+VmallocChunk:          0 kB
+==ROLLUP
+cat: /proc/129143/smaps_rollup: No such file or directory
+==MAPS
+  312216 rss        0 swap [anon]
+   39220 rss        0 swap /usr/lib/aarch64-linux-gnu/libLLVM.so.19.1
+   21564 rss        0 swap /usr/lib/aarch64-linux-gnu/libmali-bifrost-g31-rxp0-gbm.so
+==MALI
+mali0                    727
+  kctx-0xffffff8009b8f000        727
+ce-nvn:
+Channel: Unnamed (Total memory: 3562928)
+  6:                   50 / 2800
+  7:                    1 / 80
+  8:                  159 / 24168
+  9:                    8 / 3072
+ 13:                  118 / 582952
+ 14:                   28 / 231448
+ 17:                    3 / 252616
+ 21:                    2 / 2465792
+
+Channel: Default Heap (Total memory: 4096)
+ 13:                    1 / 4096
+
+Channel: Framepool (Total memory: 0)
+ (empty)
+
+Channel: Frame Internal (Total memory: 0)
+ (empty)
+
+Channel: GPU Program (Total memory: 327680)
+ 19:                    1 / 327680
+
+Channel: EGL Color Plane (Total memory: 0)
+ (empty)
+
+Channel: GLES VAO (Total memory: 0)
+ (empty)
+
+Channel: Image Descriptor (Total memory: 0)
+ (empty)
+
+Channel: Texture (Total memory: 0)
+ (empty)
+
+Channel: Buffer (Total memory: 0)
+ (empty)
+
+Channel: CRC Buffer (Total memory: 0)
+ (empty)
+asoc
+bdi
+bluetooth
+btrfs
+clk
+debug_enabled
+dma_buf
+dri
+fault_around_bytes
+ff300000.usb
+gpio
+hid
+ieee80211
+iio
+kvm
+mali0
+memblock
+mmc0
+mmc1
+opp
+pinctrl
+pm_genpd
+pm_qos
+pvtm
+pwm
+ras
+regmap
+regulator
+rga2_debug
+sleep_time
+==SLAB
+Unevictable:           0 kB
+AnonPages:        372828 kB
+Mapped:           120772 kB
+Shmem:              8400 kB
+Slab:              28236 kB
+KernelStack:        3744 kB
+PageTables:         3796 kB
+VmallocUsed:           0 kB

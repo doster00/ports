@@ -57,6 +57,20 @@ onde vem o que falta. Código gerado a partir do binário de um jogo (recompila�
 | [Nine Sols](ports/nine-sols/) | só analisado, parado | — |
 | [Core Keeper](ports/core-keeper/) | só analisado, inviável no R36S | — |
 | [GRIME](ports/grime/) | só analisado, parado | — |
+| [Absolum](ports/absolum/) | em andamento (primeira fase com HUD correto por captura) | RG43H Pro |
+| [BALL x PIT](ports/ball-x-pit/) | abre a 10–16 fps e cai em ~110 s (falta RAM) | R36S |
+| [Battle Chasers: Nightwar](ports/battle-chasers/) | parado (APK exige a assinatura Crunchyroll) | R36S |
+| [Chained Echoes](ports/chained-echoes/) | parado (falta memória na 1ª cena) | R36S |
+| [Gunbrella](ports/gunbrella/) | introdução jogável por captura, ~21 fps; parado | R36S |
+| [Infernax](ports/infernax/) | em ajuste de desempenho | RG43H Pro |
+| [No Place for Bravery](ports/no-place-for-bravery/) | parado (APK fecha após Play Integrity) | R36S |
+| [Olija](ports/olija/) | roda a 30 fps; ritmo do jogo ~0,5x em correção | R36S |
+| [Poly Bridge 3](ports/poly-bridge-3/) | só analisado (rotas encerradas) | — |
+| [Tails of Iron](ports/tails-of-iron/) | jogável ~19 fps irregular (CPU + calor) | R36S |
+| [Torchlight II (DroidPlay)](ports/torchlight2/) | título e menus a 6–8 fps; fase sem memória | R36S (RG43H a testar) |
+| [Torchlight II (rota NextOS)](ports/torchlight2-nx/) | menus com texto; fps de menu 3–12 | R36S |
+| [UnMetal](ports/unmetal/) | 1ª fase a 56–60 fps; falta conferir START/som/proporção | R36S |
+| [Wonder Boy: The Dragon's Trap](ports/wonder-boy/) | chega ao menu; som/controle/saves não conferidos | RG43H |
 
 ## Ferramentas
 
@@ -69,7 +83,7 @@ A base de conhecimento (rotas, lições, ferramentas de Switch, dArkOS) fica no 
 
 Ports e ferramentas por doster00.
 
-Estado atualizado em 03/12/2026.
+Estado atualizado em 08/12/2026.
 
 ## Licenças
 

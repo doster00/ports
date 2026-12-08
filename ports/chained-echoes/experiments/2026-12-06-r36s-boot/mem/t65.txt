@@ -1,0 +1,122 @@
+MemTotal:         916904 kB
+MemFree:           21048 kB
+MemAvailable:      15828 kB
+Buffers:             924 kB
+Cached:            29828 kB
+SwapCached:         1512 kB
+Active:           236568 kB
+Inactive:         236636 kB
+Active(anon):     223460 kB
+Inactive(anon):   223492 kB
+Active(file):      13108 kB
+Inactive(file):    13144 kB
+Unevictable:           0 kB
+Mlocked:               0 kB
+SwapTotal:       1572856 kB
+SwapFree:        1307616 kB
+Dirty:               160 kB
+Writeback:             0 kB
+AnonPages:        442664 kB
+Mapped:            12564 kB
+Shmem:              4252 kB
+Slab:              28332 kB
+SReclaimable:      12452 kB
+SUnreclaim:        15880 kB
+KernelStack:        3744 kB
+PageTables:         5056 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:     2031308 kB
+Committed_AS:     549956 kB
+VmallocTotal:   258867136 kB
+VmallocUsed:           0 kB
+VmallocChunk:          0 kB
+==ROLLUP
+cat: /proc/129143/smaps_rollup: No such file or directory
+==MAPS
+  175300 rss   497972 swap [anon]
+    6968 rss     5940 swap [heap]
+       4 rss     5564 swap /usr/lib/aarch64-linux-gnu/libLLVM.so.19.1
+==MALI
+mali0                  86349
+  kctx-0xffffff8009b8f000      86349
+ce-nvn:
+Channel: Unnamed (Total memory: 335888192)
+  6:                  154 / 8624
+  7:                  137 / 10960
+  8:                  954 / 145008
+  9:                    9 / 3456
+ 13:                  575 / 2485392
+ 14:                  121 / 1105168
+ 15:                   20 / 394632
+ 16:                    4 / 191984
+ 17:                   39 / 3551672
+ 18:                   31 / 6725632
+ 19:                   12 / 4886528
+ 20:                   16 / 11284480
+ 21:                   16 / 24133632
+ 22:                   28 / 66347008
+ 23:                    6 / 43008000
+ 24:                    4 / 33701888
+ 25:                    6 / 104345600
+ 26:                    1 / 33558528
+
+Channel: Default Heap (Total memory: 4096)
+ 13:                    1 / 4096
+
+Channel: Framepool (Total memory: 0)
+ (empty)
+
+Channel: Frame Internal (Total memory: 0)
+ (empty)
+
+Channel: GPU Program (Total memory: 368640)
+ 19:                    1 / 368640
+
+Channel: EGL Color Plane (Total memory: 0)
+ (empty)
+
+Channel: GLES VAO (Total memory: 0)
+ (empty)
+
+Channel: Image Descriptor (Total memory: 0)
+asoc
+bdi
+bluetooth
+btrfs
+clk
+debug_enabled
+dma_buf
+dri
+fault_around_bytes
+ff300000.usb
+gpio
+hid
+ieee80211
+iio
+kvm
+mali0
+memblock
+mmc0
+mmc1
+opp
+pinctrl
+pm_genpd
+pm_qos
+pvtm
+pwm
+ras
+regmap
+regulator
+rga2_debug
+sleep_time
+==SLAB
+Unevictable:           0 kB
+AnonPages:        177040 kB
+Mapped:            23464 kB
+Shmem:              3604 kB
+Slab:              28932 kB
+KernelStack:        3920 kB
+PageTables:         5260 kB
+VmallocUsed:           0 kB
