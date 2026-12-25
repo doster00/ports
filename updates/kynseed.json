@@ -1,0 +1,19 @@
+{
+ "port": "kynseed",
+ "version": "test03",
+ "build": 3,
+ "url": "https://github.com/doster00/ports/releases/download/kynseed-test03/kynseed-test03.zip",
+ "size": 655517,
+ "sha256": "784ba0453801a9e29e70d0ccbb05b2def46a6d78d4bb90dd0d0318747b63a935",
+ "notes": {
+  "pt": [
+   "Menu na abertura: iniciar o jogo, atualizar o port e enviar o log",
+   "Avisa quando o runtime do Mono falta ou veio incompleto"
+  ],
+  "en": [
+   "Opening menu: start the game, update the port, send the log",
+   "Says when the Mono runtime is missing or damaged"
+  ]
+ },
+ "log_url": ""
+}
