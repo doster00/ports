@@ -1,18 +1,16 @@
 {
  "port": "kynseed",
- "version": "test03",
- "build": 3,
- "url": "https://github.com/doster00/ports/releases/download/kynseed-test03/kynseed-test03.zip",
- "size": 655517,
- "sha256": "784ba0453801a9e29e70d0ccbb05b2def46a6d78d4bb90dd0d0318747b63a935",
+ "version": "test04",
+ "build": 4,
+ "url": "https://github.com/doster00/ports/releases/download/kynseed-test04/kynseed-test04.zip",
+ "size": 656550,
+ "sha256": "f3cb4af96a5cfc7b586b3039cc13d39348774be489b97b4faaed9d004a6b2178",
  "notes": {
   "pt": [
-   "Menu na abertura: iniciar o jogo, atualizar o port e enviar o log",
-   "Avisa quando o runtime do Mono falta ou veio incompleto"
+   "Corrige o fechamento ao abrir em sistemas com Mesa/Panfrost (ROCKNIX e parecidos)"
   ],
   "en": [
-   "Opening menu: start the game, update the port, send the log",
-   "Says when the Mono runtime is missing or damaged"
+   "Fixes the crash at startup on Mesa/Panfrost systems (ROCKNIX and similar)"
   ]
  },
  "log_url": ""
