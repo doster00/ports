@@ -1,0 +1,44 @@
+#!/bin/bash
+# Prepares the user's own copy of Kynseed in gamedata/. "check": is it ready for this version of the port?
+GD="${GD:-$GAMEDIR/gamedata}"; T="$GAMEDIR/tools"; STAMP="$GD/original/port-version.txt"
+FILES="Kynseed.exe MonoProtoFramework.dll MonoGame.Framework.dll WindowsSpecific.dll"
+ready() { [ -f "$GD/Kynseed.exe" ] && [ -f "$GD/KynShim.dll" ] && cmp -s "$T/version.txt" "$STAMP"; }
+if [ "$1" = check ]; then ready; exit $?; fi
+
+exec > >(tee "$GAMEDIR/setup.txt") 2>&1
+fail() { echo "ERROR: $*"; sleep 5; exit 1; }
+cd "$GD" || fail "no gamedata folder"
+find_exe() { find "$GD" -maxdepth 4 -iname Kynseed.exe -not -path "*/original/*" -size +1M | head -1; }
+
+if [ ! -f original/Kynseed.exe ]; then
+  exe=$(find_exe)
+  if [ -z "$exe" ]; then
+    inst=$(find "$GD" -maxdepth 2 -iname "setup_kynseed*.exe" | head -1)
+    [ -n "$inst" ] || fail "no GOG installer (setup_kynseed*.exe) and no Kynseed.exe in ports/kynseed/gamedata"
+    [ "$(df -Pk "$GD" | awk 'NR==2{print int($4/1024)}')" -ge 1500 ] || fail "not enough space on the card (1.5 GB)"
+    echo "Extracting the installer (a few minutes)..."
+    chmod +x "$controlfolder/innoextract.${DEVICE_ARCH:-aarch64}" 2>/dev/null
+    mkdir -p extract
+    "$controlfolder/innoextract.${DEVICE_ARCH:-aarch64}" --silent --gog -d extract "$inst" || fail "innoextract failed"
+    exe=$(find_exe); [ -n "$exe" ] || fail "Kynseed.exe not found inside the installer"
+  fi
+  dir=$(dirname "$exe")
+  if [ "$dir" != "$GD" ]; then
+    echo "Moving the game files..."
+    for f in "$dir"/*; do n=$(basename "$f"); [ -e "$GD/$n" ] || mv "$f" "$GD/"; done
+    rm -rf "$GD/extract"
+  fi
+  [ -f "$GD/MonoProtoFramework.dll" ] && [ -d "$GD/Graphics" ] || fail "the copy of the game is incomplete"
+  mkdir -p original.tmp
+  for f in $FILES; do cp "$GD/$f" original.tmp/ || fail "missing $f"; done
+  rm -rf original; mv original.tmp original
+fi
+
+echo "Adapting the game to the console..."
+# kynpatch resolves the game's other libraries next to the originals
+W=/tmp/kynseed-setup; rm -rf $W; mkdir -p $W/in $W/out
+cp *.dll $W/in/; cp original/*.exe original/*.dll $W/in/; rm -f $W/in/KynShim.dll
+LD_LIBRARY_PATH="$monodir/lib" "$monodir/bin/mono" "$T/kynpatch.exe" $W/in "$GAMEDIR/libs" $W/out || { rm -rf $W; fail "this version of the game is not supported (made for GOG 1.3.2.14761)"; }
+cp $W/out/* "$GAMEDIR"/libs/*.dll "$GD/" || fail "copy failed"
+rm -rf $W; cp "$T/version.txt" "$STAMP"; sync
+echo "Done."

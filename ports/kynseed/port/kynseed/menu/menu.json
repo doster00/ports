@@ -1,0 +1,24 @@
+{
+ "port": "kynseed",
+ "title": "Kynseed",
+ "version": "test04",
+ "build": 4,
+ "folder": "kynseed",
+ "accent": "#d9a441",
+ "feed": "https://raw.githubusercontent.com/doster00/ports/main/updates/kynseed.json",
+ "log_url": "",
+ "logs": [
+  "log.txt",
+  "log.1.txt",
+  "log.2.txt",
+  "setup.txt",
+  "menu.txt",
+  "port.env"
+ ],
+ "keep": [
+  "gamedata",
+  "port.env",
+  "keepes",
+  "menu.cfg"
+ ]
+}

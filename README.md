@@ -27,6 +27,7 @@ onde vem o que falta. Código gerado a partir do binário de um jogo (recompila�
 | [Haiku, the Robot](ports/haiku-the-robot/) | funciona | R36S |
 | [Infinitevania](ports/infinitevania/) | jogável (30 fps cadenciados) | RG43H |
 | [Killer Instinct (correção para o ki-recomp)](ports/killer-instinct/) | funciona | RG52 Mini |
+| [Kynseed](ports/kynseed/) | joga (16–60 fps); menu com atualização | R36S |
 | [Level Devil](ports/level-devil/) | funciona, falta teste final | RG52 Mini |
 | [Monster Hunter Tri (correção RG52)](ports/monster-hunter-3/) | funciona | RG52 Mini |
 | [Monster Sanctuary](ports/monster-sanctuary/) | funciona | R36S |

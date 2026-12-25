@@ -14,3 +14,5 @@ Os jogos e os binários de terceiros pertencem aos seus donos e não estão nest
 - **aggelos, crypt-custodian** (`src/agg`, `src/cc`, `src/tools`): GPL-3.0, sobre o runtime NextOS/PortCompat (não copiado).
 - **animal-well** (`src/dmlinux`): derivado do DroidPlay Core (MIT).
 - **rush-rally-origins** (`src/`): derivado do nextos_ports_android e de projetos de mtojek (Apache 2.0; `src/NOTICE`).
+- **kynseed**: código nosso; `src/monogame` e `scripts/patch_monogame.py` alteram o MonoGame 3.7.1 (MS-PL, não copiado).
+  O menu usa a fonte DejaVu (`port/kynseed/licenses/DejaVu.txt`).

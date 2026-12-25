@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net472</TargetFramework><AllowUnsafeBlocks>true</AllowUnsafeBlocks><Optimize>true</Optimize><DebugType>none</DebugType><LangVersion>latest</LangVersion><NoWarn>CS0067</NoWarn></PropertyGroup>
+  <ItemGroup>
+    <Reference Include="../../../build/gog/NAudio.dll" Private="false" />
+    <Reference Include="../../../build/out/mg/MonoGame.Framework.dll" Private="false" />
+  </ItemGroup>
+</Project>
