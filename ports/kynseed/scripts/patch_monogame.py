@@ -222,5 +222,8 @@ sub('SDL/SDLGameWindow.cs',
  ('        public void ClientResize(int width, int height)\n        {\n', '        public void ClientResize(int width, int height)\n        {\n            if (KynScreen.Rotate != 0) return; // the size comes from KynScreen\n'),
  ('                _width = displayRect.Width;\n                _height = displayRect.Height;', '                _width = KynScreen.Width;\n                _height = KynScreen.Height;'))
 sub('Graphics/GraphicsDevice.OpenGL.cs', ('            GL.GetInteger(GetPName.MaxTextureImageUnits, out MaxTextureSlots);', '            if (KynScreen.Rotate != 0) glFramebuffer = KynRotate.Create();\n            GL.GetInteger(GetPName.MaxTextureImageUnits, out MaxTextureSlots);'))
+# No hardware cursor: the game's is 64x64 and dArkOS's SDL (RG52 Mini, RG43H) rotates it past the end of its buffer: "double free or corruption"
+sub('SDL/SDLGameWindow.cs', ('Sdl.Mouse.ShowCursor(visible ? 1 : 0);', 'Sdl.Mouse.ShowCursor(0);'))
+sub('Input/Mouse.SDL.cs', ('            Sdl.Mouse.SetCursor(cursor.Handle);', '            // see SetCursorVisible: never shown'))
 sub('Properties/AssemblyInfo.cs', ('AssemblyVersion("0.0.0.0")', 'AssemblyVersion("3.7.1.189")'))
 print('ok')

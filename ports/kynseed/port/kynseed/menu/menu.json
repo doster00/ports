@@ -1,8 +1,8 @@
 {
  "port": "kynseed",
  "title": "Kynseed",
- "version": "test04",
- "build": 4,
+ "version": "test05",
+ "build": 5,
  "folder": "kynseed",
  "accent": "#d9a441",
  "feed": "https://raw.githubusercontent.com/doster00/ports/main/updates/kynseed.json",

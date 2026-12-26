@@ -29,6 +29,7 @@ import zlib
 
 START, LEAVE, RELAUNCH = 0, 3, 4
 AGENT = "portmenu/1"
+BRAND, BRAND_COLOR = "Doster Ports", (106, 190, 48)     # frog green, the same in every port
 CA_FILES = ("/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/cert.pem", "/etc/pki/tls/certs/ca-bundle.crt")
 
 TEXT = {
@@ -488,7 +489,10 @@ class Menu:
                 on = i == self.sel; s.box(mx, y, w, rh - 5 * k, s.accent if on else s.PANEL)
                 label = self.t(key) if key in TEXT[self.lang] else key
                 s.text(mx + 16 * k, y + (rh - 5 * k - s.height()) / 2, label, s.BG if on else s.FG); y += rh
-        s.text(mx, s.h - 34 * k, wait or self.t("hint"), s.DIM); s.end()
+        foot = wait or self.t("hint"); y = s.h - 34 * k; s.text(mx, y, foot, s.DIM); x = s.w - mx - s.width(BRAND) - 1
+        if x > mx + s.width(foot) + 12 * k:                       # signature, drawn twice to look bold
+            s.text(x, y, BRAND, BRAND_COLOR); s.text(x + max(1, int(k)), y, BRAND, BRAND_COLOR)
+        s.end()
 
     def run(self):
         t0 = time.time(); touched = False
