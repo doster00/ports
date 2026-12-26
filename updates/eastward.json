@@ -1,16 +1,18 @@
 {
  "port": "eastward",
- "version": "test02",
- "build": 2,
- "url": "https://github.com/doster00/ports/releases/download/eastward-test02/Eastward-test02.zip",
- "size": 1832136,
- "sha256": "c1fbdc36a0b28d08ec3ecffb3c926cbb74fcd1e60c2fed5a86dcae82e4714fd7",
+ "version": "ALPHA-3",
+ "build": 3,
+ "url": "https://github.com/doster00/ports/releases/download/eastward-ALPHA-3/Eastward-ALPHA-3.zip",
+ "size": 1832397,
+ "sha256": "c8a5c47c01b0f5f1ad4cab0d8c25351e95e2569bd598056981594113a1e6f2a9",
  "notes": {
   "pt": [
-   "Primeira versão com menu: iniciar, atualizar e registrar log. Giro corrigido em painel em pé."
+   "A memória extra (zram) agora é sempre devolvida ao fechar o jogo",
+   "A versão passa a se chamar ALPHA"
   ],
   "en": [
-   "First version with the menu: start, update and log report. Rotation fixed on portrait panels."
+   "The extra memory (zram) is now always released when the game closes",
+   "Versions are now named ALPHA"
   ]
  },
  "log_url": ""
