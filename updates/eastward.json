@@ -1,0 +1,17 @@
+{
+ "port": "eastward",
+ "version": "test02",
+ "build": 2,
+ "url": "https://github.com/doster00/ports/releases/download/eastward-test02/Eastward-test02.zip",
+ "size": 1832136,
+ "sha256": "c1fbdc36a0b28d08ec3ecffb3c926cbb74fcd1e60c2fed5a86dcae82e4714fd7",
+ "notes": {
+  "pt": [
+   "Primeira versão com menu: iniciar, atualizar e registrar log. Giro corrigido em painel em pé."
+  ],
+  "en": [
+   "First version with the menu: start, update and log report. Rotation fixed on portrait panels."
+  ]
+ },
+ "log_url": ""
+}
