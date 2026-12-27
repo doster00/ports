@@ -1,0 +1,9 @@
+# Boot ARM64 sem vídeo no RG43H Pro
+
+- 10/12/2026. RG43H Pro de 2 GB, dArkOS 1.13 (build 20261127105458), kernel 5.10.226, glibc 2.41. Base `recomp-nx/tw2de_nx` `0433d6e3`, árvore Linux local do WSL. SHA-256 executado: `31f800f8e22515f0befeb3c2c7a31bcd9709cc9bfb6cfa2d8c713cb4c2ac286e`. `ldd` resolveu as dependências do sistema.
+- No console: `bash ~/witcher2-native/boot-rg43h.sh ~/witcher2-native/tw2de-31f800f8 /roms/ports/witcher2/assets`. Backend Plume nulo; SDL vídeo/áudio dummy; EmulationStation ativo. Limite de 120 s, TERM e escalonamento para KILL após 5 s se necessário. Dados montados em leitura; executável e relatório em diretórios próprios.
+- TU1 aplicado (0.0.0.2 → 0.0.1.2). Leu `pack0.dzip` e `compiledscripts.w2scripts`, traduziu 137 shaders, abriu `bumpers.usm` e registrou leituras de `shader.cache` cerca de 14 s após iniciar. Foi o último marco registrado antes do TERM. O processo concluiu o desligamento, retorno 124 do `timeout`.
+- Pico de RSS de 285.148 KiB. MemAvailable: 926.876 KiB antes, ~697 MiB em uma amostra com o jogo ativo e 937.444 KiB depois. Swap usado: 225.720 KiB antes e depois. A amostra intermediária é pontual. O EmulationStation seguiu ativo e o processo do jogo saiu.
+- As 128 entradas do VFS no cartão contra 161 no PC incluem uma diferença de diretórios. A comparação dos nomes encontrou os mesmos 123 arquivos fora de `$SystemUpdate`, que tinha 32 arquivos exclusivos do PC. Sem comparação de conteúdo dos arquivos grandes.
+- Evidência local em `rg43h-headless-WRnxWs/` (`game.log`, `boot.log`, `libraries.txt` e `memory-{before,after}.txt`). Medição reutilizável em `D:/Projetos/claude/port-knowledge/entries/peak-rss-without-gnu-time.md`.
+- Próxima etapa: adaptar o backend Plume Vulkan. O teste cobre o boot inicial; menu, imagem, áudio, controles e pico com recursos de GPU ainda precisam de validação.

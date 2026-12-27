@@ -1,0 +1,5 @@
+cp -f '/roms/ports/okko/assets/Master.strings.bank' '/roms/ports/okko/Game_Data/StreamingAssets/Master.strings.bank'
+cp -f '/roms/ports/okko/assets/Music.bank' '/roms/ports/okko/Game_Data/StreamingAssets/Music.bank'
+cp -f '/roms/ports/okko/assets/SFX.bank' '/roms/ports/okko/Game_Data/StreamingAssets/SFX.bank'
+cp -f '/roms/ports/okko/assets/Ambience.bank' '/roms/ports/okko/Game_Data/StreamingAssets/Ambience.bank'
+cp -f '/roms/ports/okko/assets/Master.bank' '/roms/ports/okko/Game_Data/StreamingAssets/Master.bank'

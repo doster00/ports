@@ -1,0 +1,213 @@
+diff --git a/src/kernel/xam/xam_ui.cpp b/src/kernel/xam/xam_ui.cpp
+index e38cd256..c19b34f9 100644
+--- a/src/kernel/xam/xam_ui.cpp
++++ b/src/kernel/xam/xam_ui.cpp
+@@ -1,3 +1,5 @@
++#include <cstring>
++#include <cstdlib>
+ /**
+  ******************************************************************************
+  * Xenia : Xbox 360 Emulator Research Project                                 *
+@@ -408,24 +410,38 @@ class KeyboardInputDialog : public XamDialog {
+       if (description_.size()) {
+         ImGui::TextWrapped("%s", description_.c_str());
+       }
+-      if (first_draw) {
+-        ImGui::SetKeyboardFocusHere();
+-      }
+-      if (ImGui::InputText("##body", text_buffer_.data(), text_buffer_.size(),
+-                           ImGuiInputTextFlags_EnterReturnsTrue)) {
+-        text_ = std::string(text_buffer_.data(), text_buffer_.size());
+-        cancelled_ = false;
+-        ImGui::CloseCurrentPopup();
+-        Close();
++      // TL1 OSK: sem teclado físico, letras escolhidas pelo direcional e A.
++      ImGui::Text("%s_", text_buffer_.data());
++      ImGui::Spacing();
++      {
++        static const char* kRows[] = {"1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"};
++        const ImVec2 key(44, 44);
++        for (int r = 0; r < 4; ++r) {
++          for (const char* c = kRows[r]; *c; ++c) {
++            if (c != kRows[r]) ImGui::SameLine();
++            char label[2] = {(osk_lower_ && *c >= 'A' && *c <= 'Z') ? char(*c + 32) : *c, 0};
++            if (ImGui::Button(label, key)) OskAppend(label[0]);
++            if (first_draw && r == 1 && c == kRows[1]) ImGui::SetItemDefaultFocus();
++          }
++        }
++        if (ImGui::Button(osk_lower_ ? "ABC" : "abc", ImVec2(96, 44))) osk_lower_ = !osk_lower_;
++        ImGui::SameLine();
++        if (ImGui::Button("Space", ImVec2(150, 44))) OskAppend(' ');
++        ImGui::SameLine();
++        if (ImGui::Button("Del", ImVec2(96, 44))) {
++          size_t n = std::strlen(text_buffer_.data());
++          if (n) text_buffer_[n - 1] = 0;
++        }
+       }
+-      if (ImGui::Button("OK")) {
+-        text_ = std::string(text_buffer_.data(), text_buffer_.size());
++      ImGui::Spacing();
++      if (ImGui::Button("OK", ImVec2(96, 44))) {
++        text_ = std::string(text_buffer_.data());
+         cancelled_ = false;
+         ImGui::CloseCurrentPopup();
+         Close();
+       }
+       ImGui::SameLine();
+-      if (ImGui::Button("Cancel")) {
++      if (ImGui::Button("Cancel", ImVec2(96, 44))) {
+         text_ = "";
+         cancelled_ = true;
+         ImGui::CloseCurrentPopup();
+@@ -439,6 +455,14 @@ class KeyboardInputDialog : public XamDialog {
+   }
+ 
+  private:
++  void OskAppend(char ch) {
++    size_t n = std::strlen(text_buffer_.data());
++    if (n + 1 < text_buffer_.size() && n + 1 < max_length_) {
++      text_buffer_[n] = ch;
++      text_buffer_[n + 1] = 0;
++    }
++  }
++  bool osk_lower_ = false;
+   bool has_opened_ = false;
+   std::string title_;
+   std::string description_;
+@@ -466,8 +490,13 @@ u32 XamShowKeyboardUI_entry(u32 user_index, u32 flags, mapped_wstring default_te
+   auto buffer_size = static_cast<size_t>(buffer_length) * 2;
+ 
+   X_RESULT result;
+-  if (REXCVAR_GET(headless)) {
+-    auto run = [default_text, buffer, buffer_length, buffer_size]() -> X_RESULT {
++  const char* tl1_text = std::getenv("TL1_KEYBOARD_TEXT");
++  if (REXCVAR_GET(headless) || tl1_text) {
++    auto run = [default_text, buffer, buffer_length, buffer_size, tl1_text]() -> X_RESULT {
++      if (tl1_text && *tl1_text) {
++        rex::string::copy_and_swap_truncating(buffer, rex::string::to_utf16(tl1_text), buffer_length);
++        return X_ERROR_SUCCESS;
++      }
+       // Redirect default_text back into the buffer.
+       if (!default_text) {
+         std::memset(buffer, 0, buffer_size);
+diff --git a/src/ui/window_sdl.cpp b/src/ui/window_sdl.cpp
+index 6782cce1..6d8a52be 100644
+--- a/src/ui/window_sdl.cpp
++++ b/src/ui/window_sdl.cpp
+@@ -34,6 +34,8 @@
+ #include <SDL3/SDL_metal.h>
+ 
+ #include <rex/ui/surface_mac.h>
++#elif REX_PLATFORM_ANDROID
++#include <rex/ui/surface_android.h>
+ #else
+ #include <X11/Xlib-xcb.h>
+ #include <rex/ui/surface_gnulinux.h>
+@@ -105,6 +107,17 @@ bool WindowSDL::OpenImpl() {
+ #else
+   int initial_width = int(SizeToPhysical(GetDesiredLogicalWidth()));
+   int initial_height = int(SizeToPhysical(GetDesiredLogicalHeight()));
++#endif
++#if REX_PLATFORM_LINUX
++  // TL1 kmsdrm: sem servidor gráfico só há janela GL; OpenGL ES 3 para a OGRE (GLES2 RS).
++  if (const char* drv = SDL_GetCurrentVideoDriver(); drv && std::strcmp(drv, "kmsdrm") == 0) {
++    flags = SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN;
++    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
++    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
++    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 2);
++    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
++    SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
++  }
+ #endif
+   sdl_window_ = SDL_CreateWindow(GetTitle().c_str(), initial_width, initial_height, flags);
+   if (!sdl_window_) {
+@@ -447,6 +460,14 @@ std::unique_ptr<Surface> WindowSDL::CreateSurfaceImpl(Surface::TypeFlags allowed
+       SDL_Metal_DestroyView(metal_view);
+     }
+   }
++#elif REX_PLATFORM_ANDROID
++  if (allowed_types & Surface::kTypeFlag_AndroidNativeWindow) {
++    auto* native_window = static_cast<ANativeWindow*>(SDL_GetPointerProperty(
++        SDL_GetWindowProperties(sdl_window_), SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, nullptr));
++    if (native_window) {
++      return std::make_unique<AndroidNativeWindowSurface>(sdl_window_, native_window);
++    }
++  }
+ #else
+   SDL_PropertiesID props = SDL_GetWindowProperties(sdl_window_);
+   if (allowed_types & Surface::kTypeFlag_WaylandSurface) {
+diff --git a/thirdparty/CMakeLists.txt b/thirdparty/CMakeLists.txt
+index f102b56a..f00bb7a5 100644
+--- a/thirdparty/CMakeLists.txt
++++ b/thirdparty/CMakeLists.txt
+@@ -251,7 +251,7 @@ set(SDL_TEST OFF CACHE BOOL "" FORCE)
+ set(SDL_UNIX_CONSOLE_BUILD ON CACHE BOOL "" FORCE)
+ 
+ # Video provides the windowing/event layer; presenters create their own
+-# D3D12/Vulkan surfaces from native handles, so SDL_RENDER stays off.
++# D3D12/Vulkan surfaces from native handles, so SDL's GPU render drivers stay off.
+ set(SDL_VIDEO ON CACHE BOOL "" FORCE)
+ if(APPLE)
+     # macOS uses SDL for windowing + Metal/Vulkan surface creation.
+@@ -267,10 +267,31 @@ else()
+         set(SDL_VULKAN OFF CACHE BOOL "" FORCE)
+     endif()
+ endif()
+-set(SDL_RENDER OFF CACHE BOOL "" FORCE)
++# SDL_Renderer with its software driver only, for windows a title draws before the runtime starts
++# (a launcher, a progress bar): no graphics library is loaded before the presenter picks the GPU.
++# The GPU render drivers stay off (but OpenGL ES 2's on desktop Linux, with SDL_OPENGLES below).
++set(SDL_RENDER ON CACHE BOOL "" FORCE)
++set(SDL_RENDER_D3D OFF CACHE BOOL "" FORCE)
++set(SDL_RENDER_D3D11 OFF CACHE BOOL "" FORCE)
++set(SDL_RENDER_D3D12 OFF CACHE BOOL "" FORCE)
++set(SDL_RENDER_GPU OFF CACHE BOOL "" FORCE)
++if(APPLE)
++    # Cocoa has no window framebuffer of its own: SDL shows a software renderer's frames through a
++    # GPU texture (SDL_CreateWindowTexture), Metal's here. One GPU on Apple Silicon: nothing to choose.
++    set(SDL_RENDER_METAL ON CACHE BOOL "" FORCE)
++else()
++    set(SDL_RENDER_METAL OFF CACHE BOOL "" FORCE)
++endif()
++set(SDL_RENDER_VULKAN OFF CACHE BOOL "" FORCE)
+ set(SDL_HAPTIC OFF CACHE BOOL "" FORCE)
+ set(SDL_SENSOR OFF CACHE BOOL "" FORCE)
+-set(SDL_POWER OFF CACHE BOOL "" FORCE)
++# Power: on Android only, where SDL reads the battery through the app's Java side (an app can
++# tell it runs on battery); the desktop platforms keep it off.
++if(ANDROID)
++    set(SDL_POWER ON CACHE BOOL "" FORCE)
++else()
++    set(SDL_POWER OFF CACHE BOOL "" FORCE)
++endif()
+ set(SDL_FILESYSTEM OFF CACHE BOOL "" FORCE)
+ set(SDL_LOCALE ON CACHE BOOL "" FORCE)
+ set(SDL_FILE OFF CACHE BOOL "" FORCE)
+@@ -281,7 +302,26 @@ set(SDL_CAMERA OFF CACHE BOOL "" FORCE)
+ 
+ # Disable graphics APIs (unused without video) — only on non-Apple
+ set(SDL_OPENGL OFF CACHE BOOL "" FORCE)
+-set(SDL_OPENGLES OFF CACHE BOOL "" FORCE)
++if(UNIX AND NOT APPLE AND NOT ANDROID)
++    # Desktop Linux: Wayland has no window framebuffer either, so SDL shows a software renderer's
++    # frames through a GPU texture there too: OpenGL ES (EGL) builds SDL's GLES2 render driver for
++    # it, opened only when such a window needs it. X11 keeps its own framebuffer when the title asks
++    # (SDL_HINT_FRAMEBUFFER_ACCELERATION). KMSDRM, which EGL would also bring in, stays off.
++    set(SDL_OPENGLES ON CACHE BOOL "" FORCE)
++    set(SDL_KMSDRM OFF CACHE BOOL "" FORCE)
++else()
++    set(SDL_OPENGLES OFF CACHE BOOL "" FORCE)
++endif()
++
++
++
++# TL1 kmsdrm (dArkOS): OpenGL ES por EGL sobre GBM, sem X11/Wayland
++if(UNIX AND NOT APPLE AND NOT ANDROID)
++    set(SDL_OPENGLES ON CACHE BOOL "" FORCE)
++    set(SDL_KMSDRM ON CACHE BOOL "" FORCE)
++    set(SDL_KMSDRM_SHARED OFF CACHE BOOL "" FORCE)
++endif()
++set(SDL_X11_XTEST OFF CACHE BOOL "" FORCE)
+ 
+ # Disable dummy drivers
+ set(SDL_DISKAUDIO OFF CACHE BOOL "" FORCE)

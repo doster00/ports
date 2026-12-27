@@ -1,0 +1,97 @@
+diff --git a/src/platform/platform.h b/src/platform/platform.h
+index a55dd8f..32eebf3 100644
+--- a/src/platform/platform.h
++++ b/src/platform/platform.h
+@@ -24,7 +24,7 @@ namespace torchlight::platform {
+ // is the HWND. Cocoa: `window` is the window's content view (NSView). Android: `window` is the
+ // activity's ANativeWindow, SDL's.
+ struct NativeWindow {
+-  enum System : uint32_t { kNone = 0, kX11 = 1, kWayland = 2, kWin32 = 3, kCocoa = 4, kAndroid = 5 };
++  enum System : uint32_t { kNone = 0, kX11 = 1, kWayland = 2, kWin32 = 3, kCocoa = 4, kAndroid = 5, kKmsdrm = 6 };  // TL1 kmsdrm: window = SDL_Window*
+   uint32_t system = kNone;
+   uint64_t window = 0;
+   uint64_t display = 0;
+diff --git a/src/platform/platform_linux.cpp b/src/platform/platform_linux.cpp
+index 8f84376..508b144 100644
+--- a/src/platform/platform_linux.cpp
++++ b/src/platform/platform_linux.cpp
+@@ -35,9 +35,25 @@ namespace {
+ constexpr const char* kWaylandRenderSystemSubdir = "/wayland";
+ }  // namespace
+ 
++namespace {
++// TL1 kmsdrm: o contexto GLES do SDL (EGL sobre GBM) que a OGRE adota, e a troca de quadros dele.
++SDL_Window* g_kms_window = nullptr;
++SDL_GLContext g_kms_context = nullptr;
++void KmsSwap(void* window) {
++  auto* w = static_cast<SDL_Window*>(window);
++  if (SDL_GL_GetCurrentWindow() != w) SDL_GL_MakeCurrent(w, g_kms_context);
++  SDL_GL_SwapWindow(w);
++}
++}  // namespace
++
+ bool NativeGameWindow(SDL_Window* game, NativeWindow& window) {
+   SDL_PropertiesID props = SDL_GetWindowProperties(game);
+   window = NativeWindow();
++  if (VideoDriver() == "kmsdrm") {  // TL1 kmsdrm
++    window.system = NativeWindow::kKmsdrm;
++    window.window = uint64_t(uintptr_t(game));
++    return true;
++  }
+   if (VideoDriver() == "wayland") {
+     window.system = NativeWindow::kWayland;
+     window.window = uint64_t(uintptr_t(
+@@ -53,7 +69,8 @@ bool NativeGameWindow(SDL_Window* game, NativeWindow& window) {
+ 
+ std::string EmbeddingVideoError() {
+   const char* current = SDL_GetCurrentVideoDriver();
+-  if (current && (std::strcmp(current, "x11") == 0 || std::strcmp(current, "wayland") == 0)) {
++  if (current && (std::strcmp(current, "x11") == 0 || std::strcmp(current, "wayland") == 0 ||
++                  std::strcmp(current, "kmsdrm") == 0)) {
+     return "";
+   }
+   return std::string("SDL video driver ") + (current ? current : "none") +
+@@ -73,7 +90,9 @@ std::string UserDir(UserFolderKind kind, const std::filesystem::path& sub = {})
+ }
+ }  // namespace
+ 
+-bool HasDisplay() { return std::getenv("DISPLAY") || std::getenv("WAYLAND_DISPLAY"); }
++bool HasDisplay() {
++  return std::getenv("DISPLAY") || std::getenv("WAYLAND_DISPLAY") || std::getenv("TL1_EGL_KMSDRM");
++}
+ 
+ void SetCurrentThreadName(const char* name) {
+   char shortened[16] = {};
+@@ -318,6 +337,20 @@ void BlackGameWindowBackground() {
+ }
+ 
+ std::vector<std::pair<std::string, std::string>> OgreWindowParams(const NativeWindow& window) {
++  if (window.system == NativeWindow::kKmsdrm) {
++    // TL1 kmsdrm: contexto GLES do SDL corrente nesta thread; a OGRE o adota (currentGLContext).
++    setenv("TL1_EGL_KMSDRM", "1", 0);
++    auto* sdl = reinterpret_cast<SDL_Window*>(uintptr_t(window.window));
++    if (!g_kms_context || g_kms_window != sdl) {
++      g_kms_window = sdl;
++      g_kms_context = SDL_GL_CreateContext(sdl);
++      if (!g_kms_context) std::fprintf(stderr, "kmsdrm: SDL_GL_CreateContext: %s\n", SDL_GetError());
++    }
++    SDL_GL_MakeCurrent(sdl, g_kms_context);
++    return {{"currentGLContext", "true"},
++            {"externalSwapFn", std::to_string(uintptr_t(&KmsSwap))},
++            {"externalSwapArg", std::to_string(window.window)}};
++  }
+   if (window.system == NativeWindow::kWayland) {
+     // OGRE draws on SDL's own surface: in only mode nothing else draws there (no presenter), as
+     // with SDL's own GL windows. SDL keeps the surface's input and window management.
+diff --git a/src/platform/platform_sdl.cpp b/src/platform/platform_sdl.cpp
+index b38b01d..fac2b99 100644
+--- a/src/platform/platform_sdl.cpp
++++ b/src/platform/platform_sdl.cpp
+@@ -38,6 +38,7 @@ const char* SystemName(const NativeWindow& window) {
+     case NativeWindow::kWin32: return "win32";
+     case NativeWindow::kCocoa: return "cocoa";
+     case NativeWindow::kAndroid: return "android";
++    case NativeWindow::kKmsdrm: return "kmsdrm";  // TL1 kmsdrm
+     default: return "none";
+   }
+ }

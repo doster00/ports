@@ -72,6 +72,27 @@ onde vem o que falta. Código gerado a partir do binário de um jogo (recompila�
 | [Torchlight II (rota NextOS)](ports/torchlight2-nx/) | menus com texto; fps de menu 3–12 | R36S |
 | [UnMetal](ports/unmetal/) | 1ª fase a 56–60 fps; falta conferir START/som/proporção | R36S |
 | [Wonder Boy: The Dragon's Trap](ports/wonder-boy/) | chega ao menu; som/controle/saves não conferidos | RG43H |
+| [Beat Cop](ports/beat-cop/) | abre até o menu; controle sem efeito, imagem não confirmada | R36S |
+| [Bō: Path of the Teal Lotus](ports/bo-teal-lotus/) | Start + Select instalado; retorno ao menu por testar | RG43H |
+| [CrossCode](ports/crosscode/) | jogável; falta medir sessão longa | R36S |
+| [Diablo II RUS (patch para dArkOS)](ports/diablo2-rus/) | funciona | RG52 Mini |
+| [FOX n FORESTS](ports/fox-n-forests/) | roda (13–17 fps nas fases) | R36S |
+| [F-Zero GX](ports/fzero-gx/) | em andamento: roda no PC (WSL), sem imagem | RG43H (alvo) |
+| [Gestalt: Steam & Cinder](ports/gestalt/) | só analisado | — |
+| [Lone Fungus](ports/lone-fungus/) | jogável; correção das caixas de texto em 4:3 por confirmar | R36S |
+| [Mega Man 11](ports/mega-man-11/) | só analisado | RG43H (alvo) |
+| [Minishoot' Adventures](ports/minishoot-adventures/) | fase a 30 fps no RG43H | RG43H (R36S sem memória suficiente nos testes) |
+| [Ninja Gaiden: Ragebound](ports/ninja-gaiden-ragebound/) | primeira fase jogável por captura (~20 q/s) | RG43H |
+| [Okko the Exiled](ports/okko/) | jogável a 60 fps; som e controle ok | RG43H |
+| [Pipistrello and the Cursed Yoyo](ports/pipistrello/) | abre o jogo (~20 q/s no jardim) | RG43H |
+| [Primal Planet](ports/primal-planet/) | fase 1 jogável por captura (~28 fps) | RG43H |
+| [Psychonauts](ports/psychonauts/) | roda do título ao acampamento; em otimização | R36S |
+| [Slain: Back from Hell](ports/slain/) | jogável (15–24 fps nas fases); efeito CRT por testar | R36S |
+| [Souldiers](ports/souldiers/) | jogável; ajuste de tela do RG52 por testar | R36S, RG52 Mini |
+| [Torchlight](ports/torchlight/) | jogável; giro no RG52 por confirmar | RG43H, RG52 Mini |
+| [Valfaris (correções)](ports/valfaris/) | roda sem travadas; 576x432 a 30 fps em avaliação | R36S |
+| [The Witcher 2](ports/witcher-2/) | em andamento: swapchain Vulkan pronta, sem quadros do jogo | RG43H |
+| [ZENONIA](ports/zenonia/) | pausado: jogo alcançado, mapa sai preto | R36S |
 
 ## Ferramentas
 
@@ -84,7 +105,7 @@ A base de conhecimento (rotas, lições, ferramentas de Switch, dArkOS) fica no 
 
 Ports e ferramentas por doster00.
 
-Estado atualizado em 08/12/2026.
+Estado atualizado em 25/12/2026.
 
 ## Licenças
 

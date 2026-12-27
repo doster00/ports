@@ -1,0 +1,56 @@
+Patch dArkOS para o port "Diablo II RUS" (KNULLI/muOS/TrimUI)
+==============================================================
+
+O port original só abre no KNULLI, muOS e TrimUI. No dArkOS ele fecha na hora
+("Unsupported firmware" no log). Este patch faz ele abrir no dArkOS.
+
+Testado em: RG52 Mini com dArkOS (Debian 13). Em outros aparelhos com dArkOS
+ainda não foi testado. Se testar, conte no grupo se funcionou.
+
+Precisa ter:
+- O port "Diablo II RUS" já instalado em roms/ports ("Diablo II RUS.sh" + pasta diablo2-rus).
+- O PortMaster com o runtime Westonpack 0.2 (weston_pkg_0.2.squashfs).
+Este patch não traz o jogo nem nenhum arquivo do port original.
+
+
+COMO INSTALAR
+-------------
+1. Copie a pasta "diablo2-rus" deste zip para roms/ports/ no cartão, por cima da
+   que já existe, e aceite substituir os arquivos.
+   Ela traz dois arquivos:
+   - port-env.conf (substitui o original, que só tinha a linha WINEDEBUG)
+   - exitwatch-d2.py (novo)
+2. Abra pelo menu Ports -> Diablo II RUS (o mesmo atalho de sempre).
+
+A primeira abertura demora alguns minutos porque o Wine monta o ambiente dele
+(cria o arquivo prefix.ext4, de 512 MB). Não desligue durante esse tempo.
+
+
+EM INGLÊS (OPCIONAL)
+--------------------
+O jogo abre em russo. Para inglês, copie a pasta "diablo2-rus" que está dentro de
+"opcional-ingles" para roms/ports/, por cima. Ela substitui só o arquivo
+diablo2-rus/gamedata/data/local/Use, de 1 byte, que escolhe o idioma.
+Para voltar ao russo, reinstale o port ou peça o arquivo original no grupo.
+Português não existe: o Diablo II nunca teve versão oficial em PT.
+
+
+O QUE O PATCH FAZ
+-----------------
+Só age no dArkOS. No KNULLI, muOS e TrimUI o port continua igual.
+- Diz ao port que o sistema é compatível. Ele roda como no muOS.
+- Roda o port como root, porque ele precisa montar a imagem do Wine.
+- Libera a "pilha executável" na glibc nova do dArkOS. Sem isso, o Wine falha
+  com "Bad EXE format".
+- Select + Start fecha o jogo. O gptokeyb do port não reconhece esse botão
+  no dArkOS, então o exitwatch-d2.py lê o controle direto.
+
+
+PROBLEMAS CONHECIDOS
+--------------------
+- Os controles foram pensados para outro aparelho (H700) e não ficam tão bons
+  no RG52.
+- Nome do personagem: Start + direcional para baixo abre a digitação.
+- Saia pelo menu do jogo ("Salvar e sair") antes do Select + Start, para não
+  perder progresso.
+- Log, para pedir ajuda: roms/ports/diablo2-rus/log.txt

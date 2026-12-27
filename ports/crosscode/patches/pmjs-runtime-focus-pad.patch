@@ -1,0 +1,71 @@
+--- build/pmjs-runtime.before-device-sync.js	2026-12-23 22:40:57.735415000 -0300
++++ build/pmjs-r36s/js/pmjs-web/runtime.js	2026-12-23 22:41:00.654541900 -0300
+@@ -19,8 +19,11 @@
+   }
+   var wasFocused = nativeWindowState.focused;
+   var wasVisible = nativeWindowState.visible;
+-  nativeWindowState.focused = state.focused !== false;
+-  nativeWindowState.visible = state.visible !== false;
++  // Handheld single-window port: SDL/KMSDRM can report the window unfocused when
++  // launched from EmulationStation, which zeroes the gamepad in-game (SELECT+START
++  // reads the raw snapshot and still works). Always treat the window as focused.
++  nativeWindowState.focused = true;
++  nativeWindowState.visible = true;
+   if (wasFocused && !nativeWindowState.focused) {
+     pendingKeyReleases.length = 0;
+     pendingPadReleases.length = 0;
+@@ -127,8 +130,8 @@
+ });
+ globalThis.GamepadButton = GamepadButton;
+ var nativeGamepads = [];
+-var nativeGamepadExposed = false;
+-var nativeGamepadObserving = false;
++var nativeGamepadExposed = true; // handheld: pad always exposed, no first-press gate
++var nativeGamepadObserving = true; // handheld: always observe; presses during loading must not poison state
+ var nativeGamepadExposurePending = false;
+ var pendingKeyReleases = [];
+ var pendingPadReleases = [];
+@@ -270,36 +273,18 @@
+     pad.axes = (sourcePad.axes || [0, 0, 0, 0]).slice();
+     for (var axis = 0; axis < pad.axes.length; axis++) {
+       if (!gamepadActive) pad.axes[axis] = 0;
+-      // A newly observed control must first report rest before it can interact.
+-      if (!pad._neutralAxes[axis]) {
+-        if (gamepadActive && Math.abs(pad.axes[axis]) < 0.1) pad._neutralAxes[axis] = true;
+-        else pad.axes[axis] = 0;
+-      }
+       if (Math.abs(pad.axes[axis]) > 0.5) gamepadInteraction = true;
+     }
+     for (var j = 0; j < 17; j++) {
++      // Edge from buttonsDown transitions only: the native snapshot accumulates
++      // buttonsPressed forever, and with the old neutral gate any button pressed
++      // during loading (before the game polls getGamepads) stayed dead all session.
+       var held = gamepadActive && sourcePad.buttonsDown.indexOf(j) >= 0;
+-      var edge = gamepadActive && sourcePad.buttonsPressed.indexOf(j) >= 0;
+-      if (!pad._neutralButtons[j]) {
+-        if (gamepadActive && !held && !edge) pad._neutralButtons[j] = true;
+-        else { held = false; edge = false; }
+-      }
++      if (!pad._prevDown) pad._prevDown = [];
++      var edge = held && !pad._prevDown[j];
++      pad._prevDown[j] = held;
+       if (held || edge) gamepadInteraction = true;
+-      var pending = pendingPadReleases.some(function(release) {
+-        return release.pad === pad && release.button === j;
+-      });
+-      if (!nativeGamepadExposed && !held && !edge && !pending && pad.buttons[j].pressed) {
+-        pendingPadReleases.push({ pad: pad, button: j });
+-        pending = true;
+-      }
+-      if (held && pending) {
+-        pendingPadReleases = pendingPadReleases.filter(function(release) {
+-          return release.pad !== pad || release.button !== j;
+-        });
+-        pending = false;
+-      }
+-      pad.buttons[j]._value = held || edge || pending ? 1 : 0;
+-      if (edge && !held && !pending) pendingPadReleases.push({ pad: pad, button: j });
++      pad.buttons[j]._value = held ? 1 : 0;
+     }
+   }
+   nativeGamepads.length = pads.length;

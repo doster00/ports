@@ -1,0 +1,64 @@
+diff --git a/src/platform/platform_sdl.cpp b/src/platform/platform_sdl.cpp
+index b38b01d..e1aab21 100644
+--- a/src/platform/platform_sdl.cpp
++++ b/src/platform/platform_sdl.cpp
+@@ -2,6 +2,9 @@
+ // window (SDL's) and its display, and the gamepad. Each platform file adds its native handles
+ // (platform_sdl.h) and everything else in platform.h.
+ 
++#include <cstdlib>
++#include <cstring>
++#include <utility>
+ #include "platform/platform.h"
+ #include "platform/platform_sdl.h"
+ #include "platform/text_wrap.h"
+@@ -38,6 +41,7 @@ const char* SystemName(const NativeWindow& window) {
+     case NativeWindow::kWin32: return "win32";
+     case NativeWindow::kCocoa: return "cocoa";
+     case NativeWindow::kAndroid: return "android";
++    case NativeWindow::kKmsdrm: return "kmsdrm";  // TL1 kmsdrm
+     default: return "none";
+   }
+ }
+@@ -47,6 +51,15 @@ std::string VideoDriver() {
+   return current ? current : "none";
+ }
+ 
++
++// TL1 rotate: painel em retrato girado pela OGRE (ver scripts/ogre_rot_edit.py do port torchlight1)
++static inline void Tl1RotSize(int& w, int& h) {
++  const char* e = std::getenv("TL1_ROTATE");
++  if (!e || (std::strcmp(e, "90") && std::strcmp(e, "270"))) return;
++  const char* f = std::getenv("TL1_ROTATE_FORCE");
++  if (h > w || (f && *f == '1')) std::swap(w, h);
++}
++
+ bool FindGameWindow(NativeWindow& window, uint32_t& width, uint32_t& height, std::string& error) {
+   int count = 0;
+   SDL_Window** windows = SDL_GetWindows(&count);
+@@ -63,6 +76,7 @@ bool FindGameWindow(NativeWindow& window, uint32_t& width, uint32_t& height, std
+   const bool handles = NativeGameWindow(game, window);
+   int w = 0, h = 0;
+   SDL_GetWindowSizeInPixels(game, &w, &h);
++  Tl1RotSize(w, h);  // TL1 rotate
+   width = uint32_t(w);
+   height = uint32_t(h);
+   if (!handles) {
+diff --git a/src/torchlight_app.h b/src/torchlight_app.h
+index d625b68..adbc318 100644
+--- a/src/torchlight_app.h
++++ b/src/torchlight_app.h
+@@ -250,6 +250,13 @@ class TorchlightApp : public rex::ReXApp {
+   }
+ 
+   void OnWindowPixelSizeChanged(uint32_t pixel_width, uint32_t pixel_height) override {
++    {  // TL1 rotate: painel em retrato -> tamanho em paisagem
++      const char* e = std::getenv("TL1_ROTATE");
++      const char* f = std::getenv("TL1_ROTATE_FORCE");
++      if (e && (!std::strcmp(e, "90") || !std::strcmp(e, "270")) &&
++          (pixel_height > pixel_width || (f && *f == '1')))
++        std::swap(pixel_width, pixel_height);
++    }
+     torchlight::live::OnWindowPixelSizeChanged(pixel_width, pixel_height);
+   }
+ 

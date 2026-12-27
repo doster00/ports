@@ -1,0 +1,224 @@
+diff --git a/RenderSystems/GLSupport/include/EGL/OgreEGLSupport.h b/RenderSystems/GLSupport/include/EGL/OgreEGLSupport.h
+index 5919e5b..909765c 100644
+--- a/RenderSystems/GLSupport/include/EGL/OgreEGLSupport.h
++++ b/RenderSystems/GLSupport/include/EGL/OgreEGLSupport.h
+@@ -82,6 +82,8 @@ namespace Ogre {
+             bool hasEGL15;
+             void initialiseExtensions();
+         public:
++            // TL1: display adotado de um contexto corrente (kmsdrm)
++            void adoptGLDisplay(EGLDisplay d) { mGLDisplay = d; initialiseExtensions(); }
+             EGLSupport(int profile);
+ 
+             void start(void) override;
+diff --git a/RenderSystems/GLSupport/include/EGL/OgreEGLWindow.h b/RenderSystems/GLSupport/include/EGL/OgreEGLWindow.h
+index 223fa28..f476225 100644
+--- a/RenderSystems/GLSupport/include/EGL/OgreEGLWindow.h
++++ b/RenderSystems/GLSupport/include/EGL/OgreEGLWindow.h
+@@ -39,6 +39,9 @@ namespace Ogre {
+     {
+     private:
+         protected:
++            // TL1: troca de quadros externa (kmsdrm)
++            void (*mExternalSwapFn)(void*) = nullptr;
++            void* mExternalSwapArg = nullptr;
+             EGLSupport* mGLSupport;
+             NativeWindowType mWindow;
+             NativeDisplayType mNativeDisplay;
+diff --git a/RenderSystems/GLSupport/src/EGL/OgreEGLSupport.cpp b/RenderSystems/GLSupport/src/EGL/OgreEGLSupport.cpp
+index 34bb7f8..2e076ed 100755
+--- a/RenderSystems/GLSupport/src/EGL/OgreEGLSupport.cpp
++++ b/RenderSystems/GLSupport/src/EGL/OgreEGLSupport.cpp
+@@ -46,6 +46,7 @@ THE SOFTWARE.
+ #endif
+ 
+ #include <EGL/eglext.h>
++#include <cstdlib> // TL1
+ 
+ namespace Ogre {
+ 
+@@ -359,12 +360,14 @@ namespace Ogre {
+             "******************************\n"
+             "*** Starting EGL Subsystem ***\n"
+             "******************************");
++        if (!mGLDisplay && std::getenv("TL1_EGL_KMSDRM"))
++            return; // TL1 kmsdrm: adoptGLDisplay() lê as extensões
+         initialiseExtensions();
+     }
+ 
+     void EGLSupport::stop()
+     {
+-        if (mGLDisplay)
++        if (mGLDisplay && !std::getenv("TL1_EGL_KMSDRM")) // TL1: display do SDL
+         {
+             eglTerminate(mGLDisplay);
+             EGL_CHECK_ERROR
+diff --git a/RenderSystems/GLSupport/src/EGL/OgreEGLWindow.cpp b/RenderSystems/GLSupport/src/EGL/OgreEGLWindow.cpp
+index 8547b21..11f9527 100644
+--- a/RenderSystems/GLSupport/src/EGL/OgreEGLWindow.cpp
++++ b/RenderSystems/GLSupport/src/EGL/OgreEGLWindow.cpp
+@@ -38,6 +38,16 @@ THE SOFTWARE.
+ 
+ #include <EGL/eglext.h>
+ 
++
++// TL1 rotate (glesw.c do GLES2; fracos: sem o GLES2 nada muda)
++extern "C" {
++int tl1rot_request(int pw, int ph) __attribute__((weak));
++int tl1rot_active(void) __attribute__((weak));
++void tl1rot_present(void) __attribute__((weak));
++void tl1rot_after_swap(void) __attribute__((weak));
++void tl1rot_fix_size(unsigned* w, unsigned* h) __attribute__((weak));
++}
++
+ namespace Ogre {
+     EGLWindow::EGLWindow(EGLSupport *glsupport)
+         : GLWindow(), mGLSupport(glsupport),
+@@ -120,6 +130,14 @@ namespace Ogre {
+         {
+             return;
+         }
++        if (mExternalSwapFn)
++        {
++            bool rot = tl1rot_active && tl1rot_active(); // TL1 rotate
++            if (rot) tl1rot_present();
++            mExternalSwapFn(mExternalSwapArg); // TL1: SDL_GL_SwapWindow (page flip GBM)
++            if (rot) tl1rot_after_swap();
++            return;
++        }
+         mContext->setCurrent();
+         if (eglSwapBuffers(mEglDisplay, mEglSurface) == EGL_FALSE)
+         {
+@@ -188,6 +206,42 @@ namespace Ogre {
+             EGL_NONE
+         };
+ 
++        if (miscParams)
++        {
++            NameValuePairList::const_iterator opt = miscParams->find("currentGLContext");
++            if (opt != miscParams->end() && StringConverter::parseBool(opt->second))
++            {
++                // TL1: adota display, superfície e contexto correntes (SDL kmsdrm sobre GBM)
++                ::EGLContext cur = eglGetCurrentContext();
++                if (!cur)
++                    OGRE_EXCEPT(Exception::ERR_RENDERINGAPI_ERROR,
++                                "currentGLContext was specified with no current GL context", "EGLWindow::create");
++                mEglDisplay = eglGetCurrentDisplay();
++                mGLSupport->adoptGLDisplay(mEglDisplay);
++                mEglSurface = eglGetCurrentSurface(EGL_DRAW);
++                EGLint cfgId = 0, n = 0;
++                eglQueryContext(mEglDisplay, cur, EGL_CONFIG_ID, &cfgId);
++                EGLint cfgAttr[] = {EGL_CONFIG_ID, cfgId, EGL_NONE};
++                eglChooseConfig(mEglDisplay, cfgAttr, &mEglConfig, 1, &n);
++                EGLint w = int(width), h = int(height);
++                eglQuerySurface(mEglDisplay, mEglSurface, EGL_WIDTH, &w);
++                eglQuerySurface(mEglDisplay, mEglSurface, EGL_HEIGHT, &h);
++                if (tl1rot_request && tl1rot_request(w, h)) std::swap(w, h); // TL1 rotate: imagem em paisagem
++                if ((opt = miscParams->find("externalSwapFn")) != miscParams->end())
++                    mExternalSwapFn = (void (*)(void*))StringConverter::parseSizeT(opt->second);
++                if ((opt = miscParams->find("externalSwapArg")) != miscParams->end())
++                    mExternalSwapArg = (void*)StringConverter::parseSizeT(opt->second);
++                mContext = createEGLContext(cur);
++                mIsExternalGLControl = false;
++                mIsFullScreen = true;
++                mName = name;
++                mWidth = w;
++                mHeight = h;
++                finaliseWindow();
++                return;
++            }
++        }
++
+         mEglConfig = mGLSupport->selectGLConfig(minAttribs, maxAttribs);
+         mEglDisplay = mGLSupport->getGLDisplay();
+ 
+diff --git a/RenderSystems/GLSupport/src/EGL/X11/OgreX11EGLSupport.cpp b/RenderSystems/GLSupport/src/EGL/X11/OgreX11EGLSupport.cpp
+index 780dcb8..4ee8093 100644
+--- a/RenderSystems/GLSupport/src/EGL/X11/OgreX11EGLSupport.cpp
++++ b/RenderSystems/GLSupport/src/EGL/X11/OgreX11EGLSupport.cpp
+@@ -33,6 +33,7 @@ THE SOFTWARE.
+ #include "OgreRoot.h"
+ 
+ #include "OgreX11EGLSupport.h"
++#include <cstdlib>
+ #include "OgreX11EGLWindow.h"
+ #include "OgreX11.h"
+ 
+@@ -46,6 +47,15 @@ namespace Ogre {
+ 
+     X11EGLSupport::X11EGLSupport(int profile) : EGLSupport(profile)
+     {
++        if (std::getenv("TL1_EGL_KMSDRM"))
++        {
++            // TL1 kmsdrm: sem X; o EGLDisplay vem do contexto do SDL na criação da janela
++            mNativeDisplay = EGL_DEFAULT_DISPLAY;
++            mCurrentMode.width = 0; mCurrentMode.height = 0; mCurrentMode.refreshRate = 0;
++            mVideoModes.push_back(mCurrentMode);
++            mOriginalMode = mCurrentMode;
++            return;
++        }
+         // A connection that might be shared with the application for GL rendering:
+         mGLDisplay = getGLDisplay();
+ 
+@@ -99,6 +109,8 @@ namespace Ogre {
+ 
+     X11EGLSupport::~X11EGLSupport()
+     {
++        if (std::getenv("TL1_EGL_KMSDRM"))
++            return; // o display e o contexto são do SDL
+         if (mNativeDisplay)
+         {
+             XCloseDisplay((Display*)mNativeDisplay);
+@@ -112,7 +124,7 @@ namespace Ogre {
+ 
+     NativeDisplayType X11EGLSupport::getNativeDisplay()
+     {
+-        if (!mNativeDisplay)
++        if (!mNativeDisplay && !std::getenv("TL1_EGL_KMSDRM"))
+         {
+             mNativeDisplay = getXDisplay(NULL, mAtomDeleteWindow, mAtomFullScreen, mAtomState);
+ 
+@@ -179,6 +191,14 @@ namespace Ogre {
+     //then calls EGLSupport::getGLDisplay
+     EGLDisplay X11EGLSupport::getGLDisplay()
+     {
++        if (!mGLDisplay && std::getenv("TL1_EGL_KMSDRM"))
++        {
++            mGLDisplay = eglGetCurrentDisplay();
++            if (mGLDisplay == EGL_NO_DISPLAY)
++                OGRE_EXCEPT(Exception::ERR_RENDERINGAPI_ERROR, "TL1_EGL_KMSDRM: no current EGL display");
++            eglInitialize(mGLDisplay, &mEGLMajor, &mEGLMinor);
++            return mGLDisplay;
++        }
+         if (!mGLDisplay)
+         {
+             if(!mNativeDisplay)
+diff --git a/RenderSystems/GLSupport/src/EGL/X11/OgreX11EGLWindow.cpp b/RenderSystems/GLSupport/src/EGL/X11/OgreX11EGLWindow.cpp
+index c3249bf..bc6cddb 100644
+--- a/RenderSystems/GLSupport/src/EGL/X11/OgreX11EGLWindow.cpp
++++ b/RenderSystems/GLSupport/src/EGL/X11/OgreX11EGLWindow.cpp
+@@ -35,6 +35,16 @@ THE SOFTWARE.
+ #include "OgreX11EGLWindow.h"
+ #include "OgreX11.h"
+ 
++
++// TL1 rotate (glesw.c do GLES2; fracos: sem o GLES2 nada muda)
++extern "C" {
++int tl1rot_request(int pw, int ph) __attribute__((weak));
++int tl1rot_active(void) __attribute__((weak));
++void tl1rot_present(void) __attribute__((weak));
++void tl1rot_after_swap(void) __attribute__((weak));
++void tl1rot_fix_size(unsigned* w, unsigned* h) __attribute__((weak));
++}
++
+ namespace Ogre {
+     X11EGLWindow::X11EGLWindow(X11EGLSupport *glsupport)
+         : EGLWindow(glsupport) 
+@@ -172,6 +182,7 @@ namespace Ogre {
+         {
+             return;
+         }
++        if (tl1rot_fix_size) tl1rot_fix_size(&width, &height); // TL1 rotate
+ 
+         if (mWidth == width && mHeight == height)
+         {

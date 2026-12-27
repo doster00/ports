@@ -1,0 +1,47 @@
+--- gfx_vk.c.before-arenatrim	2026-12-15 18:38:57.461747459 -0300
++++ gfx_vk.c	2026-12-15 18:38:57.526944063 -0300
+@@ -409,7 +409,7 @@
+                  // barrier (wb_live.h); wlok: a copy later draws may write in place (a plain draw's or a dispatch's copy of a storage buffer, an og copy, one wl_gpu_copy made), until
+                  // another kind of draw (a mesh draw, a capture) reads it
+                  int og, gsnap, wlok; wl_st wl; } wb_t;
+-typedef struct { VkBuffer b; VkDeviceMemory m; uint8_t *p; VkDeviceSize n, used; } arena_blk;
++typedef struct { VkBuffer b; VkDeviceMemory m; uint8_t *p; VkDeviceSize n, used; int idle; } arena_blk;   // idle: completions in a row it went unused (DM_VK_ARENA_IDLE)
+ typedef struct { int kind; volatile uint32_t *val; uint32_t mode, v; uint64_t addr; uint32_t type; uint64_t q0, q1, rseq; } post_op;   // kind 1 event, 2 counter, 3 samples passed (occlusion queries q0..q1), 4 a GPU timestamp; rseq: a report's serial (post)
+ typedef struct { int kind; uint64_t h; } dead_t;
+ typedef struct { int blk; VkDeviceSize off; const uint8_t *tab; } gm_logref;
+--- gfx_vk_draw.inc.before-arenatrim	2026-12-15 18:38:57.467004228 -0300
++++ gfx_vk_draw.inc	2026-12-15 18:53:12.037650572 -0300
+@@ -1060,7 +1060,7 @@
+     uint32_t mt = ar_mem_type(mr.memoryTypeBits);
+     VkMemoryAllocateInfo ma = {.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, .allocationSize = mr.size, .memoryTypeIndex = mt};
+     if (mt == UINT32_MAX || vkAllocateMemory(g_vk.dev, &ma, NULL, &a->m) != VK_SUCCESS) { vkDestroyBuffer(g_vk.dev, a->b, NULL); return 0; }
+-    vkBindBufferMemory(g_vk.dev, a->b, a->m, 0); vkMapMemory(g_vk.dev, a->m, 0, n, 0, (void **)&a->p); a->n = n; C->nar++; g_ar_bytes += n; g_ar_blocks++;
++    vkBindBufferMemory(g_vk.dev, a->b, a->m, 0); vkMapMemory(g_vk.dev, a->m, 0, n, 0, (void **)&a->p); a->n = n; C->nar++; __atomic_fetch_add(&g_ar_bytes, n, __ATOMIC_RELAXED); __atomic_fetch_add(&g_ar_blocks, 1, __ATOMIC_RELAXED);
+     return 1;
+ }
+ // n bytes aligned to 256 (the largest minimum uniform / storage offset alignment); the arena's blocks are reused after each submission completes
+@@ -1072,7 +1072,9 @@
+             if (o + n <= a->n) { a->used = o + n; *b = a->b; *off = o; C->ar_last = C->ar_cur; return a->p + o; }
+             C->ar_cur++; continue;
+         }
+-        if (!ar_new(n > (16u << 20) ? n : (16u << 20))) { RED_ONCE(80, "arena block of %llu bytes failed", (unsigned long long)n); return NULL; }
++        // DM_VK_ARENA_BLOCK_KB (doster00, 15/12/2026): the blocks' least size, 16 MB unless set; every chunk keeps one (8 chunks: 128 MB on a 2 GB RG43H)
++        static VkDeviceSize ar_blk; if (!ar_blk) { const char *e = getenv("DM_VK_ARENA_BLOCK_KB"); ar_blk = e && atol(e) > 0 ? (VkDeviceSize)atol(e) << 10 : 16u << 20; }
++        if (!ar_new(n > ar_blk ? n : ar_blk)) { RED_ONCE(80, "arena block of %llu bytes failed", (unsigned long long)n); return NULL; }
+     }
+ }
+ 
+@@ -1920,6 +1922,13 @@
+ // sets free again for its next recording (ds_chunk_done; DM_VK_SET_RECYCLE=0: its pools reset)
+ static void ds_chunk_done(chunk *c);
+ static void draw_chunk_reset(chunk *c) {
++    // DM_VK_ARENA_IDLE=N (doster00, Minishoot NX no RG43H, 15/12/2026): the chunk's last blocks unused for N completions in a row are freed (a load's BC decodes grow the
++    // arena to 128 MB that 1 GB-class devices never got back); unset or 0: kept, as before. The first block always stays
++    static long ar_idle = -1; if (ar_idle < 0) { const char *e = getenv("DM_VK_ARENA_IDLE"); ar_idle = e ? atol(e) : 0; if (ar_idle) LOG("[vk] arena: blocks unused for %ld completions are freed", ar_idle); }
++    int ar_hi = -1; for (int i = 0; i < c->nar; i++) { if (c->ar[i].used) { ar_hi = i; c->ar[i].idle = 0; } else c->ar[i].idle++; }
++    if (ar_idle > 0) while (c->nar > 0 && c->nar - 1 > ar_hi && c->ar[c->nar - 1].idle > ar_idle && (c->nar > 1 || c->ar[0].n > (4u << 20))) {   // the first block too when over 4 MB (ar_new makes a new one when needed)
++        arena_blk *a = &c->ar[--c->nar]; vkDestroyBuffer(g_vk.dev, a->b, NULL); vkFreeMemory(g_vk.dev, a->m, NULL);
++        __atomic_fetch_sub(&g_ar_bytes, a->n, __ATOMIC_RELAXED); __atomic_fetch_sub(&g_ar_blocks, 1, __ATOMIC_RELAXED); memset(a, 0, sizeof *a); }
+     for (int i = 0; i < c->nar; i++) c->ar[i].used = 0; c->ar_cur = 0;
+     if (ds_recycle()) ds_chunk_done(c);
+     else { for (int i = 0; i < c->ndp; i++) vkResetDescriptorPool(g_vk.dev, c->dp[i], 0); c->dp_cur = 0; c->ndsc = 0; c->nbcd = 0; c->nups = 0; }   // the reset freed the copies' and decodes' sets too
