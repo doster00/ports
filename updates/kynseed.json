@@ -13,5 +13,5 @@
    "Fixes the crash at startup on Mesa/Panfrost systems (ROCKNIX and similar)"
   ]
  },
- "log_url": ""
+ "log_url": "https://port-logs.doster00.workers.dev/log"
 }
