@@ -1,0 +1,23 @@
+{
+ "port": "crosscode",
+ "version": "1.0.3",
+ "build": 103,
+ "url": "https://github.com/doster00/ports/releases/download/crosscode-1.0.3/CrossCode-1.0.3.zip",
+ "size": 52423417,
+ "sha256": "63f9c965f5e0b183ad0238827e481cba2f6d81ff234303be4054f93914f60288",
+ "notes": {
+  "pt": [
+   "Primeiro pacote público. Testado só no R36S (640x480): cerca de 27-34 fps nos mapas e 15-24 fps em combate pesado",
+   "Mapas cheios (Praça Losango) mais leves, mas ainda a 15-25 fps e mais lentos que o normal",
+   "Menu novo: iniciar, atualizar o port, enviar o log. Ainda não foi aberto num console",
+   "Precisa da sua cópia para Windows (testado com a Steam 1.4.2): copie a pasta assets para ports/crosscode/gamedata"
+  ],
+  "en": [
+   "First public package. Tested only on the R36S (640x480): about 27-34 fps on maps, 15-24 fps in heavy combat",
+   "Crowded maps (Rhombus Square) are lighter, but still 15-25 fps and slower than normal",
+   "New menu: start, update the port, send the log. It was not opened on a console yet",
+   "Needs your own Windows copy (tested with Steam 1.4.2): copy its assets folder to ports/crosscode/gamedata"
+  ]
+ },
+ "log_url": "https://port-logs.doster00.workers.dev/log"
+}
