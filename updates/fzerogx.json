@@ -1,0 +1,21 @@
+{
+ "port": "fzerogx",
+ "version": "test07",
+ "build": 7,
+ "url": "https://github.com/doster00/ports/releases/download/fzerogx-test07/F-Zero-GX-test07.zip",
+ "size": 2285681,
+ "sha256": "d85df3f70f73e58668954f9a864e9d1cfd961170c950a55f5eabb46609290f22",
+ "notes": {
+  "pt": [
+   "Versão de teste. Testada só no R36S: corridas a cerca de 23 quadros por segundo, com a lógica na velocidade normal",
+   "Menu novo: iniciar, atualizar o port, enviar o log. Ainda não foi aberto num console",
+   "Precisa da sua própria imagem do disco americano (GFZE01, .iso)"
+  ],
+  "en": [
+   "Early test version. Tested only on the R36S: races at about 23 drawn frames per second, game logic at full speed",
+   "New menu: start, update the port, send the log. It was not opened on a console yet",
+   "Needs your own USA disc image (GFZE01, .iso)"
+  ]
+ },
+ "log_url": "https://port-logs.doster00.workers.dev/log"
+}
