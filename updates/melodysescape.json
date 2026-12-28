@@ -1,0 +1,21 @@
+{
+ "port": "melodysescape",
+ "version": "ALPHA-1",
+ "build": 1,
+ "url": "https://github.com/doster00/ports/releases/download/melodysescape-ALPHA-1/MelodysEscape-ALPHA-1.zip",
+ "size": 1641786,
+ "sha256": "128ba2e17a5a6ce1c97b9508048268cae4253c91cb13528a2243643b421c4bbb",
+ "notes": {
+  "pt": [
+   "ALPHA: versão inicial, sujeita a defeitos. Testada só no R36S (59-60 fps); som, sincronia e botões ainda não confirmados por um jogador",
+   "Precisa da versão Linux sem DRM (Humble Store). A da Steam não funciona",
+   "Toca as músicas do jogo e as suas em MP3, FLAC e OGG"
+  ],
+  "en": [
+   "ALPHA: early version, expect bugs. Tested only on the R36S (59-60 fps); sound, sync and buttons not yet confirmed by a player",
+   "Needs the DRM-free Linux build (Humble Store). The Steam build does not work",
+   "Plays the bundled songs and your own MP3, FLAC and OGG files"
+  ]
+ },
+ "log_url": ""
+}
