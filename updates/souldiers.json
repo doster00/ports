@@ -1,0 +1,25 @@
+{
+ "port": "souldiers",
+ "version": "ALPHA-1",
+ "build": 1,
+ "url": "https://github.com/doster00/ports/releases/download/souldiers-ALPHA-1/Souldiers-ALPHA-1.zip",
+ "size": 33137606,
+ "sha256": "ecf80d3fe45de5691a6a509a13d5784346901b7d3cc36062485af2381866a4f3",
+ "notes": {
+  "pt": [
+   "ALPHA: versão inicial, sujeita a defeitos. As mudanças de memória e o menu desta versão só foram testados no PC; ninguém jogou ainda num console",
+   "Usa menos memória em consoles de 1 GB (houve queda após o primeiro chefe no RG43V; a correção ainda não foi confirmada nele)",
+   "Menu novo: iniciar, atualizar o port, enviar o log",
+   "Já tem instalado? Extraia por cima: a primeira abertura leva uns 5 minutos e o save fica",
+   "Precisa da sua cópia para Windows (testado com a da GOG)"
+  ],
+  "en": [
+   "ALPHA: early version, expect bugs. The memory changes and the menu of this version were only tested on PC; no console has played it yet",
+   "Uses less memory on 1 GB consoles (a crash after the first boss was reported on the RG43V; this fix is not confirmed there)",
+   "New menu: start, update the port, send the log",
+   "Already installed? Extract over it: the first start takes about 5 minutes, saves are kept",
+   "Needs your own Windows copy (tested with GOG)"
+  ]
+ },
+ "log_url": "https://port-logs.doster00.workers.dev/log"
+}
