@@ -1,20 +1,20 @@
 {
  "port": "fadingafternoon",
- "version": "ALPHA-1",
- "build": 1,
- "url": "https://github.com/doster00/ports/releases/download/fadingafternoon-ALPHA-1/fadingafternoon-ALPHA-1.zip",
- "size": 454252,
- "sha256": "030b78ebfe838853a9f97ec345d1f502ff6bf5f1605e09b828c2757a6b2f2246",
+ "version": "ALPHA-2",
+ "build": 2,
+ "url": "https://github.com/doster00/ports/releases/download/fadingafternoon-ALPHA-2/fadingafternoon-ALPHA-2.zip",
+ "size": 459048,
+ "sha256": "a72c32f6e8d8dd81517ded4c74a41c1ef925efdabe2eeb0adcaf20ff2f0c20b9",
  "notes": {
   "pt": [
-   "Primeira versão (ALPHA). No R36S o jogo abre, passa pela prisão e chega à primeira rua a 30 quadros por segundo, que é a velocidade do jogo; o restante ainda não foi testado.",
-   "L3 mostra o contador de FPS. Select + Start fecha o jogo.",
-   "Requer a sua cópia original do Switch, versão 1.3.0. Leia README-LEIAME.txt."
+   "Corrige o fechamento por falta de memória em consoles de 1 GB (R36S) ao entrar na rua à noite, depois do consultório.",
+   "Imagens fora de uso saem da memória de vídeo e voltam quando o jogo precisa; pode haver uma pausa curta em algumas trocas de cena.",
+   "Testado no R36S da prisão até a rua à noite, com uma reserva de memória maior que a padrão; o restante do jogo e continuar um jogo salvo ainda não foram confirmados."
   ],
   "en": [
-   "First version (ALPHA). On the R36S the game starts, gets through the prison and reaches the first street at 30 fps, the game's own speed; the rest is untested.",
-   "L3 shows the FPS counter. Select + Start quits.",
-   "Needs your own original Switch copy, version 1.3.0. See README-LEIAME.txt."
+   "Fixes the game closing for lack of memory on 1 GB consoles (R36S) when entering the night street, after the doctor's office.",
+   "Images not in use leave video memory and come back when the game needs them; some scene changes may pause briefly.",
+   "Tested on the R36S from the prison to the night street, with a larger memory reserve than the default; the rest of the game and continuing a saved game are still unconfirmed."
   ]
  },
  "log_url": "https://port-logs.doster00.workers.dev/log"
