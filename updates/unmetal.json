@@ -1,0 +1,19 @@
+{
+ "port": "unmetal",
+ "version": "1.0.1",
+ "build": 101,
+ "url": "https://github.com/doster00/ports/releases/download/unmetal-1.0.1/unmetal-1.0.1.zip",
+ "size": 456630,
+ "sha256": "85b76b288df583317fefad506c97907b7aa41bc900b553f25c401ed738027c96",
+ "notes": {
+  "pt": [
+   "Corrige o som que parava na narração e impedia o diálogo de avançar",
+   "Novo menu antes do jogo: iniciar, atualizar o port e enviar log"
+  ],
+  "en": [
+   "Fixes the sound that stopped during the narration and kept the dialogue from advancing",
+   "New menu before the game: start, update the port and send the log"
+  ]
+ },
+ "log_url": "https://port-logs.doster00.workers.dev/log"
+}
