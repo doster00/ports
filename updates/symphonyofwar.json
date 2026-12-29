@@ -1,0 +1,21 @@
+{
+ "port": "symphonyofwar",
+ "version": "ALPHA-2",
+ "build": 2,
+ "url": "https://github.com/doster00/ports/releases/download/symphonyofwar-ALPHA-2/symphonyofwar-ALPHA-2.zip",
+ "size": 11368238,
+ "sha256": "f9b96c9337d984f565dd4c8a75f00181a06e9e555c8d50dfead1d03547558194",
+ "notes": {
+  "pt": [
+   "Versão ALPHA: testada só do início até a volta da primeira batalha; use a sua cópia do jogo",
+   "Mapa tático e batalha bem mais rápidos no R36S",
+   "Corrige o painel da unidade cortado em telas 4:3 e molduras de janela quebradas"
+  ],
+  "en": [
+   "ALPHA version: tested only from the start until after the first battle; bring your own copy of the game",
+   "Tactical map and battles run much faster on the R36S",
+   "Fixes the unit panel cut off on 4:3 screens and broken window frames"
+  ]
+ },
+ "log_url": "https://port-logs.doster00.workers.dev/log"
+}
