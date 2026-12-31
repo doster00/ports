@@ -1,0 +1,12 @@
+== donors: donor-2019.2.17f1-mono-armv7.apk
+== ua_host
+== pmu
+== asmpatch
+== pmhlslcc
+built /home/usuario/gk/ports/arafell-src/out/arafell.zip (29.3 MB): unzip it into the handheld's ports folder
+for a PortMaster submission (5; docs/porting.md, "Submitting to PortMaster"):
+  - game.release_date is empty: gameinfo.xml gives the frontend the game's release date (YYYY-MM-DD)
+  - port.thanks is empty: the README starts with "Thanks to Stegosoft Games for creating Ara Fell."; thank the game's makers in your own sentence (a link, one thing that makes the game worth playing)
+  - game.url and port.store are empty: no link to the game's page (the testing thread's URL)
+  - no screenshot (/home/usuario/gk/ports/arafell-src/arafell/screenshot.png): PortMaster requires one, a real capture of the game on a handheld (4:3, at least 640x480): tools/device/drive.sh (ua_host saves the next frame when the game's folder gets a shot.req)
+  - no cover (cover.png): optional, but expected; gameinfo.xml then shows the screenshot

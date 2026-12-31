@@ -1,0 +1,20 @@
+using /home/usuario/gk/ports/arafell-src/arafell/port.toml
+checking /home/usuario/gk/arafell/game
+port arafell (android route) -> /home/usuario/gk/ports/arafell-src/arafell
+donors the release ships (Unity's player; `port package --donors DIR`, built with tools/donor/build.sh): donor-2019.2.17f1-mono-armv7.apk
+- a compressed build: its settings read from data.unity3d; scenes, textures and video are read after `pmu unpack`
+- reads of Application.dataPath reach System.IO (asmpatch --survey says where; on Android dataPath is the APK or OBB file): when the game needs files there or writes there, android_data.data_path = true gives those reads Game_Data/ beside the APK, with the data folder's own files
+- Rewired (Assembly-CSharp.dll (source edition)): asmpatch's rewired-android patch (Rewired then reads the pad through Unity's Android input); UA_PAD_NAME names the pad as one Rewired's Android definitions know
+- reads the mouse and also selects UI elements: try the pad first; UA_POINTER=1 (with UA_POINTER_TOGGLE) where menus need the mouse
+- reads keyboard keys (Input.GetKey, 6 references): map pad buttons with UA_KEYMAP (e.g. start:escape) where the pad has no binding
+- text input (UI InputField): Unity's soft keyboard opens ua_host's on-screen keyboard (the pad types); UA_OSK = "done" in runtime answers it at once where text does not matter (docs/input.md)
+- native plugins: Galaxy64.dll: GOG Galaxy: not on the handheld (the game must go on without it); GalaxyCSharpGlue.dll: GOG Galaxy: not on the handheld (the game must go on without it); Rewired_DirectInput.dll: not shipped: a game that calls it needs an ARM build; steam_api64.dll: Steamworks: the runtime has a stub (Steam not running: SteamAPI_Init fails, most games go on)
+- P/Invoke into GalaxyCSharpGlue (GalaxyCSharp), Rewired_DirectInput (Rewired_Windows), bthprops.cpl (Rewired_Windows), hid.dll (Rewired_Windows), sdkencryptedappticket64 (Assembly-CSharp-firstpass), setupapi.dll (Rewired_Windows), steam_api (Rewired_Windows), steam_api64 (Assembly-CSharp-firstpass, Rewired_Windows), xinput1_1.dll (Rewired_Windows), xinput1_2.dll (Rewired_Windows), xinput1_3.dll (Rewired_Windows), xinput1_4.dll (Rewired_Windows), xinput9_1_0.dll (Rewired_Windows): each needs an ARM library or a stub
+- services: GOG Galaxy, Steamworks
+- 729 MB: the handheld's setup needs about 2-3 times that free while it runs
+for a PortMaster submission (5; docs/porting.md, "Submitting to PortMaster"):
+  - game.release_date is empty: gameinfo.xml gives the frontend the game's release date (YYYY-MM-DD)
+  - port.thanks is empty: the README starts with "Thanks to Stegosoft Games for creating Ara Fell."; thank the game's makers in your own sentence (a link, one thing that makes the game worth playing)
+  - game.url and port.store are empty: no link to the game's page (the testing thread's URL)
+  - no screenshot (/home/usuario/gk/ports/arafell-src/arafell/screenshot.png): PortMaster requires one, a real capture of the game on a handheld (4:3, at least 640x480): tools/device/drive.sh (ua_host saves the next frame when the game's folder gets a shot.req)
+  - no cover (cover.png): optional, but expected; gameinfo.xml then shows the screenshot

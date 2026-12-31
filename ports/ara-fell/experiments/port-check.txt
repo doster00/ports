@@ -1,0 +1,86 @@
+.. reading the game's settings and scenes
+.. asmpatch --survey
+game: Ara Fell
+  data: /home/usuario/gk/arafell/game/Ara Fell_Data (662 MB; the build: 729 MB)
+  build: windows, Ara Fell.exe (x86_64), compressed (data.unity3d)
+  Unity 2019.2.17f1, mono, .NET 4.x (libmonobdwgc-2.0)
+  graphics APIs: Direct3D11 -> shaders from d3d11
+  scenes: 1; screen [852, 480]; colour space gamma
+  code: Assembly-CSharp-firstpass, Assembly-CSharp, GalaxyCSharp, Newtonsoft.Json, Rewired_Core, Rewired_Windows
+  input: Rewired Assembly-CSharp.dll (source edition); InControl no; Input System no; legacy Input: axes/buttons 7, keys 6, mouse 7, touch 6; OnMouse* 0; UI pointer handlers 14; UI selection calls 4
+  verdict: pad/keyboard input
+
+routes:
+  [yes] android: Unity's Android player (armv7, Mono) on the handheld's 32-bit userland: portmaster-unity's runtime
+        + Direct3D 11 shaders: `shaders.from = ["d3d11"]`, translated on the handheld by pmhlslcc (HLSLcc; the release ships it: `ARCH=arm64 tools/hlslcc/build.sh`)
+        + a compressed build: the setup unpacks it first (pmu unpack)
+        + the donor donor-2019.2.17f1-mono-armv7.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 2019.2.17f1 editor> MonoArmv7 <DONORS dir>`)
+  [yes] il2cpp-arm64: the game's code compiled with IL2CPP on the handheld, on Unity's arm64 IL2CPP Android player (for 64-bit-only systems)
+        + the setup compiles the game's code with Unity's IL2CPP on the handheld (`pmu il2cpp --on-device`): one to a few hours on a Cortex-A53, about 1.6 GB free, about 500 - 700 MB of memory, and Wi-Fi: Unity's IL2CPP tools and its arm64 IL2CPP player (with its static libraries), Debian's compilers and .NET, which no donor carries (the one route whose setup downloads)
+        + tested to the title in the arm64 rig with Unity 2017.4 - 2022.3
+  [yes] mono-arm64: the game's own assemblies on Unity's Mono for aarch64 Linux (shipped with the port), in Unity's arm64 Android player (for 64-bit systems; no IL2CPP compile)
+        + the release ships Unity's Mono for the game's Unity line, built for aarch64 Linux (`pmu port package` runs tools/mono64/build-mono.sh, Docker; docs/mono-arm64.md)
+        + tested to the title in the arm64 rig with Unity 2019.4, 2020.3, 2021.3 and 6000.0
+        + the donor donor-2019.2.17f1-il2cpp-arm64.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 2019.2.17f1 editor> Il2cppArm64 <DONORS dir>`)
+        + the donor donor-2019.2.17f1-mono-armv7.apk (Unity's player, shipped in the release: `tools/donor/build.sh <Unity 2019.2.17f1 editor> MonoArmv7 <DONORS dir>`)
+  [no ] box64: the game's own x86-64 Linux player under box64 (tools/box64, `pmu route`)
+        - needs the game's Linux build (this one is windows)
+
+recommended route: android
+donors the port ships (Unity's player; the handheld never downloads it): donor-2019.2.17f1-mono-armv7.apk
+  build each with tools/donor/build.sh <the Unity editor of that version> MonoArmv7|Il2cppArm64 <DONORS dir>
+  (tools/donor/get-editor.sh <version> <dir>: that editor with Android Build Support, unpacked on a Mac);
+  `port package` takes them from --donors DIR or $DONORS (docs/porting.md, "Donors")
+- a compressed build: its settings read from data.unity3d; scenes, textures and video are read after `pmu unpack`
+- reads of Application.dataPath reach System.IO (asmpatch --survey says where; on Android dataPath is the APK or OBB file): when the game needs files there or writes there, android_data.data_path = true gives those reads Game_Data/ beside the APK, with the data folder's own files
+- Rewired (Assembly-CSharp.dll (source edition)): asmpatch's rewired-android patch (Rewired then reads the pad through Unity's Android input); UA_PAD_NAME names the pad as one Rewired's Android definitions know
+- reads the mouse and also selects UI elements: try the pad first; UA_POINTER=1 (with UA_POINTER_TOGGLE) where menus need the mouse
+- reads keyboard keys (Input.GetKey, 6 references): map pad buttons with UA_KEYMAP (e.g. start:escape) where the pad has no binding
+- text input (UI InputField): Unity's soft keyboard opens ua_host's on-screen keyboard (the pad types); UA_OSK = "done" in runtime answers it at once where text does not matter (docs/input.md)
+- native plugins: Galaxy64.dll: GOG Galaxy: not on the handheld (the game must go on without it); GalaxyCSharpGlue.dll: GOG Galaxy: not on the handheld (the game must go on without it); Rewired_DirectInput.dll: not shipped: a game that calls it needs an ARM build; steam_api64.dll: Steamworks: the runtime has a stub (Steam not running: SteamAPI_Init fails, most games go on)
+- P/Invoke into GalaxyCSharpGlue (GalaxyCSharp), Rewired_DirectInput (Rewired_Windows), bthprops.cpl (Rewired_Windows), hid.dll (Rewired_Windows), sdkencryptedappticket64 (Assembly-CSharp-firstpass), setupapi.dll (Rewired_Windows), steam_api (Rewired_Windows), steam_api64 (Assembly-CSharp-firstpass, Rewired_Windows), xinput1_1.dll (Rewired_Windows), xinput1_2.dll (Rewired_Windows), xinput1_3.dll (Rewired_Windows), xinput1_4.dll (Rewired_Windows), xinput9_1_0.dll (Rewired_Windows): each needs an ARM library or a stub
+- services: GOG Galaxy, Steamworks
+- 729 MB: the handheld's setup needs about 2-3 times that free while it runs
+
+port config (port new starts from these): {"android_data": {"asmpatch": "auto"}, "convert": {"shaders": {"from": ["d3d11"]}}, "runtime": {"UA_PAD_NAME": "Xbox Wireless Controller"}}
+
+asmpatch --survey:
+  input survey of /home/usuario/gk/arafell/game/Ara Fell_Data/Managed
+  
+  Rewired: 
+    Assembly-CSharp.dll: Rewired.InputManager (source edition), DetectPlatform sets Windows
+    -> asmpatch rewired-android (Rewired then reads pads through Unity input; android-data adds its Joy<j>Axis<a> axes)
+    Rewired's UI input module (RewiredStandaloneInputModule) is in the build: it takes Unity's mouse and touches as Unity's
+    StandaloneInputModule does, so pointer mode reaches the uGUI elements it serves (with its "Allow Mouse Input If Touch
+    Supported" off it takes only touches on Android, where Input.touchSupported is true: UA_POINTER=touch)
+  InControl: no
+  Input System package: no
+  legacy Input (UnityEngine.Input):
+    axes/buttons       5 (Assets.Scripts.Input.InputDevice.UpdateInputMappings, Assets.Scripts.Input.InputDevice.Update, NCcynmmsPFszaGPNSkRRRILAqtH/mDTOKpwrntSlJcuwvireXfHdRIv/jasTVPqskJlDvlaiKwIwtSdHYDv.aNGGIrfSLtUaZpYtbJXIUPgwXNbS)
+    keys              29 (Assets.Scripts.PlayerSettings.MainLoop, Assets.Scripts.GameInput.KeyDown, Assets.Scripts.GameInput/<>c.<GetAllKeysDown>b__29_0, Assets.Scripts.TwitchChannelFormHandler.Update, ...)
+    mouse              0
+    touch              2 (Assets.Scripts.Input.TouchGestureHandler.Update, Assets.Scripts.Input.TouchInput.TouchInputHelper.GetTouches)
+    joystick names     5 (Assets.Scripts.Input.InputDevice.get_IsConnected, Assets.Scripts.Input.InputManager.GetConnectedJoysticks, QrHhYiWGTcFbrTpVzgjkyWWjDZm.ZIntzstuMEWvuJPORASlAiZksZI, QARWarhmDGAcUJtRqOnKjsVKAuA.Start, ...)
+  mouse messages (OnMouse*): 0
+  UI pointer handlers (IPointer*/IDrag*/IScroll*): 0
+  UI navigation: 0 handler types, 5 selection calls (SetSelectedGameObject/Select) (Assets.Scripts.TwitchChannelFormHandler.Start, Assets.Scripts.TwitchChannelFormHandler.Update, Assets.Scripts.Testing.BugReportHandler.Update, Assets.Scripts.Testing.LqaTools.Update)
+  text entry (InputField, TMP_InputField, TouchScreenKeyboard): 19 (Assets.Scripts.TwitchChannelFormHandler.ShowTwitchChannelForm, Assets.Scripts.TwitchChannelFormHandler.Submit, Assets.Scripts.TwitchChannelFormHandler.Update, Assets.Scripts.Testing.BugReportHandler.ShowBugReportModal, ...) -> the soft keyboard opens ua_host's on-screen keyboard
+  pointer locked (Cursor.lockState = Locked): 0
+  UI hit tests of its own (Raycast, RaycastAll outside an input module, at no mouse or touch position): 0
+  not counted above: 58 input call sites in library code compiled into the game (Rewired's own, asset demos/examples) (Rewired.Integration.UnityUI.RewiredPointerInputModule.ClearSelection, Rewired.Integration.UnityUI.RewiredPointerInputModule.DeselectIfSelectionChanged, Rewired.Integration.UnityUI.RewiredPointerInputModule/UnityInputSource.Rewired.UI.IMouseInputSource.GetButtonDown, Rewired.Integration.UnityUI.RewiredPointerInputModule/UnityInputSource.Rewired.UI.IMouseInputSource.GetButtonUp, ...)
+  
+  verdict: pad/keyboard input
+  
+  file access (paths the code reads and where they reach):
+    dataPath                 7 reads, 6 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.GetFiles, File.Copy (write), File.Delete (write), File.Exists, File.Move (write), File.OpenRead, File.WriteAllBytes (write), ...
+        Assembly-CSharp.dll: Assets.Scripts.TitleScreen..ctor
+        Assembly-CSharp.dll: Assets.Scripts.TitleScreen.UpdateInput
+        Assembly-CSharp.dll: Assets.Scripts.Text.Localization..cctor
+        Assembly-CSharp.dll: Assets.Scripts.Text.Localization.ReimportLocalizationFile
+        Assembly-CSharp.dll: Assets.Scripts.Text.Localization.ReimportLocalizationFile
+        Assembly-CSharp.dll: Assets.Scripts.Text.Localization.ReimportLocalizationFile
+    persistentDataPath       3 reads, 3 reach System.IO/native (writes): Directory.CreateDirectory (write), Directory.GetFiles, File.Copy (write), File.Delete (write), File.Exists, File.Move (write), File.OpenRead, File.WriteAllBytes (write), ...
+        Assembly-CSharp.dll: Assets.Scripts.Testing.BugReportHandler.Display
+        Assembly-CSharp.dll: Assets.Scripts.Testing.BugReportHandler.Display
+        Assembly-CSharp.dll: Assets.Scripts.Serialization.IOHandler..ctor
+    -> files read or written at Application.dataPath: on Android that is the APK/OBB file; android-data --data-path (asmpatch data-path) gives those reads Game_Data/ beside the APK, with the data folder's own files

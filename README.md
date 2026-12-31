@@ -93,6 +93,9 @@ onde vem o que falta. Código gerado a partir do binário de um jogo (recompila�
 | [Valfaris (correções)](ports/valfaris/) | roda sem travadas; 576x432 a 30 fps em avaliação | R36S |
 | [The Witcher 2](ports/witcher-2/) | em andamento: swapchain Vulkan pronta, sem quadros do jogo | RG43H |
 | [ZENONIA](ports/zenonia/) | pausado: jogo alcançado, mapa sai preto | R36S |
+| [Ara Fell](ports/ara-fell/) | ALPHA: ~60 fps em jogo; falta conferir som e botões; menu com atualização | R36S |
+| [Harry Potter 1 (Xbox, recompilação)](ports/harry-potter-1/) | ALPHA: ~52 fps em média; falta conferir som e botões; menu com atualização | R36S |
+| [Mighty Gunvolt (Switch)](ports/mighty-gunvolt/) | ALPHA: ~55 fps na fase; falta conferir som e botões; menu com atualização | R36S |
 
 ## Ferramentas
 

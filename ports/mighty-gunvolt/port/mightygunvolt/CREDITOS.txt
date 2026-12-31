@@ -1,0 +1,5 @@
+Port e adaptação para o Mighty Gunvolt: doster00.
+Runtime Switch -> Linux (carregador, HLE e NVN -> OpenGL ES): NextOS, GPL-3.0; base do port Eastward, modificado neste port.
+Compilação de shaders: glslang (Khronos) e SPIRV-Cross (Khronos, Apache-2.0). Compressão: LZ4 (BSD 2-Clause).
+Textos completos em licenses/. O código-fonte correspondente acompanha o pacote "-source".
+Mighty Gunvolt é marca e obra da Inti Creates; nenhum arquivo do jogo é distribuído.
