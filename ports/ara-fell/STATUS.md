@@ -1,6 +1,8 @@
 # Ara Fell — estado (31/12/2026)
 
-- **Versão:** `dist/arafell-test04.zip` (SHA256 f1241507…cb5c, sem dados do jogo), instalada no R36S. `ua_host` 8791b57a…18f9f.
+- **Versão:** `dist/arafell-ALPHA-1.zip` (SHA256 aca31123…e538, sem dados do jogo) = test04 + menu, atualização e envio de log. Instalada no R36S e publicada em 31/12 (`arafell-ALPHA-1`, pré-release).
+- **ALPHA-1 no R36S:** menu abre e A inicia; a atualização da 1ª abertura leva ~4 min e apaga `setup/` e `donor/`; título por captura, ~59 imagens/s; Select+Start sai, ES volta; saves iguais; log enviado pelo menu (BXUA5D). O download da atualização pelo menu não foi testado neste port.
+- `ua_host` 8791b57a…18f9f.
 - **Jogo:** GOG Windows 1.0.3 (build 37575), Unity 2019.2.17f1 Mono → pmunity `android` armv7 (`last-armhf`). Console: R36S (dArkOSen, 640x480).
 - **Resultado no R36S (medido):** ~60 imagens/s em jogo (59,6–59,9), título ~54; memória parada em 278 MB por 8 min;
   20 min na test03 sem queda (277→288 MB); GPU ~29%; ~80 °C. Carrega e grava, conversa, menu no Y, Select+Start sai e o ES volta.
@@ -30,4 +32,4 @@
 
 ## Construir
 `scripts/build-host.sh` (host próprio em `~/gk/pmu-cpu`) → `UAHOST=~/gk/pmu-cpu/runtime/host/out/ua_host scripts/package.sh`. Teste: `scripts/r36s.sh`.
-Sem menu/atualização (portmenu) e sem publicação. No console há cópia antiga em `/roms/arafell-antes` (~2 GB) que pode ser apagada.
+Teste passando pelo menu: `scripts/device/menu-teste.sh`. No console há cópia antiga em `/roms/arafell-antes` (~2 GB) que pode ser apagada.

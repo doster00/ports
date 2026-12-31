@@ -5,16 +5,19 @@
   sem dados do jogo no pacote. A pasta antiga `ports/mightygunvolt` é um port mal feito e foi ignorada a pedido do doster00.
 - Rota: NSO originais num runtime Linux ARM64 (linhagem T2/NextOS, GPL3) copiado do Eastward (`src/ew-nx` → `src/mgv-nx`),
   NVN→GLES. Engine "Ice" da Inti Creates. ExeFS: rtld, main, subsdk0 = **glslc**, sdk (sem opengl). Áudio por audout.
-- Aparelho: R36S (dArkOSen, Mali-G31 r13p0), testado em 31/12 pelo lançador; `test02` instalado em `/roms/ports`.
+- Aparelho: R36S (dArkOSen, Mali-G31 r13p0), testado em 31/12 pelo lançador; `ALPHA-1` instalada em `/roms/ports`.
 - Binário: `build/bin/mgv-nx` (zig, aarch64, glibc 2.27), gerado por `scripts/wsl/build.sh`.
 - Dados (não distribuir): `gamedata/` (ExeFS/RomFS extraídos com `scripts/wsl/01-extrair.sh`), `build/run/romfs.section`,
   `build/seg`, `build/guest`, `build/shsrc` (GLSL do main), `build/shbin` (assembly NV dos binários).
 
 ## Último resultado confirmado
+- **ALPHA-1 (31/12/2026, SHA256 `bdd52c34…088a`, publicada como `mightygunvolt-ALPHA-1` com o `-source.zip`):** = test02 + menu, atualização e envio de log.
+  R36S: o menu abre e A inicia; título, arquivos, personagens e introdução certos por captura (`captures/alpha1/folha.png`); Select+Start sai, ES volta; saves iguais;
+  log enviado pelo menu (Y42N85). O download da atualização pelo menu não foi testado neste port. Teste: `console/menu-teste.sh`. É o jogo original, não o Burst.
 - **R36S, 31/12/2026 (`dist/MightyGunvolt-test02.zip`, SHA256 `41171fabd7e203c8d9df42d1464b85a51fdf4f709396e9711efc7b9bb68f4296`):** abre pelo lançador; título, menus, introdução e
   fase TRAIN com inimigos, dano e Game Over, imagem certa por captura (`captures/r36s2/folha.png`). **~58 q/s nos menus, ~55 q/s na fase**
   (3.600 quadros em 66 s), CPU ~40% de um núcleo + 30% na thread do GL, RSS 540→460 MB, 81–83 °C. Saída limpa, ES volta.
-  Não verificado: som (testes mudos), botões físicos, Select+Start, save depois de vencer uma fase, imagem no painel vista por alguém.
+  Não verificado: som (testes mudos), botões físicos, save depois de vencer uma fase, imagem no painel vista por alguém.
 - **Tela preta do test01 (59 q/s e nada na tela):** causa = `EW_ASYNC=1`, a fila assíncrona do Eastward: o GL lia a memória depois que o
   jogo já a tinha regravado. Só os quadros com leitura forçada por desenho saíam certos. `EW_ASYNC=0` resolve (1.099 de 1.139 quadros
   com imagem). Descartados por teste A/B (`console/ab.sh`): VBO em fluxo, escala 640x360, troca de FBO, barreira com finish, flush por desenho.
