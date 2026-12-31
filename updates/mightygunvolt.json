@@ -1,0 +1,17 @@
+{
+ "port": "mightygunvolt",
+ "version": "ALPHA-1",
+ "build": 101,
+ "url": "https://github.com/doster00/ports/releases/download/mightygunvolt-ALPHA-1/MightyGunvolt-ALPHA-1.zip",
+ "size": 1840448,
+ "sha256": "bdd52c34de5738a497e0f9ab1e65c359db8b581f12aa21433c70d2d19669088a",
+ "notes": {
+  "pt": [
+   "Primeira versão de teste (R36S, dArkOS), com menu, atualização e envio de log. Precisa da sua própria cópia de Switch, versão 2.1.0. É o Mighty Gunvolt original, não o Burst."
+  ],
+  "en": [
+   "First test version (R36S, dArkOS), with menu, updates and log sending. Needs your own Switch copy, version 2.1.0. This is the original Mighty Gunvolt, not Burst."
+  ]
+ },
+ "log_url": "https://port-logs.doster00.workers.dev/log"
+}
