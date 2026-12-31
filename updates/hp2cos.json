@@ -1,0 +1,21 @@
+{
+ "port": "hp2cos",
+ "version": "1.0.1",
+ "build": 10001,
+ "url": "https://github.com/doster00/ports/releases/download/hp2cos-1.0.1/hp2cos-1.0.1.zip",
+ "size": 3618681,
+ "sha256": "498d7bdc90f304eff0ba9c99b9795a0385231a000ff4c19377b7f61330fb5b30",
+ "notes": {
+  "pt": [
+   "Tela larga 16:9 de verdade em consoles 16:9: mais cenário nas laterais, sem esticar. Em telas 4:3 nada muda.",
+   "Menus, inventário, cargas e filmes continuam em 4:3 com faixas. Para desligar: HP_WIDE=0 no port.env.",
+   "Primeira versão pública. Use a sua própria imagem do disco de Xbox (USA)."
+  ],
+  "en": [
+   "True 16:9 widescreen on 16:9 consoles: more of the scene at the sides, nothing stretched. No change on 4:3 screens.",
+   "Menus, inventory, loading screens and movies stay 4:3 with bars. To turn it off: HP_WIDE=0 in port.env.",
+   "First public version. Bring your own USA Xbox disc image."
+  ]
+ },
+ "log_url": "https://port-logs.doster00.workers.dev/log"
+}
