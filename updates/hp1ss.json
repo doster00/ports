@@ -1,0 +1,17 @@
+{
+ "port": "hp1ss",
+ "version": "ALPHA-1",
+ "build": 101,
+ "url": "https://github.com/doster00/ports/releases/download/hp1ss-ALPHA-1/hp1ss-ALPHA-1.zip",
+ "size": 4379066,
+ "sha256": "e5947fb930da111fcd4bb7ef5bc972bc7f303b7a3198bac710ea7268e2f206c0",
+ "notes": {
+  "pt": [
+   "Primeira versão de teste (R36S, dArkOS): versão de Xbox com tela larga, gravação e envio de log. Precisa da sua própria imagem .iso (Xbox, EUA)."
+  ],
+  "en": [
+   "First test version (R36S, dArkOS): the Xbox version with widescreen, saves and log sending. Needs your own .iso image (Xbox, USA)."
+  ]
+ },
+ "log_url": "https://port-logs.doster00.workers.dev/log"
+}
