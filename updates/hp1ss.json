@@ -1,16 +1,18 @@
 {
  "port": "hp1ss",
- "version": "ALPHA-1",
- "build": 101,
- "url": "https://github.com/doster00/ports/releases/download/hp1ss-ALPHA-1/hp1ss-ALPHA-1.zip",
- "size": 4379066,
- "sha256": "e5947fb930da111fcd4bb7ef5bc972bc7f303b7a3198bac710ea7268e2f206c0",
+ "version": "ALPHA-2",
+ "build": 102,
+ "url": "https://github.com/doster00/ports/releases/download/hp1ss-ALPHA-2/hp1ss-ALPHA-2.zip",
+ "size": 4377553,
+ "sha256": "071bedae58fa40d39a2df34b0fdee7b93d3da51dbaa6f6eab45920b6def76109",
  "notes": {
   "pt": [
-   "Primeira versão de teste (R36S, dArkOS): versão de Xbox com tela larga, gravação e envio de log. Precisa da sua própria imagem .iso (Xbox, EUA)."
+   "Corrige texturas que faltavam: paredes, pisos e painéis que ficavam pretos em quase todas as fases.",
+   "Conferido só no PC; ainda não testado num console. Se algo continuar preto, use Enviar log no menu."
   ],
   "en": [
-   "First test version (R36S, dArkOS): the Xbox version with widescreen, saves and log sending. Needs your own .iso image (Xbox, USA)."
+   "Fixes missing textures: walls, floors and panels that came out black in almost every level.",
+   "Checked on a PC only, not yet on a console. If something is still black, use Send log in the menu."
   ]
  },
  "log_url": "https://port-logs.doster00.workers.dev/log"
